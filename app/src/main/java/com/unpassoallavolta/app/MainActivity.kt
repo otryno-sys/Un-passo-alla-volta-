@@ -186,7 +186,7 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(
                     "(window.handleAndroidBackButton ? window.handleAndroidBackButton() : 'exit')"
                 ) { result ->
-                    if (result != ""handled"") {
+                    if (result != "handled") {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
                     }
