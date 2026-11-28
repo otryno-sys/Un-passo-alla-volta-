@@ -186,9 +186,11 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript(
                     "(window.handleAndroidBackButton ? window.handleAndroidBackButton() : 'exit')"
                 ) { result ->
-                    if (result != "handled") {
+                    val cleaned = result?.replace("\"", "")?.trim()
+                    if (cleaned != "handled") {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
                     }
                 }
             }
