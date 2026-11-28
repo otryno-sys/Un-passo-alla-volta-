@@ -1274,6 +1274,17 @@
       transform: scale(1.22) rotate(8deg);
     }
 
+
+    .app-container { padding-top: max(20px, env(safe-area-inset-top)); }
+    .header-card { position: relative; }
+    .header-card .greeting-title { padding: 0 42px; }
+    .header-card .birthday-banner { margin-top: 34px; }
+    .leaf-btn { position: absolute; top: 10px; right: 10px; background: rgba(92,131,116,0.14); border: none; border-radius: 999px; width: 40px; height: 40px; font-size: 1.35rem; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .leaf-btn:active { transform: scale(0.92); }
+    .rest-box { display: none; margin-top: 12px; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, #EAF4EE, #F4ECE1); color: var(--accent-dark); font-size: 0.93rem; line-height: 1.5; font-weight: 600; text-align: center; }
+    .rest-box.show { display: block; }
+    .btn-rest { width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; border: 1.5px dashed rgba(92,131,116,0.5); background: transparent; color: var(--accent-dark); font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+    .trophy-count { display: block; font-size: 0.72rem; font-weight: 700; color: var(--accent-dark); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -1344,11 +1355,12 @@
   <!-- 1. SCHERMATA PRINCIPALE (HOME) -->
   <div id="view-home" class="view">
     <div class="header-card">
+      <button class="leaf-btn" aria-label="Impostazioni" onclick="openSettings()">🍁</button>
       <div id="birthday-banner" class="birthday-banner"></div>
       <h1 id="lbl-greeting" class="greeting-title">Ciao! 🌿</h1>
       <div id="lbl-date" class="date-label"></div>
       <div id="lbl-streak" class="streak-badge">Giornate con traguardo raggiunto: 0</div>
-      <div class="progress-wrap">
+      <div id="progress-wrap-main" class="progress-wrap">
         <div class="progress-info">
           <span id="lbl-progress-text">Obiettivi oggi: 0%</span>
           <span>Piccoli passi: 30 · 50 · 70 · 100%</span>
@@ -1358,6 +1370,10 @@
         </div>
         <p id="lbl-progress-note" style="font-size:0.84rem; line-height:1.45; color:var(--muted); margin:8px 0 0;">Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.</p>
       </div>
+      <div id="rest-box" class="rest-box">
+        <div id="rest-msg">Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.</div>
+      </div>
+      <button id="btn-rest-mode" class="btn-rest" onclick="toggleRestMode()">🌿 Oggi mi concedo riposo</button>
     </div>
 
     <!-- UNA PAROLA PER TE (Bigliettino personale) -->
@@ -1421,7 +1437,7 @@
     <div class="card">
       <p class="section-title">Cura quotidiana e pasti</p>
 
-      <div class="tracker-row">
+      <div id="row-medicine" class="tracker-row">
         <span class="tracker-label">💊 Medicine</span>
         <div class="dual-btns">
           <button id="meds-green" class="btn-choice btn-green" onclick="setTracker('medicine', 'green')">Prese</button>
@@ -1442,6 +1458,13 @@
         <div class="dual-btns">
           <button id="pranzo-green" class="btn-choice btn-green" onclick="setTracker('pranzo', 'green')">Fatto</button>
           <button id="pranzo-red" class="btn-choice btn-red" onclick="setTracker('pranzo', 'red')">No</button>
+        </div>
+      </div>
+
+      <div class="tracker-row">
+        <span class="tracker-label">🍎 Merenda <span style="font-size:0.72rem; color:var(--muted); font-weight:600;">(extra)</span></span>
+        <div class="dual-btns">
+          <button id="merenda-green" class="btn-choice btn-green" onclick="toggleMerenda()">Fatta</button>
         </div>
       </div>
 
@@ -1539,6 +1562,15 @@
       </div>
     </div>
 
+    <!-- SONNO E RIPOSINO -->
+    <div class="card">
+      <p class="section-title">😴 Sonno e riposino</p>
+      <label class="field-label" for="sleep-night" style="margin-top:0;">Ore dormite stanotte</label>
+      <select id="sleep-night" class="select-input" onchange="setSleep('sonno_ore', this.value)"></select>
+      <label class="field-label" for="sleep-nap">Riposino pomeridiano</label>
+      <select id="sleep-nap" class="select-input" onchange="setSleep('riposino', this.value)"></select>
+    </div>
+
     <!-- UNA COSA BELLA DI OGGI (Facoltativa) -->
     <div class="card">
       <p class="section-title" style="margin-bottom: 4px;">✨ Una cosa bella di oggi</p>
@@ -1593,12 +1625,34 @@
       </button>
     </div>
 
-    <!-- PERSONALIZZAZIONE SFONDO, CORNICE E PROFILO -->
-    <div class="card">
-      <button class="full-btn" style="background: rgba(92,131,116,0.12); color: var(--accent-dark);" onclick="toggleThemePanel()">
-        🎨 Personalizza sfondo, profilo e PIN
+    <!-- SOS -->
+    <div class="emergency-box">
+      <p class="section-title" style="margin-bottom: 10px;">Hai bisogno di supporto subito?</p>
+      <div class="emergency-grid">
+        <button class="btn-emergency" onclick="triggerCall()">🆘 Chiama aiuto</button>
+        <button class="btn-emergency" onclick="triggerSms()">💬 Invia SMS</button>
+      </div>
+      <button class="btn-emergency" style="width:100%; background:#B3261E; margin-bottom:8px;" onclick="start112Countdown()">🚑 Chiama il 112 (emergenza)</button>
+      <button id="btn-toggle-phone" class="btn-settings-small" onclick="togglePhoneBox()">
+        ⚙️ Imposta numero persona fidata / psicologo
       </button>
-      <div id="theme-panel" style="display: none; margin-top: 14px;">
+      <div id="phone-setup-box" class="inline-box">
+        <input id="input-emergency-phone" class="text-input" style="border-color: #E07A5F;" type="tel" placeholder="Es. +393331234567" />
+        <button class="full-btn btn-primary" onclick="saveEmergencyPhone()">
+          Salva numero SOS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPOSTAZIONI (🍁) -->
+  <div id="view-settings" class="view">
+    <div class="header-card">
+      <h2 class="greeting-title">🍁 Impostazioni</h2>
+      <div class="date-label" style="text-transform:none;">Sfondo, profilo, lingua, protezione e sezioni opzionali</div>
+    </div>
+    <div class="card">
+
         <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 10px;">
           Colori pastello della serenità (fanno anche da cornice alla tua foto):
         </p>
@@ -1634,27 +1688,21 @@
             <input type="checkbox" id="toggle-track-sostanze" onchange="toggleOptionalTracker('sostanze', this.checked)" /> 🚫 Mostra e calcola Sostanze
           </label>
         </div>
-      </div>
-    </div>
 
-    <!-- SOS -->
-    <div class="emergency-box">
-      <p class="section-title" style="margin-bottom: 10px;">Hai bisogno di supporto subito?</p>
-      <div class="emergency-grid">
-        <button class="btn-emergency" onclick="triggerCall()">🆘 Chiama aiuto</button>
-        <button class="btn-emergency" onclick="triggerSms()">💬 Invia SMS</button>
+      <div style="background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px; margin-top: 10px;">
+        <label class="export-check-row" style="padding: 7px 0; font-size: 0.88rem; border-bottom: none;">
+          <input type="checkbox" id="toggle-track-medicine" onchange="onToggleMedicine(this)" /> 💊 Mostra e calcola Medicine
+        </label>
       </div>
-      <button class="btn-emergency" style="width:100%; background:#B3261E; margin-bottom:8px;" onclick="start112Countdown()">🚑 Chiama il 112 (emergenza)</button>
-      <button id="btn-toggle-phone" class="btn-settings-small" onclick="togglePhoneBox()">
-        ⚙️ Imposta numero persona fidata / psicologo
-      </button>
-      <div id="phone-setup-box" class="inline-box">
-        <input id="input-emergency-phone" class="text-input" style="border-color: #E07A5F;" type="tel" placeholder="Es. +393331234567" />
-        <button class="full-btn btn-primary" onclick="saveEmergencyPhone()">
-          Salva numero SOS
-        </button>
+      <div style="background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px; margin-top: 10px;">
+        <label class="field-label" for="settings-lang" style="margin: 0 0 6px; font-size: 0.84rem; color: var(--accent-dark);">🌍 Lingua / Language</label>
+        <select id="settings-lang" class="select-input" style="padding: 9px 12px; font-size: 0.9rem;" onchange="setLanguage(this.value)">
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+        </select>
       </div>
     </div>
+    <button class="full-btn btn-nav" onclick="showView('view-home')">⬅️ Torna alla home</button>
   </div>
 
   <!-- 2. SCHERMATA LE MIE ANCORE -->
@@ -1719,8 +1767,7 @@
       <div style="font-size: 2.5rem; margin-bottom: 6px;"><span>🏅</span><span id="easter-egg-leaf" class="leaf-tap-target" onclick="handleEasterEggTap()">🌿</span></div>
       <h2 class="celebration-title">La mia bacheca dei traguardi</h2>
       <p style="font-size: 0.93rem; line-height: 1.55; margin: 8px 0 0; color: var(--muted);">
-        Ogni traguardo che conquisti resta illuminato per sempre nella tua bacheca.
-        Nessuna corsa, nessuna scadenza: solo i passi che hai già reso tuoi.
+        Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.
       </p>
     </div>
 
@@ -2105,6 +2152,14 @@
     <button class="sos-btn sos-no" onclick="cancelCall112()">No, l'ho premuto per errore</button>
   </div>
 </div>
+<div id="med-confirm-overlay" class="sos-overlay">
+  <div class="sos-box">
+    <h3 id="med-confirm-title" style="color: var(--accent-dark);">💊 Conferma</h3>
+    <p id="med-confirm-text" style="margin-bottom: 14px; line-height: 1.5;"></p>
+    <button id="med-confirm-yes" class="sos-btn" style="background: var(--accent); color: #fff;" onclick="advanceMedicineConfirm()">Continua</button>
+    <button id="med-confirm-no" class="sos-btn sos-no" onclick="cancelMedicineConfirm()">Annulla</button>
+  </div>
+</div>
 <div id="pin-overlay" class="pin-overlay">
   <div class="pin-card">
     <div style="font-size: 2.6rem; margin-bottom: 8px;">🔒🌿</div>
@@ -2341,22 +2396,27 @@
   }
 
   function applyGenderTextsToDOM() {
+    const en = getLang() === 'en';
     const gSet = getGenderVariantSet();
     const btnSuffix = document.querySelector('[data-g-key="bricks_btn_suffix"]');
-    if (btnSuffix) btnSuffix.textContent = gSet.bricksBtnSuffix;
+    if (btnSuffix) btnSuffix.textContent = en ? 'what makes me proud' : gSet.bricksBtnSuffix;
 
     const introSuffix = document.querySelector('[data-g-key="bricks_intro_suffix"]');
-    if (introSuffix) introSuffix.textContent = gSet.bricksIntroSuffix;
+    if (introSuffix) introSuffix.textContent = en ? 'Here you can keep what makes you feel proud.' : gSet.bricksIntroSuffix;
 
     const brickPrompt = document.getElementById('lbl-brick-prompt');
-    if (brickPrompt) brickPrompt.textContent = gSet.brickPrompt;
+    if (brickPrompt) brickPrompt.textContent = en ? 'What are you proud of?' : gSet.brickPrompt;
 
     const brickInput = document.getElementById('input-brick');
-    if (brickInput) brickInput.placeholder = gSet.brickPlaceholder.replace(/\\n/g, '\n');
+    if (brickInput) brickInput.placeholder = en
+      ? 'Today I am proud of...\nI faced...\nI asked for help when...'
+      : gSet.brickPlaceholder.replace(/\\n/g, '\n');
 
     const letterTitleInput = document.getElementById('input-letter-title');
     if (letterTitleInput && !editingLetterId) {
-      letterTitleInput.placeholder = gSet.letterTitlePlaceholder;
+      letterTitleInput.placeholder = en
+        ? 'Letter title (e.g. For when I feel calmer)...'
+        : gSet.letterTitlePlaceholder;
     }
 
     const selGender = document.getElementById('settings-gender');
@@ -2376,17 +2436,140 @@
     if (document.getElementById('view-weekly')?.classList.contains('active')) {
       renderWeeklySummary();
     }
-    const labels = { m: 'Maschile', f: 'Femminile', neutral: 'Non specificato (neutro)' };
-    showToast(`Preferenza frasi impostata su: ${labels[newGender]}`);
+    const en = getLang() === 'en';
+    const labels = en
+      ? { m: 'Male', f: 'Female', neutral: 'Unspecified (neutral)' }
+      : { m: 'Maschile', f: 'Femminile', neutral: 'Non specificato (neutro)' };
+    showToast(en ? `Phrase style set to: ${labels[newGender]}` : `Preferenza frasi impostata su: ${labels[newGender]}`);
+  }
+
+
+  // --- LINGUA, FRASI E MAZZI ANTI-RIPETIZIONE ---
+  const PHRASES = {
+    it: { main: ["Un passo alla volta è già un modo di andare avanti.", "Oggi non devi dimostrare nulla a nessuno.", "Sei più forte di quanto pensi, anche quando non te ne accorgi.", "Va bene essere stanc{o}: riposare fa parte del cammino.", "Anche i piccoli gesti di cura contano molto.", "Non sei sol{o}: chiedere aiuto è un atto di coraggio.", "Ogni giorno è un'occasione per ricominciare con gentilezza.", "Respira. Questo momento passerà, e tu sei ancora qui.", "Non esistono giornate sbagliate, solo giornate diverse.", "Sii gentile con te stess{o}, come lo saresti con un amico.", "I progressi non sono sempre visibili, ma stanno accadendo.", "Hai già superato giorni difficili: puoi farcela ancora.", "Non serve la perfezione, basta esserci.", "Prenditi il tempo che ti serve: non c'è nessuna gara.", "Il tuo valore non dipende da quanto fai oggi.", "Un bicchiere d'acqua, un respiro, un passo: basta questo.", "Meriti pazienza, soprattutto da parte tua.", "Anche una giornata piccola è una giornata vissuta.", "Sei importante, anche nei giorni in cui non lo senti.", "Le nuvole passano, il cielo resta.", "Festeggia le piccole vittorie: costruiscono tutto il resto.", "Puoi ripartire in qualsiasi momento della giornata.", "Sei riuscit{o} ad arrivare fin qui: è già tanto.", "Ascolta ciò di cui hai bisogno, senza giudicarti.", "La calma si costruisce un respiro alla volta.", "Ogni scelta di cura per te è un seme per domani.", "Non devi stare al massimo per meritare serenità.", "Oggi basta fare del tuo meglio, qualunque cosa significhi.", "Le persone che ti vogliono bene ci sono, anche se a volte è difficile vederle.", "Sei in cammino, e fermarsi a riposare è comunque camminare.", "Un errore non cancella tutto il bene che hai fatto.", "Il coraggio, a volte, è solo alzarsi e provarci ancora.", "Concediti un momento bello oggi: te lo sei guadagnat{o}.", "Non confrontare il tuo capitolo con quello di un altro.", "Ciò che senti è valido, anche quando è confuso.", "Ogni giorno vissuto con cura è un mattoncino in più.", "Sorridere a te stess{o} allo specchio è un buon inizio.", "Non devi risolvere tutto oggi.", "C'è sempre qualcosa di buono, anche piccolo, da trovare nella giornata.", "Chiedere supporto è una forma di forza.", "Tante persone lottano in silenzio, proprio come te: non sei fuori posto.", "Rallenta: la fretta non ti serve per stare meglio.", "Il passato non decide chi sei oggi.", "Fai spazio alla gentilezza, prima di tutto verso di te.", "Una passeggiata, una canzone, una telefonata: piccole cose, grande effetto.", "Nei momenti no, ricordati di quelli che ti hanno fatto stare bene.", "Sei capace di cose che oggi ti sembrano lontane.", "La costanza gentile batte la fretta severa.", "Stasera potrai dire: ci ho provato, e basta così.", "Ogni respiro è un nuovo inizio."], morning: ["Buongiorno! Oggi è una pagina nuova: scrivila con calma.", "Un nuovo giorno ti aspetta. Parti con un respiro profondo.", "Non serve correre: basta fare il primo piccolo passo.", "Il sole è sorto anche per te. Buona giornata!", "Inizia con un bicchiere d'acqua e un sorriso.", "Oggi puoi scegliere di essere gentile con te stess{o}.", "Ogni mattina è un'occasione per ricominciare.", "Sei pront{o} per oggi, anche se non ti senti ancora così.", "Fai una cosa alla volta: la giornata si costruisce così.", "Che oggi porti anche solo un piccolo momento di serenità.", "Stira le braccia, respira, e inizia a modo tuo.", "Non devi fare tutto: scegli le cose che contano.", "Una colazione tranquilla è già un bel gesto di cura.", "Ieri è passato. Oggi hai un foglio bianco.", "Buongiorno! Ricorda che non sei sol{o} in questo cammino.", "Oggi concediti di andare al tuo ritmo.", "Il primo passo della giornata è fatto: ti sei svegliat{o}.", "Apri la finestra, respira aria nuova, ricomincia.", "Anche una giornata semplice può essere una bella giornata.", "Che tu sia riposat{o} o no, oggi conti.", "Piccoli passi, grande strada. Si parte!", "Cerca oggi una cosa bella: ti aspetta da qualche parte.", "Sii paziente con te stess{o} stamattina.", "Il tuo impegno di ieri è ancora con te. Buongiorno!", "Oggi basta il tuo meglio, qualunque esso sia.", "Una tazza calda e un respiro lento possono bastare.", "Un nuovo inizio non ha bisogno di grandi propositi.", "Oggi prenditi cura di te: te lo meriti.", "Lascia andare le preoccupazioni che non puoi risolvere ora.", "Abbi fiducia: sai più di quanto credi.", "La giornata è lunga e hai tutto il tempo che serve.", "Buongiorno! Se serve, chiedi aiuto: è un gesto di forza.", "Stamattina scegli un obiettivo piccolo e fallo tuo.", "Ogni alba è una piccola promessa di ricominciare.", "Sei importante: buona giornata!", "Muoviti con dolcezza: il corpo e la mente ringraziano.", "Oggi ci sarà spazio per un momento solo tuo.", "Non guardare tutta la salita: guarda il prossimo passo.", "Che bello ricominciare: oggi ci sei anche tu.", "Dai il benvenuto a questo giorno con gratitudine.", "Ciò che farai oggi, fatto con cura, è abbastanza.", "Un sorriso al mattino cambia il tono della giornata.", "Oggi sei liber{o} di ripartire da dove vuoi.", "Ascolta come stai, senza giudizio, e parti da lì.", "Un caffè lento, un pensiero gentile, e si comincia.", "Oggi è un buon giorno per un piccolo passo in avanti.", "Le cose belle spesso arrivano piano: lasciale arrivare.", "La giornata ti accoglie così come sei. Buongiorno!", "Respira tre volte, poi inizia. Non c'è fretta.", "Che sia una giornata gentile con te. Buongiorno!"] },
+    en: { main: ["One step at a time is already a way of moving forward.", "Today you don't have to prove anything to anyone.", "You are stronger than you think, even when you don't notice it.", "It's okay to be tired: resting is part of the journey.", "Even small acts of care matter a lot.", "You are not alone: asking for help is an act of courage.", "Every day is a chance to start over, gently.", "Breathe. This moment will pass, and you are still here.", "There are no wrong days, only different days.", "Be kind to yourself, as you would be to a friend.", "Progress isn't always visible, but it is happening.", "You have already made it through hard days: you can do it again.", "Perfection isn't needed, just being here.", "Take the time you need: there is no race.", "Your worth doesn't depend on how much you do today.", "A glass of water, a breath, a step: that's enough.", "You deserve patience, especially from yourself.", "Even a small day is a day lived.", "You matter, even on the days you don't feel it.", "Clouds pass, the sky stays.", "Celebrate small wins: they build everything else.", "You can start again at any moment of the day.", "You made it this far: that's already a lot.", "Listen to what you need, without judging yourself.", "Calm is built one breath at a time.", "Every act of care for yourself is a seed for tomorrow.", "You don't have to be at your best to deserve peace.", "Today, doing your best is enough, whatever that means.", "The people who love you are there, even if it's sometimes hard to see.", "You are on your way, and stopping to rest is still moving.", "One mistake doesn't erase all the good you've done.", "Courage is sometimes just getting up and trying again.", "Allow yourself a lovely moment today: you've earned it.", "Don't compare your chapter with someone else's.", "What you feel is valid, even when it's confusing.", "Every day lived with care is one more little brick.", "Smiling at yourself in the mirror is a good start.", "You don't have to solve everything today.", "There is always something good to find in the day, even a small thing.", "Asking for support is a form of strength.", "Many people struggle in silence, just like you: you don't stand alone.", "Slow down: you don't need to rush to feel better.", "The past doesn't decide who you are today.", "Make room for kindness, first of all toward yourself.", "A walk, a song, a phone call: small things, big effect.", "On hard days, remember the things that made you feel good.", "You are capable of things that seem far away today.", "Gentle consistency beats harsh hurry.", "Tonight you can say: I tried, and that's enough.", "Every breath is a new beginning."], morning: ["Good morning! Today is a new page: write it calmly.", "A new day is waiting. Start with a deep breath.", "No need to rush: just take the first small step.", "The sun rose for you too. Have a good day!", "Start with a glass of water and a smile.", "Today you can choose to be kind to yourself.", "Every morning is a chance to begin again.", "You are ready for today, even if you don't feel it yet.", "One thing at a time: that's how a day is built.", "May today bring at least one small moment of peace.", "Stretch your arms, breathe, and start in your own way.", "You don't have to do everything: choose what matters.", "A quiet breakfast is already a lovely act of care.", "Yesterday is gone. Today you have a blank page.", "Good morning! Remember, you are not alone on this path.", "Today, allow yourself to go at your own pace.", "The first step of the day is done: you woke up.", "Open the window, breathe fresh air, begin again.", "Even a simple day can be a good day.", "Rested or not, you matter today.", "Small steps, long road. Let's go!", "Look for one good thing today: it's waiting somewhere.", "Be patient with yourself this morning.", "Yesterday's effort is still with you. Good morning!", "Your best is enough today, whatever it looks like.", "A warm cup and a slow breath can be enough.", "A new beginning doesn't need big resolutions.", "Take care of yourself today: you deserve it.", "Let go of the worries you can't solve right now.", "Trust yourself: you know more than you think.", "The day is long and you have all the time you need.", "Good morning! If you need to, ask for help: it's strength.", "This morning, choose one small goal and make it yours.", "Every sunrise is a small promise of a fresh start.", "You matter: have a good day!", "Move gently: your body and mind will thank you.", "Today there will be room for a moment just for you.", "Don't look at the whole climb: look at the next step.", "How lovely to begin again: you're here today too.", "Welcome this day with gratitude.", "What you do today, done with care, is enough.", "A morning smile changes the tone of the day.", "Today you are free to start from wherever you like.", "Listen to how you are, without judgment, and start from there.", "A slow coffee, a kind thought, and we begin.", "Today is a good day for one small step forward.", "Beautiful things often arrive slowly: let them come.", "The day welcomes you just as you are. Good morning!", "Breathe three times, then begin. There's no hurry.", "May it be a day that is gentle with you. Good morning!"] }
+  };
+  const I18N_EN = new Map([["Benvenuti nel tuo spazio", "Welcome to your space"], ["Questo piccolo angolo è stato pensato apposta per te, per accompagnarti giorno dopo giorno con calma e senza alcun giudizio.", "This little corner was designed just for you, to accompany you day by day calmly and without any judgment."], ["Come ti chiami?", "What is your name?"], ["Quando compi gli anni? (Solo giorno e mese)", "When is your birthday? (Day and month only)"], ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"], ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"], ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"], ["Dicembre", "December"], ["Come preferisci che ti vengano rivolte le frasi?", "How would you like phrases to address you?"], ["Non specificare (forma neutra)", "Unspecified (neutral)"], ["Maschile", "Male"], ["Femminile", "Female"], ["Sezioni opzionali (modificabili quando vuoi):", "Optional sections (editable anytime):"], ["🍷 Includi tracciamento alcolici", "🍷 Include alcohol tracking"], ["🚫 Includi tracciamento sostanze", "🚫 Include substance tracking"], ["Inizia il mio percorso ✨", "Start my journey ✨"], ["Ciao! 🌿", "Hi! 🌿"], ["Giornate con traguardo raggiunto: 0", "Days with goal reached: 0"], ["Obiettivi oggi: 0%", "Today's goals: 0%"], ["Piccoli passi: 30 · 50 · 70 · 100%", "Small steps: 30 · 50 · 70 · 100%"], ["Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.", "There are no wasted days. Every day deserves respect, even when the result is 0%."], ["Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.", "Today is a rest day. There is nothing to prove: your progress stays safe."], ["🌿 Oggi mi concedo riposo", "🌿 Today I allow myself to rest"], ["💌 Una parola per te", "💌 A word for you"], ["🔄 Leggi un altro pensiero", "🔄 Read another thought"], ["➕ Aggiungi", "➕ Add"], ["Salva pensiero", "Save thought"], ["✉️ Hai una lettera dal tuo passato!", "✉️ You have a letter from your past!"], ["È arrivata la data che avevi scelto per rileggerla.", "The date you chose to read it again has arrived."], ["Apri la tua lettera 💌", "Open your letter 💌"], ["🎥 Il tuo messaggio", "🎥 Your message"], ["Hai raggiunto un traguardo speciale!", "You reached a special milestone!"], ["Apri il tuo videomessaggio", "Open your video message"], ["⏰ Sveglia Buongiorno", "⏰ Good Morning Alarm"], ["Spenta", "Off"], ["Cura quotidiana e pasti", "Daily care and meals"], ["💊 Medicine", "💊 Medicines"], ["Prese", "Taken"], ["No", "No"], ["🥐 Colazione", "🥐 Breakfast"], ["Fatta", "Done"], ["🍝 Pranzo", "🍝 Lunch"], ["Fatto", "Done"], ["🍎 Merenda", "🍎 Snack"], ["(extra)", "(extra)"], ["🍲 Cena", "🍲 Dinner"], ["➕ Aggiungi un tuo obiettivo personale", "➕ Add a personal goal"], ["Aggiungi alla lista di oggi", "Add to today's list"], ["Protezione e benessere", "Protection and wellbeing"], ["🍷 Alcolici", "🍷 Alcohol"], ["🚫 Sostanze", "🚫 Substances"], ["Sì", "Yes"], ["Come ti senti oggi?", "How are you feeling today?"], ["🔔 Promemoria: Off", "🔔 Reminders: Off"], ["🌅 Mattino", "🌅 Morning"], ["☀️ Pomeriggio", "☀️ Afternoon"], ["🌙 Sera (prima di dormire)", "🌙 Evening (before bed)"], ["Giù", "Low"], ["Così così", "So-so"], ["Bene", "Good"], ["Ottimo", "Great"], ["😴 Sonno e riposino", "😴 Sleep and nap"], ["Ore dormite stanotte", "Hours slept last night"], ["Riposino pomeridiano", "Afternoon nap"], ["✨ Una cosa bella di oggi", "✨ One good thing today"], ["Anche un piccolo dettaglio: un sorriso, un messaggio, un attimo di calma.", "Even a small detail: a smile, a message, a moment of calm."], ["Salva questo momento ✨", "Save this moment ✨"], ["⚓ Le mie ancore (cose belle che mi aspettano)", "⚓ My anchors (good things waiting for me)"], ["🧱 I miei mattoncini —", "🧱 My little bricks —"], ["🏅 La mia bacheca dei traguardi", "🏅 My milestones board"], ["Apri la bacheca completa 🏅", "Open the full board 🏅"], ["📝 Appunti psicologo", "📝 Therapist notes"], ["📅 Storico giorni", "📅 Day history"], ["🧭 Il tuo percorso e strumenti", "🧭 Your journey and tools"], ["🗓️ Calendario", "🗓️ Calendar"], ["📊 Statistiche", "📊 Statistics"], ["🌿 Riepilogo 7 gg", "🌿 7-day summary"], ["📔 Diario libero", "📔 Free diary"], ["✉️ Lettera al futuro", "✉️ Letter to the future"], ["🌬️ Respiro e calma", "🌬️ Breathe and calm"], ["💾 Esporta, backup e condivisione", "💾 Export, backup and sharing"], ["Hai bisogno di supporto subito?", "Need support right now?"], ["🆘 Chiama aiuto", "🆘 Call for help"], ["💬 Invia SMS", "💬 Send SMS"], ["🚑 Chiama il 112 (emergenza)", "🚑 Call 112 (emergency)"], ["⚙️ Imposta numero persona fidata / psicologo", "⚙️ Set trusted person / therapist number"], ["Salva numero SOS", "Save SOS number"], ["🍁 Impostazioni", "🍁 Settings"], ["Sfondo, profilo, lingua, protezione e sezioni opzionali", "Background, profile, language, protection and optional sections"], ["Colori pastello della serenità (fanno anche da cornice alla tua foto):", "Calming pastel colours (they also frame your photo):"], ["🖼️ Foto sfondo", "🖼️ Background photo"], ["🧹 Solo colore", "🧹 Colour only"], ["✏️ Modifica nome o giorno del compleanno", "✏️ Edit name or birthday"], ["Genere delle frasi nell'app:", "Gender of the phrases in the app:"], ["🔒 Gestisci PIN / Password di accesso", "🔒 Manage PIN / access password"], ["Sezioni opzionali nel calcolo obiettivi:", "Optional sections in the goal calculation:"], ["🍷 Mostra e calcola Alcolici", "🍷 Show and count Alcohol"], ["🚫 Mostra e calcola Sostanze", "🚫 Show and count Substances"], ["💊 Mostra e calcola Medicine", "💊 Show and count Medicines"], ["🌍 Lingua / Language", "🌍 Language"], ["⬅️ Torna alla home", "⬅️ Back to home"], ["⚓ Le mie ancore", "⚓ My anchors"], ["Scrivi i luoghi in cui vuoi tornare, le persone, i desideri e le cose belle che ti aspettano fuori da qui.", "Write down the places you want to return to, the people, wishes, and good things waiting for you."], ["Aggiungi alle mie ancore ⚓", "Add to my anchors ⚓"], ["I miei mattoncini", "My little bricks"], ["Ogni gesto, ogni scelta e ogni piccolo passo può diventare un mattoncino per costruire una vita più stabile.", "Every gesture, every choice, and every small step can become a little brick to build a steadier life."], ["🏡 La mia costruzione", "🏡 My building"], ["Non serve aggiungerne uno ogni giorno. Anche un piccolo passo conta.", "You don't need to add one every day. Even a small step counts."], ["0 mattoncini posati", "0 bricks placed"], ["➕ Aggiungi un mattoncino", "➕ Add a brick"], ["Posa il mio mattoncino 🧱", "Place my brick 🧱"], ["📚 I mattoncini che ho posato", "📚 The bricks I have placed"], ["Puoi rileggerli quando ti sembra di non aver fatto progressi.", "You can read them again whenever it feels like you haven't made progress."], ["La mia bacheca dei traguardi", "My milestones board"], ["Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.", "Every day at midnight the milestones come back for you, but the count of how many times you earned them is yours forever."], ["I tuoi premi collezionati", "Your collected awards"], ["0 su 4 conquistati", "0 of 4 earned"], ["Mese Anno", "Month Year"], ["Lun", "Mon"], ["Mar", "Tue"], ["Mer", "Wed"], ["Gio", "Thu"], ["Ven", "Fri"], ["Sab", "Sat"], ["Dom", "Sun"], ["Attività / Obiettivi", "Activities / Goals"], ["Diario / Cosa bella", "Diary / Good thing"], ["Mattoncini", "Bricks"], ["📍 Torna a oggi", "📍 Back to today"], ["⬅️ Home", "⬅️ Home"], ["📊 Statistiche personali", "📊 Personal statistics"], ["Uno sguardo gentile sul tuo cammino nel tempo, senza giudizi né confronti.", "A gentle look at your journey over time, without judgment or comparisons."], ["7 giorni", "7 days"], ["30 giorni", "30 days"], ["90 giorni", "90 days"], ["Tutto", "All"], ["💛 Andamento dell'umore nel tempo", "💛 Mood trend over time"], ["Media giornaliera dei momenti registrati (Mattino, Pomeriggio, Sera).", "Daily average of recorded moments (Morning, Afternoon, Evening)."], ["🌱 Andamento degli obiettivi completati", "🌱 Completed goals trend"], ["Percentuale dei piccoli passi quotidiani scelti da te.", "Percentage of the daily small steps you chose."], ["◀ Prec.", "◀ Prev."], ["Settimana corrente", "Current week"], ["Succ. ▶", "Next ▶"], ["📍 Questa settimana", "📍 This week"], ["Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.", "A private space just for you to write thoughts, emotions, and experiences freely."], ["Salva pagina di diario 📔", "Save diary page 📔"], ["Annulla", "Cancel"], ["⬇️ Recenti", "⬇️ Recent"], ["Chiudi lettera", "Close letter"], ["✉️ Scrivi una lettera al tuo io futuro", "✉️ Write a letter to your future self"], ["Scegli una data futura: la lettera resterà custodita fino a quel giorno.", "Choose a future date: the letter will stay sealed until that day."], ["Quando vuoi poterla rileggere?", "When would you like to read it?"], ["Custodisci la lettera ✉️", "Keep the letter ✉️"], ["📬 Le tue lettere custodite", "📬 Your saved letters"], ["🌬️ Respirazione guidata", "🌬️ Guided breathing"], ["Segui il movimento del cerchio al tuo ritmo naturale, senza mai trattenere il fiato o forzarti.", "Follow the circle at your natural pace, without ever holding your breath or forcing it."], ["Ritmo del respiro", "Breathing rhythm"], ["Respiro Calmo (4s Inspira · 6s Espira)", "Calm Breath (4s Inhale · 6s Exhale)"], ["Respiro Naturale (4s Inspira · 4s Espira)", "Natural Breath (4s Inhale · 4s Exhale)"], ["Respiro Morbido (3s Inspira · 5s Espira)", "Soft Breath (3s Inhale · 5s Exhale)"], ["Durata della pausa", "Pause duration"], ["Pronta", "Ready"], ["Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.", "Press Start whenever you feel comfortable. You can stop at any time."], ["▶️ Avvia", "▶️ Start"], ["⏹️ Interrompi", "⏹️ Stop"], ["🍃 Brevi esercizi di rilassamento", "🍃 Short relaxation exercises"], ["1. Rilassamento di spalle e viso (2 min)", "1. Shoulders and face relaxation (2 min)"], ["Appoggia comodamente la schiena. Lascia scendere le spalle lontano dalle orecchie, socchiudi leggermente le labbra e lascia morbida la fronte mentre espiri lentamente.", "Rest your back comfortably. Let your shoulders drop away from your ears, gently unclench your jaw, and soften your forehead as you exhale slowly."], ["2. Ancoraggio ai 5 sensi — Qui e ora (3 min)", "2. 5-senses grounding — Here and now (3 min)"], ["Guardati intorno con calma e nota: 3 cose che puoi vedere nella stanza, 2 suoni leggeri che puoi ascoltare e 1 punto di contatto comodo del corpo sulla sedia o sul letto.", "Look around calmly and notice: 3 things you can see in the room, 2 gentle sounds you can hear, and 1 comfortable point of contact between your body and the chair or bed."], ["3. Mano sul cuore (1 min)", "3. Hand on your heart (1 min)"], ["Appoggia una mano aperta sul petto o sull'addome e senti il calore del tuo stesso contatto per qualche respiro naturale, senza cambiare nulla.", "Place an open hand on your chest or belly and feel the warmth of your own touch for a few natural breaths, without changing anything."], ["Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.", "Note: these exercises are simple tools for personal calm and wellbeing and do not replace medical or psychological care."], ["💾 Esportazione e backup personale", "💾 Export and personal backup"], ["I tuoi dati restano sempre sul tuo dispositivo e non vengono mai inviati a server esterni. Scegli cosa includere:", "Your data always stays on your device and is never sent to external servers. Choose what to include:"], ["👤 Profilo e impostazioni", "👤 Profile and settings"], ["📅 Giorni, obiettivi, pasti e umore", "📅 Days, goals, meals and mood"], ["🧱 I miei mattoncini", "🧱 My little bricks"], ["🏅 Bacheca dei traguardi", "🏅 Milestones board"], ["🌿 Riepiloghi settimanali", "🌿 Weekly summaries"], ["✉️ Lettere a sé stessi", "✉️ Letters to yourself"], ["📝 Appunti per lo psicologo", "📝 Notes for therapist"], ["⚓ Le mie ancore e pensieri", "⚓ My anchors and thoughts"], ["Scegli il formato di salvataggio", "Choose save format"], ["📦 Scarica Backup JSON (.json)", "📦 Download JSON Backup (.json)"], ["📄 Scarica Versione Leggibile (.html)", "📄 Download Readable Version (.html)"], ["🖨️ Stampa / Salva come PDF", "🖨️ Print / Save as PDF"], ["📤 Condividi riepilogo testuale", "📤 Share text summary"], ["Traguardo raggiunto!", "Milestone reached!"], ["🎥 Vai al tuo videomessaggio", "🎥 Go to your video message"], ["Continua così", "Keep going"], ["Il tuo messaggio", "Your message"], ["📹 Registra il nuovo video per i prossimi 10 giorni", "📹 Record a new video for the next 10 days"], ["📹 Apri fotocamera e registra il video", "📹 Open camera and record video"], ["Torna alla home", "Back to home"], ["Nessun giudizio, siamo qui", "No judgment, we are here"], ["Grazie, torno alla home", "Thanks, back to home"], ["Buongiorno!", "Good morning!"], ["Spegni sveglia e inizia la giornata", "Stop alarm and start the day"], ["Salva appunto con data e ora", "Save note with date and time"], ["📤 Invia allo psicologo", "📤 Send to therapist"], ["⬅️ Indietro", "⬅️ Back"], ["📅 Riepilogo giornate", "📅 Daily summary"], ["Mostra gli obiettivi, i pasti, l'astensione, l'umore e le cose belle salvate.", "Shows your goals, meals, sleep, mood, and good moments saved."], ["📤 Condividi riepilogo", "📤 Share summary"], ["Vuoi davvero chiamare il 112?", "Do you really want to call 112?"], ["Se non rispondi, chiamo tra", "If you don't answer, calling in"], ["Sì, chiama ora", "Yes, call now"], ["No, l'ho premuto per errore", "No, I pressed it by mistake"], ["💊 Conferma", "💊 Confirm"], ["Continua", "Continue"], ["Spazio protetto", "Protected space"], ["Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.", "Enter your PIN (4-6 digits) or use fingerprint / face to unlock."], ["Sblocca 🌿", "Unlock 🌿"], ["☝️😊 Sblocca con impronta o volto", "☝️😊 Unlock with fingerprint or face"], ["Hai dimenticato il PIN? Codice di recupero", "Forgot your PIN? Recovery code"], ["Se hai dimenticato il PIN, puoi richiedere assistenza tramite la pagina dell'app su Google Play e inserire qui il codice di recupero temporaneo per reimpostare un nuovo PIN.", "If you forgot your PIN, you can request help via the app's Google Play page and enter the temporary recovery code here to set a new PIN."], ["Verifica codice di recupero 🔑", "Verify recovery code 🔑"], ["PIN numerico (obbligatorio, da 4 a 6 numeri)", "Numeric PIN (required, 4 to 6 digits)"], ["Testo aggiuntivo (opzionale)", "Additional text (optional)"], ["☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)", "☝️😊 Enable fingerprint or face unlock (if supported by your device)"], ["Ricordalo bene: essendo un'app 100% offline, il codice resta salvato solo sul tuo dispositivo.", "Remember it well: since this app is 100% offline, the code is stored only on your device."], ["Salva e proteggi 🔒", "Save and protect 🔒"], ["Continua senza PIN per ora", "Continue without PIN for now"], ["Nuovo PIN numerico (4-6 numeri)", "New numeric PIN (4-6 digits)"], ["☝️😊 Sblocco con impronta digitale o volto", "☝️😊 Fingerprint or face unlock"], ["Aggiorna PIN / Impostazioni", "Update PIN / Settings"], ["Disattiva protezione PIN", "Disable PIN protection"], ["🔒 Blocca app adesso", "🔒 Lock app now"], ["Chiudi", "Close"], ["Chiudi ✨", "Close ✨"]]);
+  const I18N_PH_EN = new Map([["Scrivi il tuo nome...", "Write your name..."], ["Scrivi un pensiero da conservare...", "Write a thought to keep..."], ["Es. Bere acqua, Uscire 10 minuti, Leggere...", "E.g. Drink water, Walk 10 minutes, Read..."], ["Scrivi qui se ti va...", "Write here if you feel like it..."], ["Es. +393331234567", "E.g. +393331234567"], ["Es. Bere un caffè al sole, fare una passeggiata, rivedere chi voglio bene...", "E.g. Drinking coffee in the sun, going for a walk, seeing loved ones..."], ["Titolo o parola chiave (facoltativo)...", "Title or keyword (optional)..."], ["Scrivi qui tutto quello che senti...", "Write everything you feel here..."], ["🔍 Cerca nel diario...", "🔍 Search diary..."], ["Cara me del futuro, oggi vorrei ricordarti che...", "Dear future me, today I would like to remind you that..."], ["Scrivi o detta con il microfono cosa è successo, come ti sei sentito o cosa vorresti raccontare...", "Write or dictate what happened, how you felt, or what you'd like to share..."], ["PIN (4-6 numeri), testo extra o codice recupero", "PIN (4-6 digits), extra text, or recovery code"], ["Testo aggiuntivo (se impostato)", "Additional text (if set)"], ["Codice di recupero (es. REC-...)", "Recovery code (e.g. REC-...)"], ["Es. 1234 o 123456", "E.g. 1234 or 123456"], ["Ripeti PIN (4-6 numeri)", "Repeat PIN (4-6 digits)"], ["Es. parola o frase extra (opzionale)", "E.g. extra word or phrase (optional)"], ["PIN (4-6 numeri) attuale", "Current PIN (4-6 digits)"], ["Testo aggiuntivo attuale (se impostato)", "Current additional text (if set)"], ["Nuovo PIN (4-6 numeri)", "New PIN (4-6 digits)"], ["Conferma nuovo PIN (4-6 numeri)", "Confirm new PIN (4-6 digits)"], ["Testo aggiuntivo (opzionale, lascia vuoto per rimuoverlo)", "Additional text (optional, leave empty to remove)"]]);
+  const TROPHY_EN = {"Primo Germoglio": "First Sprout", "Metà Strada": "Halfway There", "Cuore Saldo": "Steady Heart", "Giornata Piena": "Full Day"};
+  const TROPHY_DESC_EN = {
+    30: "You reached 30% of today's goals: the first real step in taking care of yourself.",
+    50: "You reached 50% of today's goals: you are giving shape and continuity to your journey.",
+    70: "You reached 70% of today's goals: you hit your daily target.",
+    100: "You reached 100% of today's chosen goals: a bright result."
+  };
+  const MOOD_EN_MAP = {
+    '😔 Giù': '😔 Low',
+    '😐 Così così': '😐 So-so',
+    '🙂 Bene': '🙂 Good',
+    '😄 Ottimo': '😄 Great'
+  };
+  const WEEKLY_QUOTES_EN = [
+    "Every single act of care you chose this week built something real, even on the quietest days.",
+    "Not every day has to look the same: what matters is the kindness with which you keep walking step by step.",
+    "Look at the small seeds you planted over these seven days: even a single calm moment or brick placed has great value.",
+    "Your journey is not a race, but a space all your own. Acknowledge the strength you had in caring for yourself.",
+    "Even in quieter or harder weeks, simply showing up for yourself is already an important milestone."
+  ];
+
+  function getLang() { return localStorage.getItem('app_lang_v1') === 'en' ? 'en' : 'it'; }
+  function t(s) { return (getLang() === 'en' && I18N_EN.has(s)) ? I18N_EN.get(s) : s; }
+  function formatMoodDisplay(val) {
+    if (!val) return '';
+    return getLang() === 'en' ? (MOOD_EN_MAP[val] || val) : val;
+  }
+  function gTxt(s) {
+    const g = getUserGender();
+    const suf = g === 'm' ? 'o' : (g === 'f' ? 'a' : 'o/a');
+    return s.replace(/\{o\}/g, suf);
+  }
+
+  function applyLanguage() {
+    const en = getLang() === 'en';
+    document.documentElement.lang = en ? 'en' : 'it';
+    document.title = en ? 'One Step at a Time' : 'Un Passo Alla Volta';
+    const root = document.body;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const p = node.parentNode;
+      if (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE')) continue;
+      const orig = node.__it !== undefined ? node.__it : node.nodeValue;
+      const key = orig.replace(/\s+/g, ' ').trim();
+      if (!key || !I18N_EN.has(key)) continue;
+      if (node.__it === undefined) node.__it = orig;
+      if (en) {
+        const lead = orig.match(/^\s*/)[0];
+        const trail = orig.match(/\s*$/)[0];
+        node.nodeValue = lead + I18N_EN.get(key) + trail;
+      } else {
+        node.nodeValue = orig;
+      }
+    }
+    document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+      const orig = el.__phIt !== undefined ? el.__phIt : el.placeholder;
+      if (I18N_PH_EN.has(orig)) {
+        if (el.__phIt === undefined) el.__phIt = orig;
+        el.placeholder = en ? I18N_PH_EN.get(orig) : orig;
+      }
+    });
+  }
+
+  async function setLanguage(lang) {
+    localStorage.setItem('app_lang_v1', lang === 'en' ? 'en' : 'it');
+    buildSleepSelects();
+    applyGenderTextsToDOM();
+    renderPaletteGrid();
+    await renderHome();
+    renderTrophiesFull();
+    renderBricks();
+    renderAnchors();
+    renderNotes();
+    renderDiaryList();
+    renderLettersList();
+    if (document.getElementById('view-calendar')?.classList.contains('active')) renderCalendar();
+    if (document.getElementById('view-stats')?.classList.contains('active')) renderStats();
+    if (document.getElementById('view-weekly')?.classList.contains('active')) renderWeeklySummary();
+    if (document.getElementById('view-history')?.classList.contains('active')) openHistory();
+    applyLanguage();
+    showToast(lang === 'en' ? 'Language set to English' : 'Lingua impostata su Italiano');
+  }
+
+  function drawFromDeck(key, n) {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { d = null; }
+    if (!d || d.n !== n || !Array.isArray(d.rem) || d.rem.length === 0) {
+      const rem = [];
+      for (let i = 0; i < n; i++) rem.push(i);
+      for (let i = n - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rem[i], rem[j]] = [rem[j], rem[i]];
+      }
+      const prevLast = d ? d.last : null;
+      if (prevLast !== null && n > 1 && rem[rem.length - 1] === prevLast) {
+        [rem[0], rem[rem.length - 1]] = [rem[rem.length - 1], rem[0]];
+      }
+      d = { n: n, rem: rem, last: prevLast };
+    }
+    const idx = d.rem.pop();
+    d.last = idx;
+    localStorage.setItem(key, JSON.stringify(d));
+    return idx;
+  }
+
+  function pickMorningPhrase() {
+    const lang = getLang();
+    const list = PHRASES[lang].morning;
+    return gTxt(list[drawFromDeck('deck_morning_v2_' + lang, list.length)]);
   }
 
   const SERENITY_THEMES = [
-    { id: 'salvia', name: '🌿 Verde Salvia', bg: '#E6F0EC', accent: '#5C8374', dark: '#436457' },
-    { id: 'cielo', name: '☁️ Azzurro Calma', bg: '#E3EFF7', accent: '#5B8FB9', dark: '#3E6B8F' },
-    { id: 'lavanda', name: '💜 Lavanda Pace', bg: '#EDE7F6', accent: '#7E6B9E', dark: '#5B4B7A' },
-    { id: 'sabbia', name: '🏖️ Sabbia Calda', bg: '#F5ECE1', accent: '#A67B5B', dark: '#7D5A3F' },
-    { id: 'rosa', name: '🌸 Rosa Dolce', bg: '#F8E8EE', accent: '#B56576', dark: '#8C4857' },
-    { id: 'menta', name: '🍃 Menta Fresca', bg: '#E4F4F1', accent: '#4D908E', dark: '#366967' }
+    { id: 'salvia', name: '🌿 Verde Salvia', nameEn: '🌿 Sage Green', bg: '#E6F0EC', accent: '#5C8374', dark: '#436457' },
+    { id: 'cielo', name: '☁️ Azzurro Calma', nameEn: '☁️ Calm Blue', bg: '#E3EFF7', accent: '#5B8FB9', dark: '#3E6B8F' },
+    { id: 'lavanda', name: '💜 Lavanda Pace', nameEn: '💜 Peace Lavender', bg: '#EDE7F6', accent: '#7E6B9E', dark: '#5B4B7A' },
+    { id: 'sabbia', name: '🏖️ Sabbia Calda', nameEn: '🏖️ Warm Sand', bg: '#F5ECE1', accent: '#A67B5B', dark: '#7D5A3F' },
+    { id: 'rosa', name: '🌸 Rosa Dolce', nameEn: '🌸 Soft Rose', bg: '#F8E8EE', accent: '#B56576', dark: '#8C4857' },
+    { id: 'menta', name: '🍃 Menta Fresca', nameEn: '🍃 Fresh Mint', bg: '#E4F4F1', accent: '#4D908E', dark: '#366967' }
   ];
 
   let dedicationIndex = 0;
@@ -2399,20 +2582,26 @@
   let currentVideoObjectUrl = null;
 
   // --- UNA PAROLA PER TE ---
+  let currentDedicationIdx = null;
+
   function getDedicationMessages() {
     const custom = JSON.parse(localStorage.getItem('custom_dedications') || '[]');
-    return [...getGenderVariantSet().paroleDefault, ...custom];
+    return [...PHRASES[getLang()].main.map(gTxt), ...custom];
+  }
+
+  function drawDedication() {
+    const list = getDedicationMessages();
+    currentDedicationIdx = drawFromDeck('deck_main_v2_' + getLang(), list.length);
   }
 
   function renderDedication() {
     const list = getDedicationMessages();
-    if (dedicationIndex >= list.length) dedicationIndex = 0;
-    document.getElementById('lbl-dedication-text').textContent = `“${list[dedicationIndex]}”`;
+    if (currentDedicationIdx === null || currentDedicationIdx >= list.length) drawDedication();
+    document.getElementById('lbl-dedication-text').textContent = `“${list[currentDedicationIdx]}”`;
   }
 
   function nextDedicationMessage() {
-    const list = getDedicationMessages();
-    dedicationIndex = (dedicationIndex + 1) % list.length;
+    drawDedication();
     renderDedication();
   }
 
@@ -2425,7 +2614,7 @@
     const input = document.getElementById('input-new-dedication');
     const txt = input.value.trim();
     if (!txt) {
-      showToast('Scrivi prima una frase');
+      showToast(getLang() === 'en' ? 'Write a phrase first' : 'Scrivi prima una frase');
       return;
     }
     const custom = JSON.parse(localStorage.getItem('custom_dedications') || '[]');
@@ -2433,9 +2622,9 @@
     localStorage.setItem('custom_dedications', JSON.stringify(custom));
     input.value = '';
     document.getElementById('add-dedication-box').style.display = 'none';
-    dedicationIndex = getDedicationMessages().length - 1;
+    currentDedicationIdx = getDedicationMessages().length - 1;
     renderDedication();
-    showToast('Pensiero aggiunto!');
+    showToast(getLang() === 'en' ? 'Thought saved!' : 'Pensiero aggiunto!');
   }
 
   // --- OBIETTIVI EXTRA PERSONALIZZABILI ---
@@ -2452,7 +2641,7 @@
     const input = document.getElementById('input-custom-goal-name');
     const label = input.value.trim();
     if (!label) {
-      showToast('Scrivi il nome dell’obiettivo');
+      showToast(getLang() === 'en' ? 'Enter a goal name first' : 'Scrivi il nome dell’obiettivo');
       return;
     }
     const goals = getCustomGoalsList();
@@ -2461,7 +2650,7 @@
     input.value = '';
     document.getElementById('custom-goal-box').style.display = 'none';
     await renderHome();
-    showToast('Obiettivo personale aggiunto');
+    showToast(getLang() === 'en' ? 'Personal goal added' : 'Obiettivo personale aggiunto');
   }
 
   async function removeCustomGoal(goalId) {
@@ -2469,7 +2658,7 @@
     goals = goals.filter(g => g.id !== goalId);
     localStorage.setItem('custom_goals_list', JSON.stringify(goals));
     await renderHome();
-    showToast('Obiettivo rimosso');
+    showToast(getLang() === 'en' ? 'Goal removed' : 'Obiettivo rimosso');
   }
 
   function renderCustomGoals(data) {
@@ -2485,7 +2674,7 @@
         <span class="tracker-label">⭐ ${g.label}</span>
         <div class="dual-btns">
           <button class="btn-choice btn-green ${customVals[g.id] === 'green' ? 'active' : ''}"
-                  onclick="setCustomTracker('${g.id}', 'green')">Fatto</button>
+                  onclick="setCustomTracker('${g.id}', 'green')">${getLang() === 'en' ? 'Done' : 'Fatto'}</button>
           <button class="btn-choice btn-red ${customVals[g.id] === 'red' ? 'active' : ''}"
                   onclick="setCustomTracker('${g.id}', 'red')">No</button>
           <button class="btn-mini-del" title="Rimuovi obiettivo" onclick="removeCustomGoal('${g.id}')">✕</button>
@@ -2675,51 +2864,103 @@
     return newlyUnlocked;
   }
 
+  function getTodayMilestones() {
+    try {
+      return JSON.parse(localStorage.getItem('day_milestones_v1_' + getDateKey(0)) || '[]').map(Number);
+    } catch (e) { return []; }
+  }
+
+  // Conteggio storico: quante giornate hanno raggiunto ciascuna soglia (non si azzera mai).
+  function getTrophyCounts() {
+    const counts = { 30: 0, 50: 0, 70: 0, 100: 0 };
+    const perDay = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('day_milestones_v1_')) {
+        try {
+          const arr = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(arr)) perDay[key.replace('day_milestones_v1_', '')] = arr.map(Number);
+        } catch (e) {}
+      }
+    }
+    try {
+      const dates = JSON.parse(localStorage.getItem('all_dates_v3') || '[]');
+      dates.forEach(dk => {
+        if (perDay[dk]) return;
+        const d = getDayData(dk);
+        if (d.riposo) return;
+        const pct = calculateDayPercentage(d);
+        perDay[dk] = [30, 50, 70, 100].filter(th => pct >= th);
+      });
+    } catch (e) {}
+    Object.values(perDay).forEach(arr => {
+      [30, 50, 70, 100].forEach(th => { if (arr.includes(th)) counts[th] += 1; });
+    });
+    const legacy = getUnlockedTrophies();
+    [30, 50, 70, 100].forEach(th => { if (legacy[th] && counts[th] === 0) counts[th] = 1; });
+    return counts;
+  }
+
+  function trophyName(tr) { return getLang() === 'en' ? (TROPHY_EN[tr.name] || tr.name) : tr.name; }
+  function trophyDesc(tr) { return getLang() === 'en' ? TROPHY_DESC_EN[tr.threshold] : tr.desc; }
+  function timesLabel(n) {
+    return getLang() === 'en' ? `×${n}` : `×${n}`;
+  }
+
   function renderTrophyPreview() {
-    const unlocked = getUnlockedTrophies();
+    const today = getTodayMilestones();
+    const counts = getTrophyCounts();
     const grid = document.getElementById('trophy-preview-grid');
     const counter = document.getElementById('trophy-preview-count');
     if (!grid || !counter) return;
 
-    const unlockedCount = TROPHY_DEFINITIONS.filter(t => Boolean(unlocked[t.threshold])).length;
-    counter.textContent = `${unlockedCount} / ${TROPHY_DEFINITIONS.length} conquistati`;
+    const todayCount = TROPHY_DEFINITIONS.filter(tr => today.includes(tr.threshold)).length;
+    counter.textContent = getLang() === 'en'
+      ? `${todayCount} / ${TROPHY_DEFINITIONS.length} today`
+      : `${todayCount} / ${TROPHY_DEFINITIONS.length} oggi`;
 
-    grid.innerHTML = TROPHY_DEFINITIONS.map(t => {
-      const isUnlocked = Boolean(unlocked[t.threshold]);
+    grid.innerHTML = TROPHY_DEFINITIONS.map(tr => {
+      const isUnlocked = today.includes(tr.threshold);
       return `
-        <div class="trophy-mini ${isUnlocked ? 'unlocked' : ''}" title="${t.name}">
-          <span class="trophy-mini-icon">${isUnlocked ? t.icon : '🔒'}</span>
-          <div class="trophy-mini-pct">${t.threshold}%</div>
+        <div class="trophy-mini ${isUnlocked ? 'unlocked' : ''}" title="${trophyName(tr)}">
+          <span class="trophy-mini-icon">${isUnlocked ? tr.icon : '🔒'}</span>
+          <div class="trophy-mini-pct">${tr.threshold}%</div>
+          <span class="trophy-count">${timesLabel(counts[tr.threshold])}</span>
         </div>
       `;
     }).join('');
   }
 
   function renderTrophiesFull() {
-    const unlocked = getUnlockedTrophies();
+    const today = getTodayMilestones();
+    const counts = getTrophyCounts();
     const grid = document.getElementById('trophy-full-grid');
     const counter = document.getElementById('trophy-board-counter');
     if (!grid || !counter) return;
+    const en = getLang() === 'en';
 
-    const unlockedCount = TROPHY_DEFINITIONS.filter(t => Boolean(unlocked[t.threshold])).length;
-    counter.textContent = `${unlockedCount} su ${TROPHY_DEFINITIONS.length} conquistati`;
+    const todayCount = TROPHY_DEFINITIONS.filter(tr => today.includes(tr.threshold)).length;
+    counter.textContent = en ? `${todayCount} of ${TROPHY_DEFINITIONS.length} today` : `${todayCount} su ${TROPHY_DEFINITIONS.length} oggi`;
 
-    grid.innerHTML = TROPHY_DEFINITIONS.map(t => {
-      const record = unlocked[t.threshold];
-      const isUnlocked = Boolean(record);
-      const dateStr = (isUnlocked && record.unlockedAt)
-        ? `Conquistato il ${formatDisplayDate(record.unlockedAt)}`
-        : 'Ancora da illuminare — arriverà con i tuoi tempi';
+    grid.innerHTML = TROPHY_DEFINITIONS.map(tr => {
+      const isUnlocked = today.includes(tr.threshold);
+      const n = counts[tr.threshold];
+      const totalStr = en
+        ? `Earned ${n} ${n === 1 ? 'time' : 'times'} in total`
+        : `Conquistato ${n} ${n === 1 ? 'volta' : 'volte'} in totale`;
+      const stateStr = isUnlocked
+        ? (en ? 'Earned today ✓' : 'Conquistato oggi ✓')
+        : (en ? 'Waiting' : 'In attesa');
       return `
         <div class="trophy-card ${isUnlocked ? 'unlocked' : ''}">
-          <div class="trophy-badge-icon">${isUnlocked ? t.icon : '🔒'}</div>
+          <div class="trophy-badge-icon">${isUnlocked ? tr.icon : '🔒'}</div>
           <div class="trophy-info">
             <div class="trophy-title-row">
-              <span class="trophy-name">${t.name} (${t.threshold}%)</span>
-              <span class="trophy-status-pill">${isUnlocked ? 'Conquistato ✓' : 'In attesa'}</span>
+              <span class="trophy-name">${trophyName(tr)} (${tr.threshold}%)</span>
+              <span class="trophy-status-pill">${stateStr}</span>
             </div>
-            <p class="trophy-desc">${t.desc}</p>
-            <div class="trophy-date">${dateStr}</div>
+            <p class="trophy-desc">${trophyDesc(tr)}</p>
+            <div class="trophy-date">🏅 ${totalStr}</div>
           </div>
         </div>
       `;
@@ -2741,16 +2982,20 @@
     }
   }
 
+  let pendingDeleteBrickId = null;
+
   function openBricks() {
+    pendingDeleteBrickId = null;
     renderBricks();
     showView('view-bricks');
   }
 
   function saveBrick() {
+    const en = getLang() === 'en';
     const input = document.getElementById('input-brick');
     const text = input.value.trim();
     if (!text) {
-      showToast(getGenderVariantSet().brickEmptyToast);
+      showToast(en ? 'Write something you are proud of, even a small thing' : getGenderVariantSet().brickEmptyToast);
       input.focus();
       return;
     }
@@ -2763,19 +3008,28 @@
     });
     localStorage.setItem('my_bricks_v1', JSON.stringify(bricks));
     input.value = '';
+    pendingDeleteBrickId = null;
     renderBricks();
-    showToast('Un nuovo mattoncino nella tua costruzione 🧱');
+    showToast(en ? 'A new brick in your building 🧱' : 'Un nuovo mattoncino nella tua costruzione 🧱');
   }
 
   function deleteBrick(id) {
-    if (!window.confirm('Vuoi davvero togliere questo mattoncino?')) return;
+    const en = getLang() === 'en';
+    if (pendingDeleteBrickId !== id) {
+      pendingDeleteBrickId = id;
+      renderBricks();
+      showToast(en ? 'Tap "Confirm" again to remove' : 'Tocca di nuovo "Conferma" per eliminare');
+      return;
+    }
     const bricks = getBricks().filter(brick => brick.id !== id);
     localStorage.setItem('my_bricks_v1', JSON.stringify(bricks));
+    pendingDeleteBrickId = null;
     renderBricks();
-    showToast('Mattoncino rimosso');
+    showToast(en ? 'Brick removed' : 'Mattoncino rimosso');
   }
 
   function renderBricks() {
+    const en = getLang() === 'en';
     const bricks = getBricks();
     const wall = document.getElementById('brick-wall');
     const list = document.getElementById('bricks-list');
@@ -2783,17 +3037,23 @@
 
     wall.replaceChildren();
     list.replaceChildren();
-    count.textContent = `${bricks.length} ${bricks.length === 1 ? 'mattoncino posato' : 'mattoncini posati'}`;
+    count.textContent = en
+      ? `${bricks.length} ${bricks.length === 1 ? 'brick placed' : 'bricks placed'}`
+      : `${bricks.length} ${bricks.length === 1 ? 'mattoncino posato' : 'mattoncini posati'}`;
 
     if (!bricks.length) {
       const empty = document.createElement('div');
       empty.className = 'brick-empty';
-      empty.textContent = 'La tua costruzione comincia da qui. Non c’è fretta: il primo mattoncino arriverà quando vorrai.';
+      empty.textContent = en
+        ? 'Your building starts here. No rush: your first brick will arrive whenever you want.'
+        : 'La tua costruzione comincia da qui. Non c’è fretta: il primo mattoncino arriverà quando vorrai.';
       wall.appendChild(empty);
 
       const note = document.createElement('p');
       note.className = 'brick-empty';
-      note.textContent = 'I tuoi mattoncini appariranno qui, uno accanto all’altro.';
+      note.textContent = en
+        ? 'Your bricks will appear here, side by side.'
+        : 'I tuoi mattoncini appariranno qui, uno accanto all’altro.';
       list.appendChild(note);
       return;
     }
@@ -2812,7 +3072,7 @@
 
       const date = document.createElement('div');
       date.className = 'list-item-date';
-      date.textContent = brick.date ? formatDisplayDate(brick.date) : 'Un mattoncino del tuo percorso';
+      date.textContent = brick.date ? formatDisplayDate(brick.date) : (en ? 'A brick along your path' : 'Un mattoncino del tuo percorso');
 
       const text = document.createElement('div');
       text.textContent = '🧱 ' + brick.text;
@@ -2822,7 +3082,7 @@
       const remove = document.createElement('button');
       remove.className = 'btn-delete';
       remove.type = 'button';
-      remove.textContent = 'Elimina';
+      remove.textContent = pendingDeleteBrickId === brick.id ? (en ? 'Confirm' : 'Conferma') : (en ? 'Delete' : 'Elimina');
       remove.addEventListener('click', () => deleteBrick(brick.id));
 
       item.append(content, remove);
@@ -2838,10 +3098,11 @@
   }
 
   function saveAnchor() {
+    const en = getLang() === 'en';
     const input = document.getElementById('input-anchor');
     const text = input.value.trim();
     if (!text) {
-      showToast('Scrivi prima un pensiero o un desiderio');
+      showToast(en ? 'Write a thought or wish first' : 'Scrivi prima un pensiero o un desiderio');
       return;
     }
     const anchors = JSON.parse(localStorage.getItem('my_anchors') || '[]');
@@ -2850,14 +3111,15 @@
     input.value = '';
     pendingDeleteAnchorId = null;
     renderAnchors();
-    showToast('Ancora salvata ⚓');
+    showToast(en ? 'Anchor saved ⚓' : 'Ancora salvata ⚓');
   }
 
   function deleteAnchor(id) {
+    const en = getLang() === 'en';
     if (pendingDeleteAnchorId !== id) {
       pendingDeleteAnchorId = id;
       renderAnchors();
-      showToast('Tocca di nuovo "Conferma" per eliminare');
+      showToast(en ? 'Tap "Confirm" again to delete' : 'Tocca di nuovo "Conferma" per eliminare');
       return;
     }
     let anchors = JSON.parse(localStorage.getItem('my_anchors') || '[]');
@@ -2865,23 +3127,24 @@
     localStorage.setItem('my_anchors', JSON.stringify(anchors));
     pendingDeleteAnchorId = null;
     renderAnchors();
-    showToast('Eliminata');
+    showToast(en ? 'Deleted' : 'Eliminata');
   }
 
   function renderAnchors() {
+    const en = getLang() === 'en';
     const container = document.getElementById('anchors-list');
     const anchors = JSON.parse(localStorage.getItem('my_anchors') || '[]');
     if (anchors.length === 0) {
-      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Nessuna ancora inserita ancora. Aggiungi qualcosa che ti fa stare bene!</div>';
+      container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">${en ? 'No anchors added yet. Add something that makes you feel good!' : 'Nessuna ancora inserita ancora. Aggiungi qualcosa che ti fa stare bene!'}</div>`;
       return;
     }
     container.innerHTML = anchors.map(a => `
       <div class="list-item">
         <div class="list-item-content">
-          <div style="font-weight: 600;">⚓ ${a.text.replace(/\n/g, '<br>')}</div>
+          <div style="font-weight: 600;">⚓ ${escapeHtml(a.text).replace(/\n/g, '<br>')}</div>
         </div>
         <button class="btn-delete" onclick="deleteAnchor(${a.id})">
-          ${pendingDeleteAnchorId === a.id ? 'Conferma' : 'Elimina'}
+          ${pendingDeleteAnchorId === a.id ? (en ? 'Confirm' : 'Conferma') : (en ? 'Delete' : 'Elimina')}
         </button>
       </div>
     `).join('');
@@ -2889,12 +3152,13 @@
 
   // --- UNA COSA BELLA DI OGGI ---
   function saveGoodThingOfToday() {
+    const en = getLang() === 'en';
     const today = getDateKey(0);
     const data = getDayData(today);
     const val = document.getElementById('input-good-thing').value.trim();
     data.cosa_bella = val;
     saveDayData(today, data);
-    showToast(val ? 'Momento bello salvato nello storico ✨' : 'Campo aggiornato');
+    showToast(val ? (en ? 'Good moment saved to history ✨' : 'Momento bello salvato nello storico ✨') : (en ? 'Field updated' : 'Campo aggiornato'));
   }
 
   // --- POPOLA GIORNI DEL MESE PER IL COMPLEANNO ---
@@ -2919,7 +3183,7 @@
   function saveProfileAndStart() {
     const name = document.getElementById('onb-name').value.trim();
     if (!name) {
-      showToast('Scrivi il tuo nome per continuare');
+      showToast(getLang() === 'en' ? 'Enter your name to continue' : 'Scrivi il tuo nome per continuare');
       return;
     }
     const day = document.getElementById('onb-bday-day').value;
@@ -2933,7 +3197,7 @@
     localStorage.setItem('user_profile_v1', JSON.stringify({ name, bdayDay: day, bdayMonth: month, gender }));
     renderHome();
     showView('view-home');
-    showToast(`Benvenuti, ${name}!`);
+    showToast(getLang() === 'en' ? `Welcome, ${name}!` : `Benvenuti, ${name}!`);
   }
 
   function editOnboardingProfile() {
@@ -3040,19 +3304,15 @@
 
   function renderPaletteGrid() {
     const currentId = localStorage.getItem('selected_theme_id') || 'salvia';
+    const en = getLang() === 'en';
     const grid = document.getElementById('palette-grid');
     grid.innerHTML = SERENITY_THEMES.map(t => `
       <div class="color-swatch ${t.id === currentId ? 'selected' : ''}"
            style="background: ${t.bg};"
            onclick="applyTheme('${t.id}')">
-        ${t.name}
+        ${en ? t.nameEn : t.name}
       </div>
     `).join('');
-  }
-
-  function toggleThemePanel() {
-    const panel = document.getElementById('theme-panel');
-    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
   }
 
   async function handlePhotoSelected(event) {
@@ -3060,7 +3320,7 @@
     if (!file) return;
     await dbPut('bg_photo', file);
     await loadSavedBgPhoto();
-    showToast('Foto sfondo applicata con cornice colorata');
+    showToast(getLang() === 'en' ? 'Background photo applied' : 'Foto sfondo applicata con cornice colorata');
     event.target.value = '';
   }
 
@@ -3082,7 +3342,7 @@
   async function removeBgPhoto() {
     await dbDelete('bg_photo');
     await loadSavedBgPhoto();
-    showToast('Foto rimossa, sfondo pastello attivo');
+    showToast(getLang() === 'en' ? 'Photo removed, pastel colour active' : 'Foto rimossa, sfondo pastello attivo');
   }
 
   // --- CAPSULA VIDEO OGNI 10 GIORNI ---
@@ -3094,20 +3354,27 @@
     const desc = document.getElementById('banner-video-desc');
     const btn = document.getElementById('btn-banner-video-action');
 
+    const en = getLang() === 'en';
     if (streak > 0 && streak % 10 === 0) {
       banner.classList.add('visible');
       if (currentSavedVideoRecord && currentSavedVideoRecord.recordedAtStreak < streak) {
-        title.textContent = "🎥 Il tuo messaggio";
-        desc.textContent = `Hai un videomessaggio registrato al tuo ${currentSavedVideoRecord.recordedAtStreak}° giorno!`;
-        btn.textContent = "Guarda il tuo messaggio";
+        title.textContent = en ? "🎥 Your message" : "🎥 Il tuo messaggio";
+        desc.textContent = en
+          ? `You have a video message recorded on day ${currentSavedVideoRecord.recordedAtStreak}!`
+          : `Hai un videomessaggio registrato al tuo ${currentSavedVideoRecord.recordedAtStreak}° giorno!`;
+        btn.textContent = en ? "Watch your message" : "Guarda il tuo messaggio";
       } else if (currentSavedVideoRecord && currentSavedVideoRecord.recordedAtStreak === streak) {
-        title.textContent = "✅ Messaggio per il futuro salvato";
-        desc.textContent = `Lo rivedrai quando raggiungerai i ${streak + 10} giorni di successi!`;
-        btn.textContent = "Rivedi o sostituisci il video";
+        title.textContent = en ? "✅ Message for the future saved" : "✅ Messaggio per il futuro salvato";
+        desc.textContent = en
+          ? `You will watch it again when you reach ${streak + 10} milestone days!`
+          : `Lo rivedrai quando raggiungerai i ${streak + 10} giorni di successi!`;
+        btn.textContent = en ? "Rewatch or replace video" : "Rivedi o sostituisci il video";
       } else {
-        title.textContent = `🎥 Traguardo ${streak} giorni!`;
-        desc.textContent = `Registra un videomessaggio per il tuo io futuro del ${streak + 10}° giorno.`;
-        btn.textContent = "Registra il tuo videomessaggio";
+        title.textContent = en ? `🎥 ${streak}-day milestone!` : `🎥 Traguardo ${streak} giorni!`;
+        desc.textContent = en
+          ? `Record a video message for your future self on day ${streak + 10}.`
+          : `Registra un videomessaggio per il tuo io futuro del ${streak + 10}° giorno.`;
+        btn.textContent = en ? "Record your video message" : "Registra il tuo videomessaggio";
       }
     } else {
       banner.classList.remove('visible');
@@ -3115,6 +3382,7 @@
   }
 
   function openVideoMilestone() {
+    const en = getLang() === 'en';
     const streak = checkStreakOnLoad();
     const playbackSec = document.getElementById('video-playback-section');
     const recordSec = document.getElementById('video-record-section');
@@ -3128,15 +3396,19 @@
     }
 
     if (currentSavedVideoRecord && currentSavedVideoRecord.recordedAtStreak < streak) {
-      title.textContent = "Il tuo messaggio";
-      subtitle.textContent = `Ecco cosa ti eri detta al tuo ${currentSavedVideoRecord.recordedAtStreak}° giorno di percorso:`;
+      title.textContent = en ? "Your message" : "Il tuo messaggio";
+      subtitle.textContent = en
+        ? `Here is what you recorded on day ${currentSavedVideoRecord.recordedAtStreak} of your journey:`
+        : `Ecco cosa ti eri detto/a al tuo ${currentSavedVideoRecord.recordedAtStreak}° giorno di percorso:`;
       currentVideoObjectUrl = URL.createObjectURL(currentSavedVideoRecord.blob);
       player.src = currentVideoObjectUrl;
       playbackSec.style.display = 'block';
       recordSec.style.display = 'none';
     } else {
-      title.textContent = `Messaggio per il ${streak + 10}° giorno`;
-      subtitle.textContent = `Registra un breve video di incoraggiamento per il tuo io futuro: lo rivedrai tra 10 giorni di traguardi!`;
+      title.textContent = en ? `Message for day ${streak + 10}` : `Messaggio per il ${streak + 10}° giorno`;
+      subtitle.textContent = en
+        ? `Record a short video of encouragement for your future self: you will watch it in 10 milestone days!`
+        : `Registra un breve video di incoraggiamento per il tuo io futuro: lo rivedrai tra 10 giorni di traguardi!`;
       playbackSec.style.display = 'none';
       recordSec.style.display = 'block';
     }
@@ -3145,10 +3417,12 @@
   }
 
   function promptRecordNextVideo() {
+    const en = getLang() === 'en';
     const streak = checkStreakOnLoad();
-    document.getElementById('lbl-video-title').textContent = `Messaggio per il ${streak + 10}° giorno`;
-    document.getElementById('lbl-video-subtitle').textContent =
-      `Ora registra un nuovo video per il tuo io futuro: ti aspetterà al ${streak + 10}° giorno!`;
+    document.getElementById('lbl-video-title').textContent = en ? `Message for day ${streak + 10}` : `Messaggio per il ${streak + 10}° giorno`;
+    document.getElementById('lbl-video-subtitle').textContent = en
+      ? `Now record a new video for your future self: it will wait for you on day ${streak + 10}!`
+      : `Ora registra un nuovo video per il tuo io futuro: ti aspetterà al ${streak + 10}° giorno!`;
     document.getElementById('video-playback-section').style.display = 'none';
     document.getElementById('video-record-section').style.display = 'block';
   }
@@ -3159,7 +3433,7 @@
     const streak = checkStreakOnLoad();
     await dbPut('future_video', { blob: file, recordedAtStreak: streak });
     await refreshVideoCapsuleState();
-    showToast(`Videomessaggio salvato per il ${streak + 10}° giorno!`);
+    showToast(getLang() === 'en' ? `Video message saved for day ${streak + 10}!` : `Videomessaggio salvato per il ${streak + 10}° giorno!`);
     showView('view-home');
     event.target.value = '';
   }
@@ -3194,6 +3468,7 @@
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
     window.scrollTo(0, 0);
+    if (typeof applyLanguage === 'function') applyLanguage();
   }
 
   function requestNotificationPermissionIfNeeded() {
@@ -3279,14 +3554,25 @@
       localStorage.setItem('track_sostanze_v1', String(enabled));
     }
     await renderHome();
-    const label = type === 'alcol' ? 'Alcolici' : 'Sostanze';
-    showToast(enabled ? `${label}: attivato nel calcolo obiettivi` : `${label}: disattivato (non influisce sulle percentuali)`);
+    const en = getLang() === 'en';
+    const label = type === 'alcol' ? (en ? 'Alcohol' : 'Alcolici') : (en ? 'Substances' : 'Sostanze');
+    showToast(en
+      ? (enabled ? `${label}: enabled in goal calculation` : `${label}: hidden (not counted)`)
+      : (enabled ? `${label}: attivato nel calcolo obiettivi` : `${label}: disattivato (non influisce sulle percentuali)`));
+  }
+
+  function isTrackMedicineEnabled() {
+    return localStorage.getItem('track_medicine_v1') !== 'false';
   }
 
   function calculateDayPercentage(data) {
+    if (data.riposo) return 0; // giornata di riposo: nessuna percentuale
     let points = 0;
-    let baseTotal = 4; // medicine, colazione, pranzo, cena
-    if (data.medicine === 'green') points++;
+    let baseTotal = 3; // colazione, pranzo, cena
+    if (isTrackMedicineEnabled()) {
+      baseTotal++;
+      if (data.medicine === 'green') points++;
+    }
     if (data.colazione === 'green') points++;
     if (data.pranzo === 'green') points++;
     if (data.cena === 'green') points++;
@@ -3317,6 +3603,14 @@
   }
 
   function getProgressNote(pct) {
+    if (getLang() === 'en') {
+      if (pct === 0) return 'Today may be a hard day. Your worth doesn\'t change and you have nothing to prove.';
+      if (pct < 30) return 'You started making space for yourself. Even a small step counts.';
+      if (pct < 50) return 'You are building your path, one gesture at a time.';
+      if (pct < 70) return 'You are halfway there or beyond: acknowledge what you have managed to do.';
+      if (pct < 100) return 'You reached the daily goal. It doesn\'t need to be perfect.';
+      return 'You completed all the goals you chose today. Congratulations!';
+    }
     if (pct === 0) return 'Oggi può essere una giornata difficile. Il tuo valore non cambia e non devi dimostrare nulla.';
     if (pct < 30) return 'Hai iniziato a prenderti uno spazio per te. Anche un piccolo passo conta.';
     if (pct < 50) return 'Stai costruendo il tuo percorso, un gesto alla volta.';
@@ -3330,7 +3624,8 @@
     const userName = prof ? prof.name : 'Ciao';
     const now = new Date();
     const hour = now.getHours();
-    const timeGreeting = hour < 13 ? 'Buongiorno' : (hour < 19 ? 'Buon pomeriggio' : 'Buonasera');
+    const en = getLang() === 'en';
+    const timeGreeting = hour < 13 ? (en ? 'Good morning' : 'Buongiorno') : (hour < 19 ? (en ? 'Good afternoon' : 'Buon pomeriggio') : (en ? 'Good evening' : 'Buonasera'));
 
     document.getElementById('lbl-greeting').textContent = `${timeGreeting}, ${userName} 🌿`;
 
@@ -3340,7 +3635,9 @@
       const todayMM = String(now.getMonth() + 1).padStart(2, '0');
       if (prof.bdayDay === todayDD && prof.bdayMonth === todayMM) {
         bdayBanner.style.display = 'block';
-        bdayBanner.textContent = `🎂 Tantissimi auguri di buon compleanno ${userName}! Che oggi sia una giornata piena di serenità e affetto 💛`;
+        bdayBanner.textContent = en
+          ? `🎂 Happy Birthday ${userName}! Wishing you a day filled with peace and warmth 💛`
+          : `🎂 Tantissimi auguri di buon compleanno ${userName}! Che oggi sia una giornata piena di serenità e affetto 💛`;
       } else {
         bdayBanner.style.display = 'none';
       }
@@ -3348,16 +3645,17 @@
 
     const today = getDateKey(0);
     const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-    document.getElementById('lbl-date').textContent = now.toLocaleDateString('it-IT', options);
+    document.getElementById('lbl-date').textContent = now.toLocaleDateString(en ? 'en-GB' : 'it-IT', options);
 
     const streak = checkStreakOnLoad();
-    document.getElementById('lbl-streak').textContent = `Giornate con traguardo raggiunto: ${streak}`;
+    document.getElementById('lbl-streak').textContent = (en ? `Days with goal reached: ${streak}` : `Giornate con traguardo raggiunto: ${streak}`);
 
     const data = getDayData(today);
     const pct = calculateDayPercentage(data);
 
-    document.getElementById('lbl-progress-text').textContent = `Obiettivi oggi: ${pct}%`;
+    document.getElementById('lbl-progress-text').textContent = (en ? `Today's goals: ${pct}%` : `Obiettivi oggi: ${pct}%`);
     document.getElementById('lbl-progress-note').textContent = getProgressNote(pct);
+    renderExtras(data);
     const fill = document.getElementById('progress-fill');
     fill.style.width = `${pct}%`;
     fill.classList.toggle('goal-met', pct >= 70);
@@ -3395,7 +3693,7 @@
 
     ['mattino', 'pomeriggio', 'sera'].forEach(slot => {
       const val = data['umore_' + slot] || '';
-      document.getElementById('mood-label-' + slot).textContent = val;
+      document.getElementById('mood-label-' + slot).textContent = formatMoodDisplay(val);
       const grid = document.querySelector(`.mood-grid[data-slot="${slot}"]`);
       grid.querySelectorAll('.btn-mood').forEach(btn => {
         btn.classList.toggle('selected', btn.dataset.mood === val);
@@ -3406,18 +3704,19 @@
 
     const moodNotifEnabled = localStorage.getItem('mood_notif_enabled') === 'true';
     const btnMoodNotif = document.getElementById('btn-mood-notif');
-    btnMoodNotif.textContent = moodNotifEnabled ? '🔔 Promemoria: On' : '🔔 Promemoria: Off';
+    btnMoodNotif.textContent = en ? (moodNotifEnabled ? '🔔 Reminders: On' : '🔔 Reminders: Off') : (moodNotifEnabled ? '🔔 Promemoria: On' : '🔔 Promemoria: Off');
     btnMoodNotif.classList.toggle('active', moodNotifEnabled);
 
     const savedPhone = localStorage.getItem('emergency_phone') || '';
-    document.getElementById('btn-toggle-phone').textContent = savedPhone
-      ? `⚙️ Numero SOS impostato (${savedPhone}) - Modifica`
-      : `⚙️ Imposta numero persona fidata / psicologo`;
+    document.getElementById('btn-toggle-phone').textContent = en
+      ? (savedPhone ? `⚙️ SOS number set (${savedPhone}) - Edit` : '⚙️ Set trusted person / therapist number')
+      : (savedPhone ? `⚙️ Numero SOS impostato (${savedPhone}) - Modifica` : '⚙️ Imposta numero persona fidata / psicologo');
 
     renderDedication();
     renderTrophyPreview();
     updateHomeLetterBanner();
     renderAlarmUI();
+    applyLanguage();
     await refreshVideoCapsuleState();
   }
 
@@ -3446,10 +3745,21 @@
     // isPositiveChoice viene ignorato intenzionalmente: nessuna scelta apre schermate
     // di rimprovero o produce penalità.
     const today = getDateKey(0);
+    if (data.riposo) {
+      await renderHome();
+      showToast(getLang() === 'en' ? '🌿 Saved. Today is a rest day: no percentages.' : '🌿 Registrato. Oggi è giornata di riposo: nessuna percentuale.');
+      return;
+    }
     const pct = calculateDayPercentage(data);
     const milestoneKey = 'day_milestones_v1_' + today;
     const earned = JSON.parse(localStorage.getItem(milestoneKey) || '[]');
-    const thresholds = [
+    const en = getLang() === 'en';
+    const thresholds = en ? [
+      { value: 30, message: '🌱 First step: you reached 30%. Every step has value.' },
+      { value: 50, message: '🌿 50% reached! You are shaping your path.' },
+      { value: 70, message: '💛 70% reached! You hit your daily goal.' },
+      { value: 100, message: '✨ 100%! You completed all the goals you chose today.' }
+    ] : [
       { value: 30, message: '🌱 Primo mattoncino: hai raggiunto il 30%. Ogni passo ha il suo valore.' },
       { value: 50, message: '🌿 50% raggiunto! Stai dando forma al tuo percorso.' },
       { value: 70, message: '💛 70% raggiunto! Hai centrato il tuo traguardo di oggi.' },
@@ -3460,7 +3770,7 @@
       thresholds.forEach(t => { if (pct >= t.value && !earned.includes(t.value)) earned.push(t.value); });
       localStorage.setItem(milestoneKey, JSON.stringify(earned));
     }
-    const newlyUnlockedTrophies = unlockTrophiesForPercentage(pct, today);
+    const newlyUnlockedTrophies = TROPHY_DEFINITIONS.filter(tr => newlyEarned.some(n => n.value === tr.threshold));
 
     // Il conteggio misura le giornate in cui è stato raggiunto il 70%,
     // non una serie consecutiva: una pausa non cancella i risultati precedenti.
@@ -3476,16 +3786,16 @@
 
     if (newlyUnlockedTrophies.length) {
       const topTrophy = newlyUnlockedTrophies[newlyUnlockedTrophies.length - 1];
-      showToast(`${topTrophy.icon} Nuovo premio nella bacheca: "${topTrophy.name}" (${topTrophy.threshold}%)!`);
+      showToast(getLang() === 'en' ? `${topTrophy.icon} New award: "${trophyName(topTrophy)}" (${topTrophy.threshold}%)!` : `${topTrophy.icon} Nuovo premio nella bacheca: "${topTrophy.name}" (${topTrophy.threshold}%)!`);
     } else if (newlyEarned.length) {
       const highest = newlyEarned[newlyEarned.length - 1].value;
       const item = thresholds.find(t => t.value === highest);
       if (item) showToast(item.message);
     } else if (pct === 0 && localStorage.getItem('zero_progress_message_v1_' + today) !== 'shown') {
       localStorage.setItem('zero_progress_message_v1_' + today, 'shown');
-      showToast('💛 Non esistono giornate buttate. Oggi puoi semplicemente esserci, senza giudicarti.');
+      showToast(en ? '💛 There are no wasted days. Today you can simply be here, without judgment.' : '💛 Non esistono giornate buttate. Oggi puoi semplicemente esserci, senza giudicarti.');
     } else {
-      showToast(`Registrato: ${pct}% degli obiettivi scelti per oggi. I traguardi già raggiunti restano tuoi.`);
+      showToast(en ? `Saved: ${pct}% of today's chosen goals. Your earned milestones stay yours.` : `Registrato: ${pct}% degli obiettivi scelti per oggi. I traguardi già raggiunti restano tuoi.`);
     }
   }
 
@@ -3497,8 +3807,11 @@
     saveDayData(today, data);
     await renderHome();
     if (data[key]) {
-      const slotNames = { mattino: 'mattino', pomeriggio: 'pomeriggio', sera: 'sera' };
-      showToast(`Umore (${slotNames[slot]}): ${moodText}`);
+      const en = getLang() === 'en';
+      const slotNames = en
+        ? { mattino: 'morning', pomeriggio: 'afternoon', sera: 'evening' }
+        : { mattino: 'mattino', pomeriggio: 'pomeriggio', sera: 'sera' };
+      showToast(`${en ? 'Mood' : 'Umore'} (${slotNames[slot]}): ${formatMoodDisplay(moodText)}`);
     }
   }
 
@@ -3545,9 +3858,9 @@
     localStorage.setItem('mood_notif_enabled', String(next));
     syncNativeMoodNotifications();
     renderHome();
-    showToast(next
-      ? 'Promemoria gentili attivi (10:30, 16:00, 21:30)'
-      : 'Promemoria umore disattivati');
+    showToast(getLang() === 'en'
+      ? (next ? 'Gentle reminders on (10:30, 16:00, 21:30)' : 'Mood reminders off')
+      : (next ? 'Promemoria gentili attivi (10:30, 16:00, 21:30)' : 'Promemoria umore disattivati'));
   }
 
   // --- SVEGLIA BUONGIORNO + NOTIFICA ---
@@ -3556,7 +3869,7 @@
     const time = localStorage.getItem('alarm_time') || '08:00';
     document.getElementById('alarm-time').value = time;
     const btn = document.getElementById('btn-alarm-toggle');
-    btn.textContent = enabled ? 'Attiva ✓' : 'Spenta';
+    btn.textContent = getLang() === 'en' ? (enabled ? 'On ✓' : 'Off') : (enabled ? 'Attiva ✓' : 'Spenta');
     btn.classList.toggle('active', enabled);
   }
 
@@ -3566,7 +3879,7 @@
     alarmTriggeredToday = "";
     syncNativeAlarmIfEnabled();
     if (localStorage.getItem('alarm_enabled') === 'true') {
-      showToast(`Sveglia impostata alle ${time}`);
+      showToast(getLang() === 'en' ? `Alarm set for ${time}` : `Sveglia impostata alle ${time}`);
     }
   }
 
@@ -3583,15 +3896,17 @@
     alarmTriggeredToday = "";
     syncNativeAlarmIfEnabled();
     renderAlarmUI();
-    showToast(next ? `Sveglia attivata per le ${document.getElementById('alarm-time').value}` : 'Sveglia disattivata');
+    showToast(getLang() === 'en' ? (next ? `Alarm on for ${document.getElementById('alarm-time').value}` : 'Alarm off') : (next ? `Sveglia attivata per le ${document.getElementById('alarm-time').value}` : 'Sveglia disattivata'));
   }
 
   window.onNativeMorningAlarm = function() {
     const prof = getUserProfile();
     const userName = prof ? prof.name : '';
-    const morningList = getGenderVariantSet().buongiorno;
-    const phrase = morningList[Math.floor(Math.random() * morningList.length)];
-    document.getElementById('lbl-morning-title').textContent = userName ? `Buongiorno ${userName}!` : 'Buongiorno!';
+    const phrase = pickMorningPhrase();
+    const en = getLang() === 'en';
+    document.getElementById('lbl-morning-title').textContent = userName
+      ? (en ? `Good morning ${userName}!` : `Buongiorno ${userName}!`)
+      : (en ? 'Good morning!' : 'Buongiorno!');
     document.getElementById('lbl-morning-msg').textContent = phrase;
     showView('view-morning');
   };
@@ -3610,9 +3925,11 @@
       const target = localStorage.getItem('alarm_time') || '08:00';
       if (currentHHMM === target && alarmTriggeredToday !== todayKey) {
         alarmTriggeredToday = todayKey;
-        const morningList = getGenderVariantSet().buongiorno;
-        const phrase = morningList[Math.floor(Math.random() * morningList.length)];
-        document.getElementById('lbl-morning-title').textContent = userName ? `Buongiorno ${userName}!` : 'Buongiorno!';
+        const phrase = pickMorningPhrase();
+        const en = getLang() === 'en';
+        document.getElementById('lbl-morning-title').textContent = userName
+          ? (en ? `Good morning ${userName}!` : `Buongiorno ${userName}!`)
+          : (en ? 'Good morning!' : 'Buongiorno!');
         document.getElementById('lbl-morning-msg').textContent = phrase;
         showView('view-morning');
 
@@ -3667,16 +3984,17 @@
   }
 
   function saveNote() {
+    const en = getLang() === 'en';
     const input = document.getElementById('input-note');
     const text = input.value.trim();
     if (!text) {
-      showToast('Scrivi prima un appunto');
+      showToast(en ? 'Write a note first' : 'Scrivi prima un appunto');
       return;
     }
 
     const now = new Date();
-    const timestamp = now.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) +
-      ' ' + now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const timestamp = now.toLocaleDateString(en ? 'en-GB' : 'it-IT', { day: '2-digit', month: '2-digit' }) +
+      ' ' + now.toLocaleTimeString(en ? 'en-GB' : 'it-IT', { hour: '2-digit', minute: '2-digit' });
 
     const notes = JSON.parse(localStorage.getItem('psych_notes') || '[]');
     notes.unshift({ id: Date.now(), date: timestamp, text });
@@ -3685,14 +4003,15 @@
     input.value = '';
     pendingDeleteNoteId = null;
     renderNotes();
-    showToast('Appunto salvato');
+    showToast(en ? 'Note saved' : 'Appunto salvato');
   }
 
   function deleteNote(id) {
+    const en = getLang() === 'en';
     if (pendingDeleteNoteId !== id) {
       pendingDeleteNoteId = id;
       renderNotes();
-      showToast('Tocca di nuovo "Conferma" per eliminare');
+      showToast(en ? 'Tap "Confirm" again to delete' : 'Tocca di nuovo "Conferma" per eliminare');
       return;
     }
     let notes = JSON.parse(localStorage.getItem('psych_notes') || '[]');
@@ -3700,68 +4019,105 @@
     localStorage.setItem('psych_notes', JSON.stringify(notes));
     pendingDeleteNoteId = null;
     renderNotes();
-    showToast('Appunto eliminato');
+    showToast(en ? 'Note deleted' : 'Appunto eliminato');
   }
 
   function renderNotes() {
+    const en = getLang() === 'en';
     const container = document.getElementById('notes-list');
     const notes = JSON.parse(localStorage.getItem('psych_notes') || '[]');
     if (notes.length === 0) {
-      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Nessun appunto salvato finora.</div>';
+      container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">${en ? 'No notes saved yet.' : 'Nessun appunto salvato finora.'}</div>`;
       return;
     }
     container.innerHTML = notes.map(n => `
       <div class="list-item">
         <div class="list-item-content">
           <div class="list-item-date">${n.date}</div>
-          <div>${n.text.replace(/\n/g, '<br>')}</div>
+          <div>${escapeHtml(n.text).replace(/\n/g, '<br>')}</div>
         </div>
         <button class="btn-delete" onclick="deleteNote(${n.id})">
-          ${pendingDeleteNoteId === n.id ? 'Conferma' : 'Elimina'}
+          ${pendingDeleteNoteId === n.id ? (en ? 'Confirm' : 'Conferma') : (en ? 'Delete' : 'Elimina')}
         </button>
       </div>
     `).join('');
   }
 
   function shareNotes() {
+    const en = getLang() === 'en';
     const notes = JSON.parse(localStorage.getItem('psych_notes') || '[]');
     if (notes.length === 0) {
-      showToast('Non ci sono appunti da condividere');
+      showToast(en ? 'No notes to share' : 'Non ci sono appunti da condividere');
       return;
     }
-    const text = "Appunti per la seduta:\n\n" + notes.map(n => `[${n.date}] ${n.text}`).join('\n\n');
+    const text = (en ? "Session notes:\n\n" : "Appunti per la seduta:\n\n") + notes.map(n => `[${n.date}] ${n.text}`).join('\n\n');
     shareText(text);
   }
 
   // --- STORICO ---
+  function formatSleepSummary(d) {
+    const en = getLang() === 'en';
+    const parts = [];
+    if (d.sonno_ore != null && d.sonno_ore !== '') {
+      const h = Number(d.sonno_ore);
+      const hLbl = h === 3 ? (en ? '≤3h' : '≤3 ore') : (h === 11 ? (en ? '11h+' : '11+ ore') : `${h}${en ? 'h' : ' ore'}`);
+      parts.push(`${en ? 'Sleep' : 'Sonno'}: ${hLbl}`);
+    }
+    if (d.riposino) {
+      const napMap = {
+        no: en ? 'No nap' : 'Nessuno',
+        '20': '20 min',
+        '30': '30 min',
+        '45': '45 min',
+        '60': en ? '1h' : '1 ora',
+        '90': en ? '1.5h+' : '1,5+ ore'
+      };
+      parts.push(`${en ? 'Nap' : 'Riposino'}: ${napMap[d.riposino] || d.riposino}`);
+    }
+    return parts.join(' | ');
+  }
+
   function openHistory() {
+    const en = getLang() === 'en';
     const container = document.getElementById('history-list');
     const dates = JSON.parse(localStorage.getItem('all_dates_v3') || '[]').slice().reverse();
     if (dates.length === 0) {
-      container.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Nessuna giornata registrata ancora.</div>';
+      container.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">${en ? 'No days recorded yet.' : 'Nessuna giornata registrata ancora.'}</div>`;
     } else {
       container.innerHTML = dates.map(d => {
         const info = getDayData(d);
         const pct = calculateDayPercentage(info);
-        const pastoStr = `Col: ${info.colazione === 'green' ? '✓' : '✗'} | Pra: ${info.pranzo === 'green' ? '✓' : '✗'} | Cen: ${info.cena === 'green' ? '✓' : '✗'}`;
-        const moodStr = `🌅 ${info.umore_mattino || '-'} | ☀️ ${info.umore_pomeriggio || '-'} | 🌙 ${info.umore_sera || '-'}`;
-        const bellaHtml = info.cosa_bella ? `<div style="margin-top:4px; color: var(--accent-dark);">✨ <i>${info.cosa_bella}</i></div>` : '';
+        const headerSuffix = info.riposo
+          ? (en ? '🌿 Rest day' : '🌿 Giornata di riposo')
+          : (en ? `Goals: ${pct}%` : `Obiettivi: ${pct}%`);
+        const pastoStr = en
+          ? `Brk: ${info.colazione === 'green' ? '✓' : '✗'} | Lun: ${info.pranzo === 'green' ? '✓' : '✗'} | Din: ${info.cena === 'green' ? '✓' : '✗'}${info.merenda === 'green' ? ' | 🍎 Snack: ✓' : ''}`
+          : `Col: ${info.colazione === 'green' ? '✓' : '✗'} | Pra: ${info.pranzo === 'green' ? '✓' : '✗'} | Cen: ${info.cena === 'green' ? '✓' : '✗'}${info.merenda === 'green' ? ' | 🍎 Merenda: ✓' : ''}`;
+        const yesLbl = en ? 'Yes' : 'Sì';
+        const medPrefix = (isTrackMedicineEnabled() || info.medicine !== null)
+          ? `💊 Med: <b>${info.medicine === 'green' ? yesLbl : 'No'}</b> | `
+          : '';
+        const sleepStr = formatSleepSummary(info);
+        const sleepHtml = sleepStr ? `<div style="margin-top: 3px;">😴 ${sleepStr}</div>` : '';
+        const moodStr = `🌅 ${formatMoodDisplay(info.umore_mattino) || '-'} | ☀️ ${formatMoodDisplay(info.umore_pomeriggio) || '-'} | 🌙 ${formatMoodDisplay(info.umore_sera) || '-'}`;
+        const bellaHtml = info.cosa_bella ? `<div style="margin-top:4px; color: var(--accent-dark);">✨ <i>${escapeHtml(info.cosa_bella)}</i></div>` : '';
         return `
           <div class="list-item">
             <div class="list-item-content">
-              <div class="list-item-date">${formatDisplayDate(d)} — Obiettivi: ${pct}%</div>
-              <div>💊 Med: <b>${info.medicine === 'green' ? 'Sì' : 'No'}</b> | 🍽️ ${pastoStr}</div>
+              <div class="list-item-date">${formatDisplayDate(d)} — ${headerSuffix}</div>
+              <div>${medPrefix}🍽️ ${pastoStr}</div>
               ${(() => {
                 const parts = [];
                 if (isTrackAlcolEnabled() || info.alcol !== null) {
-                  parts.push(`🍷 Alcol: <b>${info.alcol === 'red' ? 'No (OK)' : (info.alcol === 'green' ? 'Sì' : '-')}</b>`);
+                  parts.push(`🍷 ${en ? 'Alcohol' : 'Alcol'}: <b>${info.alcol === 'red' ? 'No (OK)' : (info.alcol === 'green' ? yesLbl : '-')}</b>`);
                 }
                 if (isTrackSostanzeEnabled() || info.sostanze !== null) {
-                  parts.push(`🚫 Sostanze: <b>${info.sostanze === 'red' ? 'No (OK)' : (info.sostanze === 'green' ? 'Sì' : '-')}</b>`);
+                  parts.push(`🚫 ${en ? 'Substances' : 'Sostanze'}: <b>${info.sostanze === 'red' ? 'No (OK)' : (info.sostanze === 'green' ? yesLbl : '-')}</b>`);
                 }
                 return parts.length ? `<div>${parts.join(' | ')}</div>` : '';
               })()}
-              <div style="margin-top: 3px;">Umore: ${moodStr}</div>
+              ${sleepHtml}
+              <div style="margin-top: 3px;">${en ? 'Mood' : 'Umore'}: ${moodStr}</div>
               ${bellaHtml}
             </div>
           </div>
@@ -3772,22 +4128,33 @@
   }
 
   function shareHistory() {
+    const en = getLang() === 'en';
     const dates = JSON.parse(localStorage.getItem('all_dates_v3') || '[]').slice().reverse();
     if (dates.length === 0) {
-      showToast('Nessun dato nello storico');
+      showToast(en ? 'No history data yet' : 'Nessun dato nello storico');
       return;
     }
+    const yesLbl = en ? 'Yes' : 'Sì';
     const lines = dates.map(d => {
       const info = getDayData(d);
       const pct = calculateDayPercentage(info);
-      const bella = info.cosa_bella ? ` | Cosa bella: ${info.cosa_bella}` : '';
+      const dayHead = info.riposo ? `${formatDisplayDate(d)} (${en ? 'Rest' : 'Riposo'})` : `${formatDisplayDate(d)} (${pct}%)`;
+      const bella = info.cosa_bella ? ` | ${en ? 'Good thing' : 'Cosa bella'}: ${info.cosa_bella}` : '';
+      const merendaStr = info.merenda === 'green' ? (en ? ' | Snack: Yes' : ' | Merenda: Sì') : '';
+      const sleepStr = formatSleepSummary(info);
+      const sleepPart = sleepStr ? ` | ${sleepStr}` : '';
+      const medPart = (isTrackMedicineEnabled() || info.medicine !== null)
+        ? ` | Med: ${info.medicine === 'green' ? yesLbl : 'No'}`
+        : '';
       const optParts = [];
-      if (isTrackAlcolEnabled()) optParts.push(`Alcol: ${info.alcol === 'red' ? 'No' : (info.alcol === 'green' ? 'Sì' : '-')}`);
-      if (isTrackSostanzeEnabled()) optParts.push(`Sostanze: ${info.sostanze === 'red' ? 'No' : (info.sostanze === 'green' ? 'Sì' : '-')}`);
+      if (isTrackAlcolEnabled()) optParts.push(`${en ? 'Alcohol' : 'Alcol'}: ${info.alcol === 'red' ? 'No' : (info.alcol === 'green' ? yesLbl : '-')}`);
+      if (isTrackSostanzeEnabled()) optParts.push(`${en ? 'Substances' : 'Sostanze'}: ${info.sostanze === 'red' ? 'No' : (info.sostanze === 'green' ? yesLbl : '-')}`);
       const optStr = optParts.length ? ' | ' + optParts.join(' | ') : '';
-      return `${formatDisplayDate(d)} (${pct}%) | Med: ${info.medicine === 'green' ? 'Sì' : 'No'} | Col/Pra/Cen: ${info.colazione === 'green' ? 'Sì' : 'No'}/${info.pranzo === 'green' ? 'Sì' : 'No'}/${info.cena === 'green' ? 'Sì' : 'No'}${optStr} | Umore M/P/S: ${info.umore_mattino || '-'} / ${info.umore_pomeriggio || '-'} / ${info.umore_sera || '-'}${bella}`;
+      const mealsLbl = en ? 'Brk/Lun/Din' : 'Col/Pra/Cen';
+      const moodLbl = en ? 'Mood M/A/E' : 'Umore M/P/S';
+      return `${dayHead}${medPart} | ${mealsLbl}: ${info.colazione === 'green' ? yesLbl : 'No'}/${info.pranzo === 'green' ? yesLbl : 'No'}/${info.cena === 'green' ? yesLbl : 'No'}${merendaStr}${optStr}${sleepPart} | ${moodLbl}: ${formatMoodDisplay(info.umore_mattino) || '-'} / ${formatMoodDisplay(info.umore_pomeriggio) || '-'} / ${formatMoodDisplay(info.umore_sera) || '-'}${bella}`;
     });
-    shareText("Riepilogo giornaliero:\n\n" + lines.join('\n'));
+    shareText((en ? "Daily summary:\n\n" : "Riepilogo giornaliero:\n\n") + lines.join('\n'));
   }
 
   function shareText(text) {
@@ -3801,7 +4168,7 @@
       navigator.share({ title: 'Riepilogo', text }).catch(() => {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
-      showToast('Testo copiato negli appunti');
+      showToast(getLang() === 'en' ? 'Copied to clipboard' : 'Testo copiato negli appunti');
     }
   }
 
@@ -3820,20 +4187,20 @@
   function saveEmergencyPhone() {
     const phone = document.getElementById('input-emergency-phone').value.trim();
     if (!phone) {
-      showToast('Inserisci un numero valido');
+      showToast(getLang() === 'en' ? 'Enter a valid number' : 'Inserisci un numero valido');
       return;
     }
     localStorage.setItem('emergency_phone', phone);
     document.getElementById('phone-setup-box').style.display = 'none';
     renderHome();
-    showToast('Numero SOS salvato');
+    showToast(getLang() === 'en' ? 'SOS number saved' : 'Numero SOS salvato');
   }
 
   function getEmergencyPhone() {
     const phone = localStorage.getItem('emergency_phone') || '';
     if (!phone) {
       togglePhoneBox();
-      showToast('Inserisci prima un numero di riferimento');
+      showToast(getLang() === 'en' ? 'Set a contact number first' : 'Inserisci prima un numero di riferimento');
     }
     return phone;
   }
@@ -3863,7 +4230,7 @@
     clearInterval(sos112Timer);
     sos112Timer = null;
     document.getElementById('sos112-overlay').classList.remove('show');
-    showToast('Chiamata annullata');
+    showToast(getLang() === 'en' ? 'Call cancelled' : 'Chiamata annullata');
   }
 
   function confirmCall112() {
@@ -3945,11 +4312,16 @@
     const unlocked = letters.filter(l => l.unlockDate && l.unlockDate <= today);
     const unread = unlocked.filter(l => !l.openedAt);
 
+    const en = getLang() === 'en';
     if (unread.length > 0) {
       banner.classList.add('visible');
-      desc.textContent = unread.length === 1
-        ? `Hai 1 lettera pronta da leggere (${unread[0].title || 'Senza titolo'}).`
-        : `Hai ${unread.length} lettere dal passato pronte da rileggere.`;
+      desc.textContent = en
+        ? (unread.length === 1
+          ? `You have 1 letter ready to read (${unread[0].title || 'Untitled'}).`
+          : `You have ${unread.length} letters from your past ready to read.`)
+        : (unread.length === 1
+          ? `Hai 1 lettera pronta da leggere (${unread[0].title || 'Senza titolo'}).`
+          : `Hai ${unread.length} lettere dal passato pronte da rileggere.`);
     } else {
       banner.classList.remove('visible');
     }
@@ -3999,6 +4371,7 @@
   function getDayActivitySummaryForCalendar(dateKey) {
     const day = getDayData(dateKey);
     const hasTracker = Boolean(
+      day.riposo || day.merenda === 'green' || day.sonno_ore != null || day.riposino ||
       day.medicine !== null || day.colazione !== null || day.pranzo !== null ||
       day.cena !== null || day.alcol !== null || day.sostanze !== null ||
       (day.custom && Object.keys(day.custom).length > 0) ||
@@ -4018,10 +4391,9 @@
   }
 
   function renderCalendar() {
-    const monthNames = [
-      'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
-      'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'
-    ];
+    const monthNames = getLang() === 'en'
+      ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+      : ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
     document.getElementById('cal-month-title').textContent = `${monthNames[calCurrentMonth]} ${calCurrentYear}`;
 
     const grid = document.getElementById('cal-grid');
@@ -4082,6 +4454,7 @@
   }
 
   function renderCalendarDayDetail(dateKey) {
+    const en = getLang() === 'en';
     const box = document.getElementById('cal-day-detail');
     box.replaceChildren();
 
@@ -4089,7 +4462,7 @@
     const title = document.createElement('p');
     title.className = 'section-title';
     title.style.textTransform = 'capitalize';
-    title.textContent = '📌 ' + dateObj.toLocaleDateString('it-IT', {
+    title.textContent = '📌 ' + dateObj.toLocaleDateString(en ? 'en-GB' : 'it-IT', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     });
     box.appendChild(title);
@@ -4100,7 +4473,9 @@
     if (!hasAny) {
       const neutral = document.createElement('p');
       neutral.style.cssText = 'font-size:0.88rem; line-height:1.5; color:var(--muted); margin:0;';
-      neutral.textContent = 'Nessuna attività registrata in questa giornata. Ogni giorno merita rispetto, anche i giorni di semplice riposo.';
+      neutral.textContent = en
+        ? 'No activity recorded on this day. Every day deserves respect, including simple days of rest.'
+        : 'Nessuna attività registrata in questa giornata. Ogni giorno merita rispetto, anche i giorni di semplice riposo.';
       box.appendChild(neutral);
       return;
     }
@@ -4108,16 +4483,19 @@
     const d = info.day;
     const summaryLine = document.createElement('div');
     summaryLine.style.cssText = 'font-size:0.9rem; margin-bottom:8px; font-weight:700; color:var(--accent-dark);';
-    summaryLine.textContent = `Obiettivi scelti completati: ${info.pct}%`;
+    summaryLine.textContent = d.riposo
+      ? (en ? '🌿 Day dedicated to rest (no percentage calculated)' : '🌿 Giornata dedicata al riposo (nessuna percentuale calcolata)')
+      : (en ? `Chosen goals completed: ${info.pct}%` : `Obiettivi scelti completati: ${info.pct}%`);
     box.appendChild(summaryLine);
 
     const items = [];
-    if (d.medicine === 'green') items.push('💊 Medicine prese');
-    if (d.colazione === 'green') items.push('🥐 Colazione fatta');
-    if (d.pranzo === 'green') items.push('🍝 Pranzo fatto');
-    if (d.cena === 'green') items.push('🍲 Cena fatta');
-    if (isTrackAlcolEnabled() && d.alcol === 'red') items.push('🍷 Nessun alcolico');
-    if (isTrackSostanzeEnabled() && d.sostanze === 'red') items.push('🚫 Nessuna sostanza');
+    if (d.medicine === 'green') items.push(en ? '💊 Medicines taken' : '💊 Medicine prese');
+    if (d.colazione === 'green') items.push(en ? '🥐 Breakfast done' : '🥐 Colazione fatta');
+    if (d.pranzo === 'green') items.push(en ? '🍝 Lunch done' : '🍝 Pranzo fatto');
+    if (d.merenda === 'green') items.push(en ? '🍎 Snack (extra)' : '🍎 Merenda fatta (extra)');
+    if (d.cena === 'green') items.push(en ? '🍲 Dinner done' : '🍲 Cena fatta');
+    if (isTrackAlcolEnabled() && d.alcol === 'red') items.push(en ? '🍷 No alcohol' : '🍷 Nessun alcolico');
+    if (isTrackSostanzeEnabled() && d.sostanze === 'red') items.push(en ? '🚫 No substances' : '🚫 Nessuna sostanza');
 
     const customGoals = getCustomGoalsList();
     const customVals = d.custom || {};
@@ -4137,17 +4515,25 @@
       box.appendChild(chipsWrap);
     }
 
+    const sleepStr = formatSleepSummary(d);
+    if (sleepStr) {
+      const sleepP = document.createElement('div');
+      sleepP.style.cssText = 'font-size:0.86rem; margin-bottom:6px; color:var(--text);';
+      sleepP.textContent = `😴 ${sleepStr}`;
+      box.appendChild(sleepP);
+    }
+
     if (d.umore_mattino || d.umore_pomeriggio || d.umore_sera) {
       const moodP = document.createElement('div');
       moodP.style.cssText = 'font-size:0.86rem; margin-bottom:6px; color:var(--text);';
-      moodP.textContent = `Umore: 🌅 ${d.umore_mattino || '-'} · ☀️ ${d.umore_pomeriggio || '-'} · 🌙 ${d.umore_sera || '-'}`;
+      moodP.textContent = `${en ? 'Mood' : 'Umore'}: 🌅 ${formatMoodDisplay(d.umore_mattino) || '-'} · ☀️ ${formatMoodDisplay(d.umore_pomeriggio) || '-'} · 🌙 ${formatMoodDisplay(d.umore_sera) || '-'}`;
       box.appendChild(moodP);
     }
 
     if (info.hasGoodThing) {
       const goodP = document.createElement('div');
       goodP.style.cssText = 'font-size:0.88rem; margin-bottom:6px; color:var(--accent-dark); font-style:italic;';
-      goodP.textContent = `✨ Cosa bella: “${d.cosa_bella}”`;
+      goodP.textContent = en ? `✨ Good thing: “${d.cosa_bella}”` : `✨ Cosa bella: “${d.cosa_bella}”`;
       box.appendChild(goodP);
     }
 
@@ -4155,7 +4541,7 @@
       info.bricks.forEach(b => {
         const bDiv = document.createElement('div');
         bDiv.style.cssText = 'font-size:0.86rem; margin-top:4px; color:#65452F; font-weight:600;';
-        bDiv.textContent = `🧱 Mattoncino: ${b.text}`;
+        bDiv.textContent = en ? `🧱 Brick: ${b.text}` : `🧱 Mattoncino: ${b.text}`;
         box.appendChild(bDiv);
       });
     }
@@ -4163,7 +4549,9 @@
     if (info.diaryEntries.length > 0) {
       const dDiv = document.createElement('div');
       dDiv.style.cssText = 'font-size:0.85rem; margin-top:6px; color:var(--muted);';
-      dDiv.textContent = `📔 ${info.diaryEntries.length} ${info.diaryEntries.length === 1 ? 'pagina di diario scritta' : 'pagine di diario scritte'} in questo giorno.`;
+      dDiv.textContent = en
+        ? `📔 ${info.diaryEntries.length} ${info.diaryEntries.length === 1 ? 'diary page written' : 'diary pages written'} on this day.`
+        : `📔 ${info.diaryEntries.length} ${info.diaryEntries.length === 1 ? 'pagina di diario scritta' : 'pagine di diario scritte'} in questo giorno.`;
       box.appendChild(dDiv);
     }
   }
@@ -4249,7 +4637,13 @@
     const sumGrid = document.getElementById('stats-summary-grid');
     sumGrid.replaceChildren();
 
-    const cardsData = [
+    const en = getLang() === 'en';
+    const cardsData = en ? [
+      { num: String(goalDaysCount), lbl: 'Days ≥ 70% in period' },
+      { num: `${bricksInRange} (${totalBricks} tot)`, lbl: 'Bricks placed' },
+      { num: String(goodThingsCount), lbl: 'Good moments saved' },
+      { num: String(diaryInRange), lbl: 'Diary pages' }
+    ] : [
       { num: String(goalDaysCount), lbl: 'Giornate ≥ 70% nel periodo' },
       { num: `${bricksInRange} (${totalBricks} tot)`, lbl: 'Mattoncini posati' },
       { num: String(goodThingsCount), lbl: 'Cose belle annotate' },
@@ -4281,7 +4675,7 @@
     if (validPoints.length === 0) {
       const empty = document.createElement('p');
       empty.style.cssText = 'font-size:0.85rem; color:var(--muted); text-align:center; padding:14px 6px; margin:0;';
-      empty.textContent = 'Nessun umore registrato in questo intervallo. Quando ti andrà di annotarlo, apparirà qui.';
+      empty.textContent = getLang() === 'en' ? 'No mood recorded in this period. Whenever you feel like noting it, it will appear here.' : 'Nessun umore registrato in questo intervallo. Quando ti andrà di annotarlo, apparirà qui.';
       wrap.appendChild(empty);
       return;
     }
@@ -4505,11 +4899,14 @@
   }
 
   function renderWeeklySummary() {
+    const en = getLang() === 'en';
     const bounds = getWeekBounds(weeklyOffset);
-    document.getElementById('weekly-range-title').textContent =
-      weeklyOffset === 0 ? 'Settimana corrente' : (weeklyOffset === -1 ? 'Settimana scorsa' : `${Math.abs(weeklyOffset)} settimane fa`);
-    document.getElementById('weekly-range-dates').textContent =
-      `Dal ${formatDisplayDate(bounds.mondayKey)} al ${formatDisplayDate(bounds.sundayKey)}`;
+    document.getElementById('weekly-range-title').textContent = en
+      ? (weeklyOffset === 0 ? 'Current week' : (weeklyOffset === -1 ? 'Last week' : `${Math.abs(weeklyOffset)} weeks ago`))
+      : (weeklyOffset === 0 ? 'Settimana corrente' : (weeklyOffset === -1 ? 'Settimana scorsa' : `${Math.abs(weeklyOffset)} settimane fa`));
+    document.getElementById('weekly-range-dates').textContent = en
+      ? `From ${formatDisplayDate(bounds.mondayKey)} to ${formatDisplayDate(bounds.sundayKey)}`
+      : `Dal ${formatDisplayDate(bounds.mondayKey)} al ${formatDisplayDate(bounds.sundayKey)}`;
 
     const nextBtn = document.getElementById('btn-weekly-next');
     nextBtn.disabled = weeklyOffset >= 0;
@@ -4521,6 +4918,9 @@
     let daysOver70 = 0;
     const goodThings = [];
     const positiveMoods = [];
+    const slotMap = en
+      ? { mattino: 'morning', pomeriggio: 'afternoon', sera: 'evening' }
+      : { mattino: 'mattino', pomeriggio: 'pomeriggio', sera: 'sera' };
 
     bounds.days.forEach(dk => {
       const d = getDayData(dk);
@@ -4545,15 +4945,14 @@
       ['mattino', 'pomeriggio', 'sera'].forEach(slot => {
         const m = d['umore_' + slot];
         if (m && (m.includes('Bene') || m.includes('Ottimo'))) {
-          positiveMoods.push(`${formatDisplayDate(dk).slice(0, 5)} (${slot}): ${m}`);
+          positiveMoods.push(`${formatDisplayDate(dk).slice(0, 5)} (${slotMap[slot]}): ${formatMoodDisplay(m)}`);
         }
       });
     });
 
     const weekBricks = getBricks().filter(b => weekSet.has(b.date));
 
-    // Messaggio motivazionale deterministico offline basato sulla settimana
-    const weeklyList = getGenderVariantSet().settimanali;
+    const weeklyList = en ? WEEKLY_QUOTES_EN : getGenderVariantSet().settimanali;
     const quoteIdx = Math.abs(weeklyOffset + positiveSteps + weekBricks.length) % weeklyList.length;
     const quoteBox = document.getElementById('weekly-quote-box');
     quoteBox.textContent = `🌿 “${weeklyList[quoteIdx]}”`;
@@ -4563,19 +4962,24 @@
 
     const sec1 = document.createElement('p');
     sec1.className = 'section-title';
-    sec1.textContent = '✨ Piccoli risultati della settimana';
+    sec1.textContent = en ? '✨ Small wins of the week' : '✨ Piccoli risultati della settimana';
     card.appendChild(sec1);
 
     const grid = document.createElement('div');
     grid.className = 'stat-summary-grid';
     grid.style.marginBottom = '14px';
 
-    [
+    (en ? [
+      { num: String(positiveSteps), lbl: 'Small steps taken' },
+      { num: String(activeDays), lbl: 'Days with at least one step' },
+      { num: String(daysOver70), lbl: 'Milestone days ≥ 70%' },
+      { num: String(weekBricks.length), lbl: 'Bricks added' }
+    ] : [
       { num: String(positiveSteps), lbl: 'Piccoli passi compiuti' },
       { num: String(activeDays), lbl: 'Giornate con almeno un gesto' },
       { num: String(daysOver70), lbl: 'Giornate traguardo ≥ 70%' },
       { num: String(weekBricks.length), lbl: 'Mattoncini aggiunti' }
-    ].forEach(item => {
+    ]).forEach(item => {
       const b = document.createElement('div');
       b.className = 'stat-box';
       const n = document.createElement('div');
@@ -4589,17 +4993,18 @@
     });
     card.appendChild(grid);
 
-    // Mattoncini della settimana
     const secBricks = document.createElement('p');
     secBricks.className = 'section-title';
     secBricks.style.marginTop = '8px';
-    secBricks.textContent = '🧱 Mattoncini posati in questa settimana';
+    secBricks.textContent = en ? '🧱 Bricks placed this week' : '🧱 Mattoncini posati in questa settimana';
     card.appendChild(secBricks);
 
     if (weekBricks.length === 0) {
       const p = document.createElement('p');
       p.style.cssText = 'font-size:0.85rem; color:var(--muted); margin:0 0 12px;';
-      p.textContent = 'Nessun mattoncino aggiunto in questi sette giorni. Puoi sempre aggiungerlo quando lo desideri.';
+      p.textContent = en
+        ? 'No bricks added in these seven days. You can always add one whenever you wish.'
+        : 'Nessun mattoncino aggiunto in questi sette giorni. Puoi sempre aggiungerlo quando lo desideri.';
       card.appendChild(p);
     } else {
       weekBricks.forEach(b => {
@@ -4610,17 +5015,18 @@
       });
     }
 
-    // Annotazioni positive
     const secPos = document.createElement('p');
     secPos.className = 'section-title';
     secPos.style.marginTop = '10px';
-    secPos.textContent = '💛 Momenti positivi e cose belle';
+    secPos.textContent = en ? '💛 Positive moments & good things' : '💛 Momenti positivi e cose belle';
     card.appendChild(secPos);
 
     if (goodThings.length === 0 && positiveMoods.length === 0) {
       const p = document.createElement('p');
       p.style.cssText = 'font-size:0.85rem; color:var(--muted); margin:0;';
-      p.textContent = 'Nessuna annotazione positiva salvata in questa settimana.';
+      p.textContent = en
+        ? 'No positive notes saved in this week.'
+        : 'Nessuna annotazione positiva salvata in questa settimana.';
       card.appendChild(p);
     } else {
       goodThings.forEach(g => {
@@ -4659,26 +5065,30 @@
 
   function toggleDiarySort() {
     diarySortNewestFirst = !diarySortNewestFirst;
-    document.getElementById('btn-diary-sort').textContent = diarySortNewestFirst ? '⬇️ Recenti' : '⬆️ Meno recenti';
+    const en = getLang() === 'en';
+    document.getElementById('btn-diary-sort').textContent = diarySortNewestFirst
+      ? (en ? '⬇️ Recent' : '⬇️ Recenti')
+      : (en ? '⬆️ Oldest' : '⬆️ Meno recenti');
     renderDiaryList();
   }
 
   function saveDiaryEntry() {
+    const en = getLang() === 'en';
     const titleInput = document.getElementById('input-diary-title');
     const textInput = document.getElementById('input-diary-text');
     const title = titleInput.value.trim();
     const text = textInput.value.trim();
 
     if (!text) {
-      showToast('Scrivi prima un pensiero nel diario');
+      showToast(en ? 'Write a thought in your diary first' : 'Scrivi prima un pensiero nel diario');
       textInput.focus();
       return;
     }
 
     const entries = getFreeDiaryEntries();
     const now = new Date();
-    const formattedStamp = now.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-      ' ' + now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const formattedStamp = now.toLocaleDateString(en ? 'en-GB' : 'it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' ' + now.toLocaleTimeString(en ? 'en-GB' : 'it-IT', { hour: '2-digit', minute: '2-digit' });
 
     if (editingDiaryId) {
       const idx = entries.findIndex(e => e.id === editingDiaryId);
@@ -4690,7 +5100,7 @@
       saveFreeDiaryEntries(entries);
       cancelDiaryEdit();
       renderDiaryList();
-      showToast('Pagina di diario aggiornata 📔');
+      showToast(en ? 'Diary page updated 📔' : 'Pagina di diario aggiornata 📔');
       return;
     }
 
@@ -4707,36 +5117,39 @@
     titleInput.value = '';
     textInput.value = '';
     renderDiaryList();
-    showToast('Pagina salvata nel tuo diario 📔');
+    showToast(en ? 'Page saved to your diary 📔' : 'Pagina salvata nel tuo diario 📔');
   }
 
   function startDiaryEdit(id) {
+    const en = getLang() === 'en';
     const entry = getFreeDiaryEntries().find(e => e.id === id);
     if (!entry) return;
     editingDiaryId = id;
-    document.getElementById('diary-form-title').textContent = '✏️ Modifica pagina di diario';
+    document.getElementById('diary-form-title').textContent = en ? '✏️ Edit diary page' : '✏️ Modifica pagina di diario';
     document.getElementById('input-diary-title').value = entry.title || '';
     document.getElementById('input-diary-text').value = entry.text || '';
-    document.getElementById('btn-diary-save').textContent = 'Salva modifiche ✓';
+    document.getElementById('btn-diary-save').textContent = en ? 'Save changes ✓' : 'Salva modifiche ✓';
     document.getElementById('btn-diary-cancel').style.display = 'inline-block';
     document.getElementById('input-diary-text').focus();
     window.scrollTo(0, 0);
   }
 
   function cancelDiaryEdit() {
+    const en = getLang() === 'en';
     editingDiaryId = null;
-    document.getElementById('diary-form-title').textContent = '📔 Diario libero';
+    document.getElementById('diary-form-title').textContent = en ? '📔 Free diary' : '📔 Diario libero';
     document.getElementById('input-diary-title').value = '';
     document.getElementById('input-diary-text').value = '';
-    document.getElementById('btn-diary-save').textContent = 'Salva pagina di diario 📔';
+    document.getElementById('btn-diary-save').textContent = en ? 'Save diary page 📔' : 'Salva pagina di diario 📔';
     document.getElementById('btn-diary-cancel').style.display = 'none';
   }
 
   function deleteDiaryEntry(id) {
+    const en = getLang() === 'en';
     if (pendingDeleteDiaryId !== id) {
       pendingDeleteDiaryId = id;
       renderDiaryList();
-      showToast('Tocca di nuovo "Conferma" per eliminare');
+      showToast(en ? 'Tap "Confirm" again to delete' : 'Tocca di nuovo "Conferma" per eliminare');
       return;
     }
     const filtered = getFreeDiaryEntries().filter(e => e.id !== id);
@@ -4744,10 +5157,13 @@
     if (editingDiaryId === id) cancelDiaryEdit();
     pendingDeleteDiaryId = null;
     renderDiaryList();
-    showToast('Pagina eliminata');
+    showToast(en ? 'Page deleted' : 'Pagina eliminata');
   }
 
   function renderDiaryList() {
+    const en = getLang() === 'en';
+    const sortBtn = document.getElementById('btn-diary-sort');
+    if (sortBtn) sortBtn.textContent = diarySortNewestFirst ? (en ? '⬇️ Recent' : '⬇️ Recenti') : (en ? '⬆️ Oldest' : '⬆️ Meno recenti');
     const container = document.getElementById('diary-list');
     container.replaceChildren();
 
@@ -4772,8 +5188,8 @@
       const empty = document.createElement('p');
       empty.style.cssText = 'text-align:center; color:var(--muted); font-size:0.88rem; margin:10px 0;';
       empty.textContent = query
-        ? 'Nessuna pagina trovata con questa parola chiave.'
-        : 'Il tuo diario è pronto ad accogliere i tuoi pensieri quando vorrai.';
+        ? (en ? 'No pages found matching this keyword.' : 'Nessuna pagina trovata con questa parola chiave.')
+        : (en ? 'Your diary is ready to welcome your thoughts whenever you want.' : 'Il tuo diario è pronto ad accogliere i tuoi pensieri quando vorrai.');
       container.appendChild(empty);
       return;
     }
@@ -4788,7 +5204,7 @@
       const dateEl = document.createElement('div');
       dateEl.className = 'list-item-date';
       dateEl.textContent = entry.updatedAt
-        ? `${entry.createdAt} (modificato: ${entry.updatedAt})`
+        ? `${entry.createdAt} (${en ? 'edited' : 'modificato'}: ${entry.updatedAt})`
         : entry.createdAt;
       content.appendChild(dateEl);
 
@@ -4810,13 +5226,13 @@
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'btn-edit-small';
-      editBtn.textContent = 'Modifica';
+      editBtn.textContent = en ? 'Edit' : 'Modifica';
       editBtn.addEventListener('click', () => startDiaryEdit(entry.id));
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn-delete';
-      delBtn.textContent = pendingDeleteDiaryId === entry.id ? 'Conferma' : 'Elimina';
+      delBtn.textContent = pendingDeleteDiaryId === entry.id ? (en ? 'Confirm' : 'Conferma') : (en ? 'Delete' : 'Elimina');
       delBtn.addEventListener('click', () => deleteDiaryEntry(entry.id));
 
       actions.append(editBtn, delBtn);
@@ -4840,6 +5256,7 @@
   }
 
   function saveFutureLetter() {
+    const en = getLang() === 'en';
     const titleInput = document.getElementById('input-letter-title');
     const dateInput = document.getElementById('input-letter-date');
     const bodyInput = document.getElementById('input-letter-body');
@@ -4849,12 +5266,12 @@
     const body = bodyInput.value.trim();
 
     if (!unlockDate) {
-      showToast('Scegli una data futura in cui rileggere la lettera');
+      showToast(en ? 'Choose a future date to open the letter' : 'Scegli una data futura in cui rileggere la lettera');
       dateInput.focus();
       return;
     }
     if (!body) {
-      showToast('Scrivi prima il testo della tua lettera');
+      showToast(en ? 'Write the text of your letter first' : 'Scrivi prima il testo della tua lettera');
       bodyInput.focus();
       return;
     }
@@ -4873,7 +5290,7 @@
       cancelLetterEdit();
       renderLettersList();
       updateHomeLetterBanner();
-      showToast('Lettera aggiornata ✉️');
+      showToast(en ? 'Letter updated ✉️' : 'Lettera aggiornata ✉️');
       return;
     }
 
@@ -4889,38 +5306,41 @@
     cancelLetterEdit();
     renderLettersList();
     updateHomeLetterBanner();
-    showToast(`Lettera custodita fino al ${formatDisplayDate(unlockDate)} ✉️`);
+    showToast(en ? `Letter sealed until ${formatDisplayDate(unlockDate)} ✉️` : `Lettera custodita fino al ${formatDisplayDate(unlockDate)} ✉️`);
   }
 
   function startLetterEdit(id) {
+    const en = getLang() === 'en';
     const letter = getFutureLetters().find(l => l.id === id);
     if (!letter) return;
     editingLetterId = id;
-    document.getElementById('letter-form-title').textContent = '✏️ Modifica lettera';
+    document.getElementById('letter-form-title').textContent = en ? '✏️ Edit letter' : '✏️ Modifica lettera';
     document.getElementById('input-letter-title').value = letter.title || '';
     document.getElementById('input-letter-date').value = letter.unlockDate || '';
     document.getElementById('input-letter-body').value = letter.body || '';
-    document.getElementById('btn-letter-save').textContent = 'Salva modifiche ✓';
+    document.getElementById('btn-letter-save').textContent = en ? 'Save changes ✓' : 'Salva modifiche ✓';
     document.getElementById('btn-letter-cancel').style.display = 'inline-block';
     document.getElementById('input-letter-body').focus();
     window.scrollTo(0, 0);
   }
 
   function cancelLetterEdit() {
+    const en = getLang() === 'en';
     editingLetterId = null;
-    document.getElementById('letter-form-title').textContent = '✉️ Scrivi una lettera al tuo io futuro';
+    document.getElementById('letter-form-title').textContent = en ? '✉️ Write a letter to your future self' : '✉️ Scrivi una lettera al tuo io futuro';
     document.getElementById('input-letter-title').value = '';
     document.getElementById('input-letter-date').value = getDateKey(7);
     document.getElementById('input-letter-body').value = '';
-    document.getElementById('btn-letter-save').textContent = 'Custodisci la lettera ✉️';
+    document.getElementById('btn-letter-save').textContent = en ? 'Keep the letter ✉️' : 'Custodisci la lettera ✉️';
     document.getElementById('btn-letter-cancel').style.display = 'none';
   }
 
   function deleteFutureLetter(id) {
+    const en = getLang() === 'en';
     if (pendingDeleteLetterId !== id) {
       pendingDeleteLetterId = id;
       renderLettersList();
-      showToast('Tocca di nuovo "Conferma" per eliminare');
+      showToast(en ? 'Tap "Confirm" again to delete' : 'Tocca di nuovo "Conferma" per eliminare');
       return;
     }
     const filtered = getFutureLetters().filter(l => l.id !== id);
@@ -4929,10 +5349,11 @@
     pendingDeleteLetterId = null;
     renderLettersList();
     updateHomeLetterBanner();
-    showToast('Lettera eliminata');
+    showToast(en ? 'Letter deleted' : 'Lettera eliminata');
   }
 
   function openLetterReader(id) {
+    const en = getLang() === 'en';
     const letters = getFutureLetters();
     const idx = letters.findIndex(l => l.id === id);
     if (idx === -1) return;
@@ -4940,7 +5361,7 @@
     const today = getDateKey(0);
 
     if (letter.unlockDate > today) {
-      showToast(`Questa lettera si aprirà il ${formatDisplayDate(letter.unlockDate)} 🔒`);
+      showToast(en ? `This letter opens on ${formatDisplayDate(letter.unlockDate)} 🔒` : `Questa lettera si aprirà il ${formatDisplayDate(letter.unlockDate)} 🔒`);
       return;
     }
 
@@ -4951,9 +5372,10 @@
       renderLettersList();
     }
 
-    document.getElementById('reader-letter-title').textContent = letter.title || 'Lettera dal tuo passato';
-    document.getElementById('reader-letter-meta').textContent =
-      `Scritta il ${formatDisplayDate(letter.createdAt)} · Data scelta: ${formatDisplayDate(letter.unlockDate)}`;
+    document.getElementById('reader-letter-title').textContent = letter.title || (en ? 'Letter from your past' : 'Lettera dal tuo passato');
+    document.getElementById('reader-letter-meta').textContent = en
+      ? `Written on ${formatDisplayDate(letter.createdAt)} · Chosen date: ${formatDisplayDate(letter.unlockDate)}`
+      : `Scritta il ${formatDisplayDate(letter.createdAt)} · Data scelta: ${formatDisplayDate(letter.unlockDate)}`;
     document.getElementById('reader-letter-body').textContent = letter.body;
     document.getElementById('letter-reader-card').style.display = 'block';
     window.scrollTo(0, 0);
@@ -4965,6 +5387,7 @@
   }
 
   function renderLettersList() {
+    const en = getLang() === 'en';
     const container = document.getElementById('letters-list');
     container.replaceChildren();
 
@@ -4974,7 +5397,7 @@
     if (letters.length === 0) {
       const empty = document.createElement('p');
       empty.style.cssText = 'text-align:center; color:var(--muted); font-size:0.88rem; margin:8px 0;';
-      empty.textContent = 'Non hai ancora scritto lettere al tuo io futuro.';
+      empty.textContent = en ? 'You have not written any letters to your future self yet.' : 'Non hai ancora scritto lettere al tuo io futuro.';
       container.appendChild(empty);
       return;
     }
@@ -4989,16 +5412,16 @@
 
       const titleDiv = document.createElement('div');
       titleDiv.style.cssText = 'font-weight:700; font-size:0.96rem; color:var(--text);';
-      titleDiv.textContent = `${isUnlocked ? '💌' : '🔒'} ${letter.title || 'Lettera al futuro'}`;
+      titleDiv.textContent = `${isUnlocked ? '💌' : '🔒'} ${letter.title || (en ? 'Letter to the future' : 'Lettera al futuro')}`;
 
       const badge = document.createElement('span');
       badge.className = 'trophy-status-pill';
       if (isUnlocked) {
         badge.style.background = '#E8F5E9';
         badge.style.color = 'var(--green-btn)';
-        badge.textContent = 'Pronta da leggere';
+        badge.textContent = en ? 'Ready to read' : 'Pronta da leggere';
       } else {
-        badge.textContent = `Dal ${formatDisplayDate(letter.unlockDate)}`;
+        badge.textContent = `${en ? 'Opens' : 'Dal'} ${formatDisplayDate(letter.unlockDate)}`;
       }
       topRow.append(titleDiv, badge);
       card.appendChild(topRow);
@@ -5006,8 +5429,8 @@
       const meta = document.createElement('div');
       meta.style.cssText = 'font-size:0.8rem; color:var(--muted); margin-bottom:10px;';
       meta.textContent = isUnlocked
-        ? `Scritta il ${formatDisplayDate(letter.createdAt)} · Puoi aprirla quando vuoi`
-        : `Scritta il ${formatDisplayDate(letter.createdAt)} · Custodita fino al ${formatDisplayDate(letter.unlockDate)}`;
+        ? (en ? `Written on ${formatDisplayDate(letter.createdAt)} · Open whenever you want` : `Scritta il ${formatDisplayDate(letter.createdAt)} · Puoi aprirla quando vuoi`)
+        : (en ? `Written on ${formatDisplayDate(letter.createdAt)} · Sealed until ${formatDisplayDate(letter.unlockDate)}` : `Scritta il ${formatDisplayDate(letter.createdAt)} · Custodita fino al ${formatDisplayDate(letter.unlockDate)}`);
       card.appendChild(meta);
 
       const btnRow = document.createElement('div');
@@ -5018,7 +5441,7 @@
         readBtn.type = 'button';
         readBtn.className = 'full-btn btn-primary';
         readBtn.style.cssText = 'padding:9px 12px; font-size:0.86rem; flex:1;';
-        readBtn.textContent = 'Leggi lettera 💌';
+        readBtn.textContent = en ? 'Read letter 💌' : 'Leggi lettera 💌';
         readBtn.addEventListener('click', () => openLetterReader(letter.id));
         btnRow.appendChild(readBtn);
       }
@@ -5026,13 +5449,13 @@
       const editBtn = document.createElement('button');
       editBtn.type = 'button';
       editBtn.className = 'btn-edit-small';
-      editBtn.textContent = 'Modifica';
+      editBtn.textContent = en ? 'Edit' : 'Modifica';
       editBtn.addEventListener('click', () => startLetterEdit(letter.id));
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'btn-delete';
-      delBtn.textContent = pendingDeleteLetterId === letter.id ? 'Conferma' : 'Elimina';
+      delBtn.textContent = pendingDeleteLetterId === letter.id ? (en ? 'Confirm' : 'Conferma') : (en ? 'Delete' : 'Elimina');
       delBtn.addEventListener('click', () => deleteFutureLetter(letter.id));
 
       btnRow.append(editBtn, delBtn);
@@ -5086,21 +5509,25 @@
     const phaseLbl = document.getElementById('breath-phase-lbl');
     const instr = document.getElementById('breath-instruction');
 
-    // Fase 1: Inspira dolcemente
+    const en = getLang() === 'en';
     orb.style.transition = `transform ${inSec}s ease-in-out`;
     orb.classList.remove('exhale');
     orb.classList.add('inhale');
-    phaseLbl.textContent = 'Inspira...';
-    instr.textContent = `Inspira lentamente dal naso per ${inSec} secondi, senza forzarti.`;
+    phaseLbl.textContent = en ? 'Inhale...' : 'Inspira...';
+    instr.textContent = en
+      ? `Breathe in gently through your nose for ${inSec} seconds, without forcing.`
+      : `Inspira lentamente dal naso per ${inSec} secondi, senza forzarti.`;
 
     breathPhaseTimeout = setTimeout(() => {
       if (!breathRunning) return;
-      // Fase 2: Espira lentamente (nessuna apnea/trattenimento)
+      const en2 = getLang() === 'en';
       orb.style.transition = `transform ${outSec}s ease-in-out`;
       orb.classList.remove('inhale');
       orb.classList.add('exhale');
-      phaseLbl.textContent = 'Espira...';
-      instr.textContent = `Lascia uscire l'aria morbida per ${outSec} secondi, rilassando le spalle.`;
+      phaseLbl.textContent = en2 ? 'Exhale...' : 'Espira...';
+      instr.textContent = en2
+        ? `Let the air out softly for ${outSec} seconds, relaxing your shoulders.`
+        : `Lascia uscire l'aria morbida per ${outSec} secondi, rilassando le spalle.`;
 
       breathPhaseTimeout = setTimeout(() => {
         if (breathRunning) runBreathingCycle();
@@ -5123,12 +5550,14 @@
       breathRemainingSec -= 1;
       updateBreathTimerDisplay();
       if (breathRemainingSec <= 0) {
+        const en = getLang() === 'en';
         stopBreathingExercise(true);
         playMelody([523.25, 659.25, 783.99]);
-        document.getElementById('breath-phase-lbl').textContent = 'Fatto 🌿';
-        document.getElementById('breath-instruction').textContent =
-          'Pausa completata. Prenditi qualche secondo per sentire come stai adesso.';
-        showToast('Pausa di respiro completata 🌿');
+        document.getElementById('breath-phase-lbl').textContent = en ? 'Done 🌿' : 'Fatto 🌿';
+        document.getElementById('breath-instruction').textContent = en
+          ? 'Pause complete. Take a few seconds to notice how you feel right now.'
+          : 'Pausa completata. Prenditi qualche secondo per sentire come stai adesso.';
+        showToast(en ? 'Breathing pause complete 🌿' : 'Pausa di respiro completata 🌿');
       }
     }, 1000);
 
@@ -5136,6 +5565,7 @@
   }
 
   function stopBreathingExercise(silent = false) {
+    const en = getLang() === 'en';
     breathRunning = false;
     if (breathTickTimer) {
       clearInterval(breathTickTimer);
@@ -5151,12 +5581,14 @@
       orb.classList.remove('inhale', 'exhale');
     }
     const phaseLbl = document.getElementById('breath-phase-lbl');
-    if (phaseLbl) phaseLbl.textContent = 'Pronta';
+    if (phaseLbl) phaseLbl.textContent = en ? 'Ready' : 'Pronta';
     const instr = document.getElementById('breath-instruction');
-    if (instr) instr.textContent = 'Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.';
+    if (instr) instr.textContent = en
+      ? 'Press Start whenever you feel comfortable. You can stop at any time.'
+      : 'Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.';
     breathRemainingSec = breathDurationSec;
     updateBreathTimerDisplay();
-    if (!silent) showToast('Esercizio interrotto');
+    if (!silent) showToast(en ? 'Exercise stopped' : 'Esercizio interrotto');
   }
 
   // -------------------------------------------------------------------------
@@ -5191,8 +5623,10 @@
         alarmTime: localStorage.getItem('alarm_time') || '08:00',
         alarmEnabled: localStorage.getItem('alarm_enabled') === 'true',
         customGoals: getCustomGoalsList(),
+        trackMedicine: isTrackMedicineEnabled(),
         trackAlcol: isTrackAlcolEnabled(),
-        trackSostanze: isTrackSostanzeEnabled()
+        trackSostanze: isTrackSostanzeEnabled(),
+        language: getLang()
       };
     }
 
@@ -5295,14 +5729,14 @@
   function exportDataAsJSON() {
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast('Seleziona almeno una categoria da esportare');
+      showToast(getLang() === 'en' ? 'Select at least one category to export' : 'Seleziona almeno una categoria da esportare');
       return;
     }
     const jsonStr = JSON.stringify(payload, null, 2);
     const filename = `un-passo-alla-volta-backup-${getDateKey(0)}.json`;
     const ok = triggerOfflineFileDownload(filename, jsonStr, 'application/json;charset=utf-8');
     if (ok) {
-      showToast('Backup JSON scaricato sul dispositivo 💾');
+      showToast(getLang() === 'en' ? 'JSON backup saved to device 💾' : 'Backup JSON scaricato sul dispositivo 💾');
     } else {
       shareText(jsonStr);
     }
@@ -5331,8 +5765,13 @@
     if (payload.categories.days) {
       const rows = payload.categories.days.slice().reverse().map(item => {
         const d = item.data;
+        const pctLbl = d.riposo ? 'Riposo' : `${item.percentage}%`;
+        const medPart = (isTrackMedicineEnabled() || d.medicine !== null) ? `Med ${d.medicine === 'green' ? 'Sì' : '-'}, ` : '';
+        const merPart = d.merenda === 'green' ? ', Merenda ✓' : '';
+        const sleepStr = formatSleepSummary(d);
+        const sleepPart = sleepStr ? `, ${escapeHtml(sleepStr)}` : '';
         const bella = d.cosa_bella ? ` — <i>Cosa bella: ${escapeHtml(d.cosa_bella)}</i>` : '';
-        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${item.percentage}%): Med ${d.medicine === 'green' ? 'Sì' : '-'}, Col/Pra/Cen ${d.colazione === 'green' ? '✓' : '-'}/${d.pranzo === 'green' ? '✓' : '-'}/${d.cena === 'green' ? '✓' : '-'}, Umore ${escapeHtml(d.umore_mattino || '-')} / ${escapeHtml(d.umore_pomeriggio || '-')} / ${escapeHtml(d.umore_sera || '-')}${bella}</li>`;
+        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${pctLbl}): ${medPart}Col/Pra/Cen ${d.colazione === 'green' ? '✓' : '-'}/${d.pranzo === 'green' ? '✓' : '-'}/${d.cena === 'green' ? '✓' : '-'}${merPart}${sleepPart}, Umore ${escapeHtml(d.umore_mattino || '-')} / ${escapeHtml(d.umore_pomeriggio || '-')} / ${escapeHtml(d.umore_sera || '-')}${bella}</li>`;
       }).join('');
       sections.push(`<h2>📅 Storico giornate</h2><ul>${rows || '<li>Nessuna giornata registrata</li>'}</ul>`);
     }
@@ -5396,14 +5835,14 @@
   function exportDataAsHTML() {
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast('Seleziona almeno una categoria da esportare');
+      showToast(getLang() === 'en' ? 'Select at least one category to export' : 'Seleziona almeno una categoria da esportare');
       return;
     }
     const docHtml = buildReadableExportHtml(payload);
     const filename = `un-passo-alla-volta-racconto-${getDateKey(0)}.html`;
     const ok = triggerOfflineFileDownload(filename, docHtml, 'text/html;charset=utf-8');
     if (ok) {
-      showToast('Documento HTML leggibile scaricato 📄');
+      showToast(getLang() === 'en' ? 'Readable HTML document saved 📄' : 'Documento HTML leggibile scaricato 📄');
     } else {
       shareExportSummaryText();
     }
@@ -5412,20 +5851,20 @@
   function printExportReport() {
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast('Seleziona almeno una categoria da stampare');
+      showToast(getLang() === 'en' ? 'Select at least one category to print' : 'Seleziona almeno una categoria da stampare');
       return;
     }
     try {
       window.print();
     } catch (e) {
-      showToast('Stampa non disponibile in questa finestra, usa Scarica HTML');
+      showToast(getLang() === 'en' ? 'Printing unavailable here, use Download HTML' : 'Stampa non disponibile in questa finestra, usa Scarica HTML');
     }
   }
 
   function shareExportSummaryText() {
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast('Seleziona almeno una categoria');
+      showToast(getLang() === 'en' ? 'Select at least one category' : 'Seleziona almeno una categoria');
       return;
     }
     const lines = [`Un Passo Alla Volta — Riepilogo (${payload.exportedDateDisplay})`];
@@ -5535,7 +5974,7 @@
     }
     if (success) {
       closePinOverlay();
-      showToast('Sbloccato con biometria ☝️😊');
+      showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
     } else if (message) {
       showPinError(message);
     }
@@ -5620,7 +6059,7 @@
       const res = await requestNativeBiometric('unlock');
       if (res.ok) {
         closePinOverlay();
-        showToast('Sbloccato con biometria ☝️😊');
+        showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
       } else {
         showPinError('Sblocco biometrico annullato o non riuscito. Puoi usare il PIN.');
       }
@@ -5648,7 +6087,7 @@
       });
       if (assertion) {
         closePinOverlay();
-        showToast('Sbloccato con biometria ☝️😊');
+        showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
       } else {
         showPinError('Verifica biometrica non riuscita. Inserisci il PIN.');
       }
@@ -5840,13 +6279,18 @@
     const title = document.getElementById('pin-title');
     const sub = document.getElementById('pin-subtitle');
 
+    const en = getLang() === 'en';
     if (mode === 'unlock') {
       const hasExtra = hasExtraTextConfigured();
       const bioReady = isAnyBiometricReadyForUnlock();
-      title.textContent = 'Spazio protetto';
-      sub.textContent = hasExtra
-        ? 'Inserisci il tuo PIN (4-6 numeri) e il testo aggiuntivo, oppure usa impronta / volto.'
-        : 'Inserisci il tuo PIN (4-6 numeri) per entrare, oppure usa impronta / volto.';
+      title.textContent = en ? 'Protected space' : 'Spazio protetto';
+      sub.textContent = en
+        ? (hasExtra
+          ? 'Enter your PIN (4-6 digits) and additional text, or use fingerprint / face.'
+          : 'Enter your PIN (4-6 digits) to unlock, or use fingerprint / face.')
+        : (hasExtra
+          ? 'Inserisci il tuo PIN (4-6 numeri) e il testo aggiuntivo, oppure usa impronta / volto.'
+          : 'Inserisci il tuo PIN (4-6 numeri) per entrare, oppure usa impronta / volto.');
       document.getElementById('pin-input-unlock').value = '';
       const extraInp = document.getElementById('pin-input-unlock-extra');
       const extraWrap = document.getElementById('pin-unlock-extra-wrap');
@@ -5870,8 +6314,10 @@
         }, 300);
       }
     } else if (mode === 'setup') {
-      title.textContent = 'Proteggi il tuo spazio';
-      sub.textContent = 'Imposta un PIN da 4 a 6 numeri, con testo aggiuntivo facoltativo e biometria.';
+      title.textContent = en ? 'Protect your space' : 'Proteggi il tuo spazio';
+      sub.textContent = en
+        ? 'Set a 4 to 6 digit PIN, with optional additional text and biometrics.'
+        : 'Imposta un PIN da 4 a 6 numeri, con testo aggiuntivo facoltativo e biometria.';
       document.getElementById('pin-input-new').value = '';
       document.getElementById('pin-input-confirm').value = '';
       document.getElementById('pin-input-extra-new').value = '';
@@ -5883,8 +6329,10 @@
       if (isInitialLaunch) setAppContainerVisibility(false);
     } else if (mode === 'manage') {
       const hasExtra = hasExtraTextConfigured();
-      title.textContent = 'Gestisci protezione PIN';
-      sub.textContent = 'Inserisci il PIN attuale per aggiornarlo o disattivare il blocco.';
+      title.textContent = en ? 'Manage PIN protection' : 'Gestisci protezione PIN';
+      sub.textContent = en
+        ? 'Enter your current PIN to update it or turn off the lock.'
+        : 'Inserisci il PIN attuale per aggiornarlo o disattivare il blocco.';
       document.getElementById('pin-input-old').value = '';
       const oldExtraInp = document.getElementById('pin-input-old-extra');
       const oldExtraWrap = document.getElementById('pin-manage-old-extra-wrap');
@@ -5899,6 +6347,7 @@
     }
 
     document.getElementById('pin-overlay').classList.add('show');
+    if (typeof applyLanguage === 'function') applyLanguage();
   }
 
   function closePinOverlay() {
@@ -5928,8 +6377,8 @@
     if (!ok) {
       showPinError(
         hasExtraTextConfigured()
-          ? 'PIN o testo aggiuntivo non corretti, riprova con calma.'
-          : 'PIN non corretto, riprova con calma.'
+          ? getLang() === 'en' ? 'Incorrect PIN or additional text, try again calmly.' : 'PIN o testo aggiuntivo non corretti, riprova con calma.'
+          : getLang() === 'en' ? 'Incorrect PIN, try again calmly.' : 'PIN non corretto, riprova con calma.'
       );
       document.getElementById('pin-input-unlock').value = '';
       if (extraInp) extraInp.value = '';
@@ -5946,11 +6395,11 @@
     const wantBio = Boolean(document.getElementById('pin-enable-biometric-setup')?.checked);
 
     if (!isValidPinDigits(p1)) {
-      showPinError('Il PIN deve essere composto solo da 4 a 6 numeri.');
+      showPinError(getLang() === 'en' ? 'PIN must be 4 to 6 digits only.' : 'Il PIN deve essere composto solo da 4 a 6 numeri.');
       return;
     }
     if (p1 !== p2) {
-      showPinError('I due PIN non coincidono. Controlla e riprova.');
+      showPinError(getLang() === 'en' ? 'The two PINs do not match. Please try again.' : 'I due PIN non coincidono. Controlla e riprova.');
       return;
     }
 
@@ -5970,7 +6419,7 @@
     }
 
     closePinOverlay();
-    showToast('Protezione PIN attivata 🔒');
+    showToast(getLang() === 'en' ? 'PIN protection enabled 🔒' : 'Protezione PIN attivata 🔒');
   }
 
   function skipPinSetup() {
@@ -6028,7 +6477,7 @@
     }
 
     closePinOverlay();
-    showToast('PIN e impostazioni aggiornati 🔒');
+    showToast(getLang() === 'en' ? 'PIN and settings updated 🔒' : 'PIN e impostazioni aggiornati 🔒');
   }
 
   async function submitPinRemove() {
@@ -6041,7 +6490,7 @@
     await clearStoredPin();
     localStorage.setItem('app_pin_configured_v1', 'skipped');
     closePinOverlay();
-    showToast('Protezione PIN disattivata');
+    showToast(getLang() === 'en' ? 'PIN protection disabled' : 'Protezione PIN disattivata');
   }
 
   function lockAppNow() {
@@ -6094,11 +6543,174 @@
     document.getElementById('easter-egg-overlay').classList.remove('show');
   }
 
+
+  // --- IMPOSTAZIONI, RIPOSO, SONNO, MERENDA, MEDICINE ---
+  function openSettings() {
+    renderPaletteGrid();
+    const chk = document.getElementById('toggle-track-medicine');
+    if (chk) chk.checked = isTrackMedicineEnabled();
+    const sel = document.getElementById('settings-lang');
+    if (sel) sel.value = getLang();
+    const g = document.getElementById('settings-gender');
+    if (g) g.value = getUserGender();
+    showView('view-settings');
+  }
+
+  let medConfirmStep = 0;
+
+  function openMedicineConfirmStep(step) {
+    medConfirmStep = step;
+    const en = getLang() === 'en';
+    const g = getUserGender();
+    const cert = g === 'm' ? 'certo' : (g === 'f' ? 'certa' : 'certo/a');
+    const title = document.getElementById('med-confirm-title');
+    const text = document.getElementById('med-confirm-text');
+    const yesBtn = document.getElementById('med-confirm-yes');
+    const noBtn = document.getElementById('med-confirm-no');
+
+    if (step === 1) {
+      title.textContent = en ? '💊 Disable medicines?' : '💊 Disattivare le medicine?';
+      text.textContent = en
+        ? 'Do you really want to turn off the medicines section?'
+        : 'Vuoi davvero disattivare la sezione medicine?';
+      yesBtn.textContent = en ? 'Continue' : 'Continua';
+      yesBtn.style.background = 'var(--accent)';
+      noBtn.textContent = en ? 'Cancel' : 'Annulla';
+    } else {
+      title.textContent = en ? '🩺 Medical check' : '🩺 Verifica importante';
+      text.textContent = en
+        ? 'Are you sure that no doctor has prescribed you medication to take regularly?'
+        : `Sei ${cert} che nessun medico ti abbia prescritto farmaci da assumere regolarmente?`;
+      yesBtn.textContent = en ? 'Yes, confirm and disable' : 'Sì, confermo e disattiva';
+      yesBtn.style.background = '#B3261E';
+      noBtn.textContent = en ? 'Cancel, keep active' : 'Annulla, mantieni attiva';
+    }
+    document.getElementById('med-confirm-overlay').classList.add('show');
+  }
+
+  async function advanceMedicineConfirm() {
+    if (medConfirmStep === 1) {
+      openMedicineConfirmStep(2);
+      return;
+    }
+    medConfirmStep = 0;
+    document.getElementById('med-confirm-overlay').classList.remove('show');
+    localStorage.setItem('track_medicine_v1', 'false');
+    await renderHome();
+    showToast(getLang() === 'en' ? 'Medicines hidden (not counted)' : 'Medicine nascoste (non influiscono sulle percentuali)');
+  }
+
+  function cancelMedicineConfirm() {
+    medConfirmStep = 0;
+    document.getElementById('med-confirm-overlay').classList.remove('show');
+    const chk = document.getElementById('toggle-track-medicine');
+    if (chk) chk.checked = true;
+  }
+
+  async function onToggleMedicine(chk) {
+    if (chk.checked) {
+      localStorage.setItem('track_medicine_v1', 'true');
+      await renderHome();
+      showToast(getLang() === 'en' ? 'Medicines: shown and counted' : 'Medicine: attivate nel calcolo obiettivi');
+      return;
+    }
+    openMedicineConfirmStep(1);
+  }
+
+  async function toggleRestMode() {
+    const today = getDateKey(0);
+    const data = getDayData(today);
+    data.riposo = !data.riposo;
+    saveDayData(today, data);
+    await renderHome();
+    showToast(data.riposo
+      ? (getLang() === 'en' ? '🌿 Rest day: no pressure today.' : '🌿 Giornata di riposo: oggi nessuna pressione.')
+      : (getLang() === 'en' ? 'Welcome back. One small step at a time.' : 'Bentornato/a. Un piccolo passo alla volta.'));
+  }
+
+  async function toggleMerenda() {
+    const today = getDateKey(0);
+    const data = getDayData(today);
+    data.merenda = data.merenda === 'green' ? null : 'green';
+    saveDayData(today, data);
+    await renderHome();
+    if (data.merenda) showToast(getLang() === 'en' ? '🍎 Lovely extra! It doesn\'t change your percentage.' : '🍎 Che bell\'extra! Non cambia la tua percentuale.');
+  }
+
+  function buildSleepSelects() {
+    const en = getLang() === 'en';
+    const night = document.getElementById('sleep-night');
+    const nap = document.getElementById('sleep-nap');
+    if (!night || !nap) return;
+    const nv = night.value, pv = nap.value;
+    let h = `<option value="">${en ? 'Not set' : 'Non segnato'}</option>`;
+    for (let v = 3; v <= 11; v++) {
+      const lbl = v === 3 ? (en ? '3 h or less' : '3 ore o meno') : (v === 11 ? (en ? '11 h or more' : '11 ore o più') : `${v} ${en ? 'h' : 'ore'}`);
+      h += `<option value="${v}">${lbl}</option>`;
+    }
+    night.innerHTML = h;
+    const naps = [['', en ? 'Not set' : 'Non segnato'], ['no', en ? 'No nap' : 'Nessun riposino'], ['20', '20 min'], ['30', '30 min'], ['45', '45 min'], ['60', en ? '1 h' : '1 ora'], ['90', en ? '1.5 h or more' : '1,5 ore o più']];
+    nap.innerHTML = naps.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    night.value = nv; nap.value = pv;
+  }
+
+  function setSleep(field, value) {
+    const today = getDateKey(0);
+    const data = getDayData(today);
+    data[field] = value === '' ? null : (field === 'sonno_ore' ? Number(value) : value);
+    saveDayData(today, data);
+    showToast(getLang() === 'en' ? '😴 Saved' : '😴 Salvato');
+  }
+
+  function renderExtras(data) {
+    const en = getLang() === 'en';
+    const rest = Boolean(data.riposo);
+    const wrap = document.getElementById('progress-wrap-main');
+    const box = document.getElementById('rest-box');
+    const btn = document.getElementById('btn-rest-mode');
+    if (wrap) wrap.style.display = rest ? 'none' : '';
+    if (box) {
+      box.classList.toggle('show', rest);
+      const msg = document.getElementById('rest-msg');
+      if (msg) msg.textContent = en
+        ? 'Today is a rest day. There is nothing to prove: your progress stays safe.'
+        : "Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.";
+    }
+    if (btn) btn.textContent = rest
+      ? (en ? '↩️ Back to my goals' : '↩️ Riprendo i miei obiettivi')
+      : (en ? '🌿 Today I allow myself to rest' : '🌿 Oggi mi concedo riposo');
+    const rowMed = document.getElementById('row-medicine');
+    if (rowMed) rowMed.style.display = isTrackMedicineEnabled() ? 'flex' : 'none';
+    const mer = document.getElementById('merenda-green');
+    if (mer) mer.classList.toggle('active', data.merenda === 'green');
+    const sn = document.getElementById('sleep-night');
+    const sp = document.getElementById('sleep-nap');
+    if (sn && sp) {
+      if (!sn.options.length) buildSleepSelects();
+      sn.value = data.sonno_ore == null ? '' : String(data.sonno_ore);
+      sp.value = data.riposino == null ? '' : String(data.riposino);
+    }
+  }
+
+  // Reset dei traguardi a mezzanotte: la Home si aggiorna al cambio di giorno
+  let lastRenderedDay = getDateKey(0);
+  function checkMidnightRollover() {
+    const nowKey = getDateKey(0);
+    if (nowKey !== lastRenderedDay) {
+      lastRenderedDay = nowKey;
+      currentDedicationIdx = null;
+      if (getUserProfile()) renderHome();
+    }
+  }
+  setInterval(checkMidnightRollover, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkMidnightRollover(); });
+
   // --- AVVIO APPLICAZIONE ---
   migrateLegacyMediaDBIfNeeded();
   migrateHistoricalTrophies();
   initBirthdayDaysSelect();
   applyGenderTextsToDOM();
+  buildSleepSelects();
   applyTheme(localStorage.getItem('selected_theme_id') || 'salvia');
   loadSavedBgPhoto();
 
@@ -6115,6 +6727,10 @@
     }
     if (document.getElementById('sos112-overlay')?.classList.contains('show')) {
       cancelCall112();
+      return 'handled';
+    }
+    if (document.getElementById('med-confirm-overlay')?.classList.contains('show')) {
+      cancelMedicineConfirm();
       return 'handled';
     }
     if (document.getElementById('pin-overlay')?.classList.contains('show')) {
