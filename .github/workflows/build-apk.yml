@@ -1,4 +1,4 @@
-name: Build Signed APK
+name: Build Signed APK & AAB
 
 on:
   push:
@@ -47,8 +47,8 @@ jobs:
 
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
             "platform-tools"
 
       - name: Check HTML asset
@@ -73,7 +73,7 @@ jobs:
 
           test -s release.jks
 
-      - name: Build signed APK
+      - name: Build signed APK and AAB
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -82,12 +82,20 @@ jobs:
           test -n "$KEYSTORE_PASSWORD"
           test -n "$KEY_ALIAS"
           test -n "$KEY_PASSWORD"
-          gradle assembleRelease --no-daemon
+          gradle assembleRelease bundleRelease --no-daemon
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: un-passo-alla-volta-signed-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload signed AAB (Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: un-passo-alla-volta-playstore-aab
+          path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
