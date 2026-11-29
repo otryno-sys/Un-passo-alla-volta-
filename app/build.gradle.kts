@@ -11,8 +11,8 @@ android {
         applicationId = "com.unpassoallavolta.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "2.19"
+        versionCode = 20
+        versionName = "2.20"
     }
 
     signingConfigs {
@@ -50,4 +50,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
 }
