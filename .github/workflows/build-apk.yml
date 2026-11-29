@@ -3,6 +3,7 @@ name: Build Signed APK
 on:
   push:
     branches:
+      - main
       - principale
   workflow_dispatch:
 
@@ -54,14 +55,20 @@ jobs:
         run: |
           if [ -f "app/src/main/assets/index.html" ]; then
             HTML_FILE="app/src/main/assets/index.html"
+          elif [ -f "app/src/main/assets/Index.html" ]; then
+            HTML_FILE="app/src/main/assets/Index.html"
           elif [ -f "index.html" ]; then
             HTML_FILE="index.html"
+          elif [ -f "Index.html" ]; then
+            HTML_FILE="Index.html"
           else
-            HTML_FILE=$(find . -maxdepth 3 -name "*.html" ! -path "./android-build/*" | head -n 1)
+            HTML_FILE=$(find . -maxdepth 6 -iname "*.html" ! -path "./android-build/*" ! -path "./.git/*" | head -n 1)
           fi
 
           if [ -z "$HTML_FILE" ] || [ ! -f "$HTML_FILE" ]; then
             echo "ERROR: Main HTML file not found in repository."
+            echo "Files found in repository:"
+            find . -maxdepth 5 ! -path "./android-build/*" ! -path "./.git/*"
             exit 1
           fi
 
@@ -116,8 +123,8 @@ jobs:
               applicationId 'com.unpassoallavolta.app'
               minSdk 24
               targetSdk 34
-              versionCode 3
-              versionName '1.2'
+              versionCode 4
+              versionName '1.3'
             }
 
             signingConfigs {
