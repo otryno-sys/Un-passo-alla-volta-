@@ -3,7 +3,7 @@ name: Build Signed APK
 on:
   push:
     branches:
-      - main
+      - principale
   workflow_dispatch:
 
 permissions:
@@ -52,13 +52,20 @@ jobs:
 
       - name: Prepare Android project
         run: |
-          HTML_FILE="app/src/main/assets/index.html"
+          if [ -f "app/src/main/assets/index.html" ]; then
+            HTML_FILE="app/src/main/assets/index.html"
+          elif [ -f "index.html" ]; then
+            HTML_FILE="index.html"
+          else
+            HTML_FILE=$(find . -maxdepth 3 -name "*.html" ! -path "./android-build/*" | head -n 1)
+          fi
 
-          if [ ! -f "$HTML_FILE" ]; then
-            echo "ERROR: Main HTML file not found: $HTML_FILE"
-            echo "Check the repository path and capitalization."
+          if [ -z "$HTML_FILE" ] || [ ! -f "$HTML_FILE" ]; then
+            echo "ERROR: Main HTML file not found in repository."
             exit 1
           fi
+
+          echo "Using HTML source: $HTML_FILE"
 
           mkdir -p android-build/app/src/main/java/com/unpassoallavolta/app
           mkdir -p android-build/app/src/main/res/layout
@@ -109,8 +116,8 @@ jobs:
               applicationId 'com.unpassoallavolta.app'
               minSdk 24
               targetSdk 34
-              versionCode 4
-              versionName '1.3'
+              versionCode 3
+              versionName '1.2'
             }
 
             signingConfigs {
@@ -126,20 +133,6 @@ jobs:
               release {
                 signingConfig signingConfigs.release
                 minifyEnabled false
-              }
-            }
-          }
-
-          // Kotlin 1.8+ already contains the JDK7/JDK8 extension classes.
-          // Exclude the obsolete split artifacts that cause duplicate classes.
-          configurations.configureEach {
-            exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-            exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-            resolutionStrategy.eachDependency { details ->
-              if (details.requested.group == 'org.jetbrains.kotlin' &&
-                  details.requested.name == 'kotlin-stdlib') {
-                details.useVersion '1.8.22'
-                details.because 'Keep a single compatible Kotlin standard library version'
               }
             }
           }
