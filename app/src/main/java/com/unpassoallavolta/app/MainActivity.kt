@@ -28,16 +28,33 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.PurchasesUpdatedListener
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
 import org.json.JSONObject
 import java.io.File
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCaptureUri: Uri? = null
     private var pageLoaded = false
     private var pendingOpenMorningAlarm = false
+
+    private var billingClient: BillingClient? = null
+    private var isBillingConnected = false
+    private val productDetailsMap = mutableMapOf<String, ProductDetails>()
+
+    private val tipProductIds = listOf("tip_small", "tip_medium", "tip_large")
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -128,6 +145,7 @@ class MainActivity : AppCompatActivity() {
                     pendingOpenMorningAlarm = false
                     triggerMorningAlarmView()
                 }
+                pushTipPricesToJs()
             }
         }
 
@@ -196,7 +214,208 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        setupBillingClient()
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isBillingConnected) {
+            queryExistingPurchasesAndConsume()
+        } else {
+            setupBillingClient()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        try {
+            billingClient?.endConnection()
+        } catch (_: Exception) {
+        }
+        billingClient = null
+        isBillingConnected = false
+    }
+
+    private fun setupBillingClient() {
+        if (billingClient != null && isBillingConnected) {
+            queryTipProducts()
+            return
+        }
+        val client = BillingClient.newBuilder(this)
+            .setListener(this)
+            .enablePendingPurchases()
+            .build()
+        billingClient = client
+
+        client.startConnection(object : BillingClientStateListener {
+            override fun onBillingSetupFinished(billingResult: BillingResult) {
+                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                    isBillingConnected = true
+                    queryTipProducts()
+                    queryExistingPurchasesAndConsume()
+                } else {
+                    isBillingConnected = false
+                }
+            }
+
+            override fun onBillingServiceDisconnected() {
+                isBillingConnected = false
+            }
+        })
+    }
+
+    private fun queryTipProducts() {
+        val client = billingClient ?: return
+        if (!isBillingConnected) return
+
+        val productList = tipProductIds.map { id ->
+            QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(id)
+                .setProductType(BillingClient.ProductType.INAPP)
+                .build()
+        }
+
+        val params = QueryProductDetailsParams.newBuilder()
+            .setProductList(productList)
+            .build()
+
+        client.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                productDetailsMap.clear()
+                productDetailsList.forEach { details ->
+                    productDetailsMap[details.productId] = details
+                }
+                pushTipPricesToJs()
+            }
+        }
+    }
+
+    private fun pushTipPricesToJs() {
+        val pricesObj = JSONObject()
+        tipProductIds.forEach { id ->
+            val formatted = productDetailsMap[id]?.oneTimePurchaseOfferDetails?.formattedPrice
+            if (!formatted.isNullOrBlank()) {
+                pricesObj.put(id, formatted)
+            }
+        }
+        val arg = JSONObject.quote(pricesObj.toString())
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.onNativeTipPricesLoaded && window.onNativeTipPricesLoaded($arg);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun queryExistingPurchasesAndConsume() {
+        val client = billingClient ?: return
+        if (!isBillingConnected) return
+
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.INAPP)
+            .build()
+
+        client.queryPurchasesAsync(params) { billingResult, purchases ->
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                purchases.forEach { purchase ->
+                    handleTipPurchase(purchase, notifyJs = false)
+                }
+            }
+        }
+    }
+
+    override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
+        when (billingResult.responseCode) {
+            BillingClient.BillingResponseCode.OK -> {
+                if (!purchases.isNullOrEmpty()) {
+                    purchases.forEach { purchase ->
+                        handleTipPurchase(purchase, notifyJs = true)
+                    }
+                } else {
+                    notifyTipResultToJs(false, "Nessun acquisto completato.")
+                }
+            }
+            BillingClient.BillingResponseCode.USER_CANCELED -> {
+                notifyTipResultToJs(false, "Acquisto annullato.")
+            }
+            else -> {
+                val msg = billingResult.debugMessage.ifBlank { "Impossibile completare il contributo al momento." }
+                notifyTipResultToJs(false, msg)
+            }
+        }
+    }
+
+    private fun handleTipPurchase(purchase: Purchase, notifyJs: Boolean) {
+        val client = billingClient ?: return
+        if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+            val consumeParams = ConsumeParams.newBuilder()
+                .setPurchaseToken(purchase.purchaseToken)
+                .build()
+            client.consumeAsync(consumeParams) { consumeResult, _ ->
+                if (consumeResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                    if (notifyJs) {
+                        notifyTipResultToJs(true, "Grazie di cuore per il tuo supporto! 💛")
+                    }
+                } else if (!purchase.isAcknowledged) {
+                    val ackParams = AcknowledgePurchaseParams.newBuilder()
+                        .setPurchaseToken(purchase.purchaseToken)
+                        .build()
+                    client.acknowledgePurchase(ackParams) { ackResult ->
+                        if (notifyJs && ackResult.responseCode == BillingClient.BillingResponseCode.OK) {
+                            notifyTipResultToJs(true, "Grazie di cuore per il tuo supporto! 💛")
+                        }
+                    }
+                }
+            }
+        } else if (purchase.purchaseState == Purchase.PurchaseState.PENDING && notifyJs) {
+            notifyTipResultToJs(false, "Pagamento in sospeso: verrà completato non appena confermato da Google Play.")
+        }
+    }
+
+    private fun notifyTipResultToJs(success: Boolean, message: String) {
+        val sFlag = if (success) "true" else "false"
+        val qMsg = JSONObject.quote(message)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.onNativeTipPurchaseResult && window.onNativeTipPurchaseResult($sFlag, $qMsg);",
+                null
+            )
+        }
+    }
+
+    private fun launchTipPurchaseInternal(productId: String) {
+        if (!tipProductIds.contains(productId)) {
+            notifyTipResultToJs(false, "Prodotto di supporto non valido.")
+            return
+        }
+        val client = billingClient
+        val details = productDetailsMap[productId]
+        if (client == null || !isBillingConnected) {
+            setupBillingClient()
+            notifyTipResultToJs(false, "Google Play non ancora pronto o non disponibile su questo dispositivo.")
+            return
+        }
+        if (details == null) {
+            queryTipProducts()
+            notifyTipResultToJs(false, "Prodotto non ancora disponibile su Google Play (verifica la configurazione in Play Console).")
+            return
+        }
+
+        val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+            .setProductDetails(details)
+            .build()
+
+        val billingFlowParams = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(listOf(productDetailsParams))
+            .build()
+
+        val result = client.launchBillingFlow(this, billingFlowParams)
+        if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+            notifyTipResultToJs(false, "Impossibile avviare la finestra di pagamento Google Play.")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -256,6 +475,13 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isNativeApp(): Boolean = true
+
+        @JavascriptInterface
+        fun launchTipPurchase(productId: String) {
+            runOnUiThread {
+                launchTipPurchaseInternal(productId)
+            }
+        }
 
         @JavascriptInterface
         fun isBiometricAvailable(): Boolean {
