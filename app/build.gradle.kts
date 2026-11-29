@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.unpassoallavolta.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.unpassoallavolta.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 15
-        versionName = "2.15"
+        targetSdk = 35
+        versionCode = 16
+        versionName = "2.16"
     }
 
     signingConfigs {
