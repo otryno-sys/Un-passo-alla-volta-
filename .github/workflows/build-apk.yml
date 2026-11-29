@@ -51,212 +51,12 @@ jobs:
             "build-tools;34.0.0" \
             "platform-tools"
 
-      - name: Prepare Android project
+      - name: Check HTML asset
         run: |
-          if [ -f "app/src/main/assets/index.html" ]; then
-            HTML_FILE="app/src/main/assets/index.html"
-          elif [ -f "app/src/main/assets/Index.html" ]; then
-            HTML_FILE="app/src/main/assets/Index.html"
-          elif [ -f "index.html" ]; then
-            HTML_FILE="index.html"
-          elif [ -f "Index.html" ]; then
-            HTML_FILE="Index.html"
-          else
-            HTML_FILE=$(find . -maxdepth 6 -iname "*.html" ! -path "./android-build/*" ! -path "./.git/*" | head -n 1)
+          if [ -f "app/src/main/assets/Index.html" ] && [ ! -f "app/src/main/assets/index.html" ]; then
+            mv "app/src/main/assets/Index.html" "app/src/main/assets/index.html"
           fi
-
-          if [ -z "$HTML_FILE" ] || [ ! -f "$HTML_FILE" ]; then
-            echo "ERROR: Main HTML file not found in repository."
-            echo "Files found in repository:"
-            find . -maxdepth 5 ! -path "./android-build/*" ! -path "./.git/*"
-            exit 1
-          fi
-
-          echo "Using HTML source: $HTML_FILE"
-
-          mkdir -p android-build/app/src/main/java/com/unpassoallavolta/app
-          mkdir -p android-build/app/src/main/res/layout
-          mkdir -p android-build/app/src/main/res/values
-          mkdir -p android-build/app/src/main/assets
-
-          cp "$HTML_FILE" android-build/app/src/main/assets/index.html
-
-          cat <<'GRADLE' > android-build/settings.gradle
-          rootProject.name = 'UnPassoAllaVolta'
-          include ':app'
-          GRADLE
-
-          cat <<'PROPERTIES' > android-build/gradle.properties
-          android.useAndroidX=true
-          android.enableJetifier=false
-          PROPERTIES
-
-          cat <<'GRADLE' > android-build/build.gradle
-          buildscript {
-            repositories {
-              google()
-              mavenCentral()
-            }
-            dependencies {
-              classpath 'com.android.tools.build:gradle:8.5.2'
-            }
-          }
-
-          allprojects {
-            repositories {
-              google()
-              mavenCentral()
-            }
-          }
-          GRADLE
-
-          cat <<'GRADLE' > android-build/app/build.gradle
-          plugins {
-            id 'com.android.application'
-          }
-
-          android {
-            namespace 'com.unpassoallavolta.app'
-            compileSdk 34
-
-            defaultConfig {
-              applicationId 'com.unpassoallavolta.app'
-              minSdk 24
-              targetSdk 34
-              versionCode 4
-              versionName '1.3'
-            }
-
-            signingConfigs {
-              release {
-                storeFile file('../release.jks')
-                storePassword System.getenv('KEYSTORE_PASSWORD')
-                keyAlias System.getenv('KEY_ALIAS')
-                keyPassword System.getenv('KEY_PASSWORD')
-              }
-            }
-
-            buildTypes {
-              release {
-                signingConfig signingConfigs.release
-                minifyEnabled false
-              }
-            }
-          }
-
-          configurations.all {
-            resolutionStrategy {
-              force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
-              force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
-              force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
-            }
-          }
-
-          dependencies {
-            implementation 'androidx.appcompat:appcompat:1.7.0'
-            implementation 'androidx.webkit:webkit:1.11.0'
-          }
-          GRADLE
-
-          cat <<'XML' > android-build/app/src/main/res/values/strings.xml
-          <resources>
-            <string name="app_name">Un Passo Alla Volta</string>
-          </resources>
-          XML
-
-          cat <<'XML' > android-build/app/src/main/res/layout/activity_main.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              android:layout_width="match_parent"
-              android:layout_height="match_parent">
-              <WebView
-                  android:id="@+id/webview"
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent" />
-          </FrameLayout>
-          XML
-
-          cat <<'JAVA' > android-build/app/src/main/java/com/unpassoallavolta/app/MainActivity.java
-          package com.unpassoallavolta.app;
-
-          import android.os.Bundle;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import android.webkit.WebResourceRequest;
-          import android.webkit.WebResourceResponse;
-
-          import androidx.appcompat.app.AppCompatActivity;
-          import androidx.webkit.WebViewAssetLoader;
-
-          public class MainActivity extends AppCompatActivity {
-              private WebView webView;
-
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  setContentView(R.layout.activity_main);
-
-                  webView = findViewById(R.id.webview);
-
-                  WebViewAssetLoader assetLoader =
-                      new WebViewAssetLoader.Builder()
-                          .addPathHandler(
-                              "/assets/",
-                              new WebViewAssetLoader.AssetsPathHandler(this)
-                          )
-                          .build();
-
-                  webView.setWebViewClient(new WebViewClient() {
-                      @Override
-                      public WebResourceResponse shouldInterceptRequest(
-                              WebView view, WebResourceRequest request) {
-                          return assetLoader.shouldInterceptRequest(request.getUrl());
-                      }
-                  });
-
-                  WebSettings settings = webView.getSettings();
-                  settings.setJavaScriptEnabled(true);
-                  settings.setDomStorageEnabled(true);
-                  settings.setAllowFileAccess(false);
-                  settings.setAllowContentAccess(false);
-                  settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-
-                  webView.loadUrl(
-                      "https://appassets.androidplatform.net/assets/index.html"
-                  );
-              }
-
-              @Override
-              public void onBackPressed() {
-                  if (webView != null && webView.canGoBack()) {
-                      webView.goBack();
-                  } else {
-                      super.onBackPressed();
-                  }
-              }
-          }
-          JAVA
-
-          cat <<'XML' > android-build/app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application
-                  android:allowBackup="true"
-                  android:label="@string/app_name"
-                  android:supportsRtl="true"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          XML
+          test -f "app/src/main/assets/index.html"
 
       - name: Decode permanent signing key
         env:
@@ -269,12 +69,11 @@ jobs:
 
           printf '%s' "$KEYSTORE_BASE64" \
             | tr -d '\r\n ' \
-            | base64 --decode > android-build/release.jks
+            | base64 --decode > release.jks
 
-          test -s android-build/release.jks
+          test -s release.jks
 
       - name: Build signed APK
-        working-directory: android-build
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -289,6 +88,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: un-passo-alla-volta-signed-apk
-          path: android-build/app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
