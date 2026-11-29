@@ -11,8 +11,8 @@ android {
         applicationId = "com.unpassoallavolta.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.18"
+        versionCode = 19
+        versionName = "2.19"
     }
 
     signingConfigs {
