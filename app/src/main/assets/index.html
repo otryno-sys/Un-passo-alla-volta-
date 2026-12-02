@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#E6F0EC" />
   <title>Un Passo Alla Volta</title>
   <style>
@@ -1172,7 +1172,7 @@
     .pin-overlay {
       position: fixed;
       inset: 0;
-      z-index: 10000;
+      z-index: 20000;
       background-color: var(--bg);
       display: none;
       align-items: center;
@@ -3838,9 +3838,9 @@
         <div class="appearance-box">
           <div style="font-size: 0.84rem; font-weight: 700; color: var(--accent-dark);" id="lbl-appearance-title">🌙 Modalità Sera / Tema</div>
           <div id="appearance-mode-segmented" class="appearance-segmented" role="radiogroup" aria-label="Tema applicazione">
-            <button type="button" class="appearance-opt-btn" data-mode="auto" onclick="setAppearanceMode('auto')">🌗 Automatico</button>
-            <button type="button" class="appearance-opt-btn" data-mode="light" onclick="setAppearanceMode('light')">☀️ Chiaro</button>
-            <button type="button" class="appearance-opt-btn" data-mode="dark" onclick="setAppearanceMode('dark')">🌙 Scuro</button>
+            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="auto" onclick="setAppearanceMode('auto')">🌗 Automatico</button>
+            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="light" onclick="setAppearanceMode('light')">☀️ Chiaro</button>
+            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="dark" onclick="setAppearanceMode('dark')">🌙 Scuro</button>
           </div>
           <p id="lbl-appearance-help" style="font-size: 0.76rem; color: var(--muted); margin: 7px 0 0; line-height: 1.4;">Segue automaticamente il tema di Android, anche mentre l'app è aperta.</p>
         </div>
@@ -3881,6 +3881,21 @@
         <button class="btn-nav" style="width: 100%; margin-bottom: 12px;" onclick="openPinSettings()">
           🔒 Gestisci PIN / Password di accesso
         </button>
+        <div id="settings-autolock-box" style="display: none; background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px;">
+          <label class="field-label" for="settings-autolock-timeout" id="lbl-settings-autolock-timeout" style="margin: 0 0 6px; font-size: 0.84rem; color: var(--accent-dark);">⏱️ Blocco automatico app:</label>
+          <select id="settings-autolock-timeout" class="select-input" style="padding: 9px 12px; font-size: 0.9rem;" onchange="updateAutoLockSettingsFromUI()">
+            <option value="0">Immediato al ritorno nell'app</option>
+            <option value="30">Dopo 30 secondi di inattività</option>
+            <option value="60">Dopo 1 minuto (consigliato)</option>
+            <option value="300">Dopo 5 minuti di inattività</option>
+            <option value="900">Dopo 15 minuti di inattività</option>
+          </select>
+          <label class="export-check-row" style="padding: 8px 0 2px; font-size: 0.84rem; border-bottom: none;">
+            <input type="checkbox" id="settings-autolock-screen-off" checked onchange="updateAutoLockSettingsFromUI()" />
+            <span id="lbl-settings-autolock-screen-off">🔒 Richiedi PIN/biometria sempre allo spegnimento schermo</span>
+          </label>
+          <p id="lbl-settings-autolock-help" style="font-size: 0.76rem; color: var(--muted); margin: 4px 0 0; line-height: 1.4;">Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.</p>
+        </div>
         <button type="button" class="btn-nav" style="width: 100%; margin-bottom: 12px;" onclick="replayCoachTourFromSettings()">
           ✨ Rivedi guida rapida sullo schermo
         </button>
@@ -3912,12 +3927,25 @@
             <label class="field-label" for="med-v2-edit-name" id="lbl-med-v2-name" style="margin: 0 0 4px; font-size: 0.76rem; color: var(--muted);">Nome del medicinale:</label>
             <input id="med-v2-edit-name" class="text-input" type="text" maxlength="40" placeholder="Es. Vitamina D, Eutirox..." style="padding: 8px 10px; font-size: 0.88rem; margin-bottom: 8px;" />
 
-            <div id="lbl-med-v2-weekdays" style="font-size: 0.76rem; color: var(--muted); font-weight: 700;">Giorni della settimana (indipendenti):</div>
-            <div class="med-v2-quick-days">
-              <button type="button" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorWeekdaysPreset('all')">Tutti i giorni</button>
-              <button type="button" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorWeekdaysPreset('workdays')">Lun–Ven</button>
+            <div id="lbl-med-v2-recurrence" style="font-size: 0.76rem; color: var(--muted); font-weight: 700; margin-bottom: 4px;">Frequenza:</div>
+            <div class="med-v2-quick-days" style="margin-bottom: 8px;">
+              <button type="button" id="btn-med-v2-rec-weekdays" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorRecurrence('weekdays')">Giorni della settimana</button>
+              <button type="button" id="btn-med-v2-rec-alternate" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorRecurrence('alternate')">A giorni alterni</button>
             </div>
-            <div id="med-v2-edit-weekdays" class="med-day-pills"></div>
+
+            <div id="med-v2-edit-weekdays-wrap">
+              <div id="lbl-med-v2-weekdays" style="font-size: 0.76rem; color: var(--muted); font-weight: 700;">Giorni della settimana (indipendenti):</div>
+              <div class="med-v2-quick-days">
+                <button type="button" id="btn-med-v2-preset-all" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorWeekdaysPreset('all')">Tutti i giorni</button>
+                <button type="button" id="btn-med-v2-preset-workdays" class="med-v2-quick-day-btn" onclick="setMedicineV2EditorWeekdaysPreset('workdays')">Lun–Ven</button>
+              </div>
+              <div id="med-v2-edit-weekdays" class="med-day-pills"></div>
+            </div>
+
+            <div id="med-v2-edit-anchor-wrap" style="display: none; margin-bottom: 8px;">
+              <label class="field-label" for="med-v2-edit-anchor" id="lbl-med-v2-anchor" style="margin: 0 0 4px; font-size: 0.76rem; color: var(--muted);">Giorno di partenza (ogni 2 giorni):</label>
+              <input id="med-v2-edit-anchor" class="text-input" type="date" style="padding: 8px 10px; font-size: 0.86rem;" />
+            </div>
 
             <div id="lbl-med-v2-doses" style="font-size: 0.76rem; color: var(--muted); font-weight: 700; margin-top: 9px;">Dosi giornaliere (1–6):</div>
             <div id="med-v2-edit-dose-count" class="med-v2-dose-count-row"></div>
@@ -4199,7 +4227,7 @@
 
     <div class="card">
       <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-        <input id="input-diary-search" class="search-input" type="search" placeholder="🔍 Cerca nel diario..." oninput="renderDiaryList()" />
+        <input id="input-diary-search" class="search-input" type="search" placeholder="🔍 Cerca nel diario..." oninput="scheduleRenderDiaryList()" />
         <button id="btn-diary-sort" class="btn-nav" style="padding: 10px 12px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleDiarySort()">
           ⬇️ Recenti
         </button>
@@ -4534,7 +4562,7 @@
 
 </div>
 
-<div id="sos112-overlay" class="sos-overlay">
+<div id="sos112-overlay" class="sos-overlay" role="dialog" aria-modal="true" aria-label="Conferma chiamata emergenza">
   <div class="sos-box">
     <h3>Vuoi davvero chiamare il <span id="sos112-title-num">112</span>?</h3>
     <p>Se non rispondi, chiamo tra</p>
@@ -4543,7 +4571,7 @@
     <button class="sos-btn sos-no" onclick="cancelCall112()">No, l'ho premuto per errore</button>
   </div>
 </div>
-<div id="med-confirm-overlay" class="sos-overlay">
+<div id="med-confirm-overlay" class="sos-overlay" role="dialog" aria-modal="true" aria-labelledby="med-confirm-title">
   <div class="sos-box">
     <h3 id="med-confirm-title" style="color: var(--accent-dark);">💊 Conferma</h3>
     <p id="med-confirm-text" style="margin-bottom: 12px; line-height: 1.5;"></p>
@@ -4553,7 +4581,7 @@
     <button id="med-confirm-no" class="sos-btn sos-no" onclick="cancelMedicineConfirm()">Annulla</button>
   </div>
 </div>
-<div id="import-confirm-overlay" class="sos-overlay">
+<div id="import-confirm-overlay" class="sos-overlay" role="dialog" aria-modal="true" aria-labelledby="import-confirm-title">
   <div class="sos-box" style="text-align: left;">
     <h3 id="import-confirm-title" style="color: var(--accent-dark); text-align: center;">📂 Conferma ripristino backup</h3>
     <p id="import-confirm-summary" style="font-size: 0.88rem; line-height: 1.5; margin-bottom: 10px;"></p>
@@ -4563,24 +4591,24 @@
   </div>
 </div>
 
-<div id="pin-overlay" class="pin-overlay">
+<div id="pin-overlay" class="pin-overlay" role="dialog" aria-modal="true" aria-labelledby="pin-title">
   <div class="pin-card">
     <div style="font-size: 2.6rem; margin-bottom: 8px;">🔒🌿</div>
     <h2 id="pin-title" class="celebration-title" style="margin-bottom: 6px;">Spazio protetto</h2>
     <p id="pin-subtitle" style="font-size: 0.9rem; line-height: 1.5; color: var(--muted); margin: 0 0 16px;">
       Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.
     </p>
-    <div id="pin-error" class="pin-error"></div>
+    <div id="pin-error" class="pin-error" role="alert" aria-live="assertive"></div>
 
     <!-- Modalità Sblocco -->
     <div id="pin-mode-unlock" style="display:none;">
       <div class="pin-input-wrap">
         <input id="pin-input-unlock" class="text-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN (4-6 numeri)" onkeydown="if(event.key==='Enter') submitPinUnlock()" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-unlock', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi PIN" onclick="togglePinVisibility('pin-input-unlock', this)">👁️</button>
       </div>
       <div id="pin-unlock-extra-wrap" class="pin-input-wrap" style="display:none;">
         <input id="pin-input-unlock-extra" class="text-input" type="password" autocomplete="off" placeholder="Testo aggiuntivo (se impostato)" onkeydown="if(event.key==='Enter') submitPinUnlock()" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-unlock-extra', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi testo aggiuntivo" onclick="togglePinVisibility('pin-input-unlock-extra', this)">👁️</button>
       </div>
       <button class="full-btn btn-primary" onclick="submitPinUnlock()">Sblocca 🌿</button>
       <button id="btn-biometric-unlock" type="button" class="full-btn btn-encourage" style="margin-top: 8px; display: none;" onclick="triggerBiometricUnlock()">
@@ -4601,11 +4629,11 @@
       <label class="field-label" for="pin-input-new" style="margin-top: 0;">PIN numerico (obbligatorio, da 4 a 6 numeri)</label>
       <div class="pin-input-wrap">
         <input id="pin-input-new" class="text-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Es. 1234 o 123456" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-new', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi nuovo PIN" onclick="togglePinVisibility('pin-input-new', this)">👁️</button>
       </div>
       <div class="pin-input-wrap">
         <input id="pin-input-confirm" class="text-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Ripeti PIN (4-6 numeri)" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-confirm', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi conferma PIN" onclick="togglePinVisibility('pin-input-confirm', this)">👁️</button>
       </div>
       <label class="field-label" for="pin-input-extra-new">Testo aggiuntivo (opzionale)</label>
       <div class="pin-input-wrap">
@@ -4615,6 +4643,16 @@
         <input type="checkbox" id="pin-enable-biometric-setup" />
         <span>☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)</span>
       </label>
+      <div style="text-align: left; margin-bottom: 10px;">
+        <label class="field-label" for="pin-setup-autolock-timeout" style="margin: 0 0 4px; font-size: 0.82rem;">⏱️ Blocco automatico app:</label>
+        <select id="pin-setup-autolock-timeout" class="select-input" style="padding: 8px 10px; font-size: 0.88rem;">
+          <option value="0">Immediato al ritorno nell'app</option>
+          <option value="30">Dopo 30 secondi di inattività</option>
+          <option value="60" selected>Dopo 1 minuto (consigliato)</option>
+          <option value="300">Dopo 5 minuti di inattività</option>
+          <option value="900">Dopo 15 minuti di inattività</option>
+        </select>
+      </div>
       <p style="font-size: 0.78rem; color: var(--muted); margin: 4px 0 14px; line-height: 1.4;">
         Nota tecnica: l'archiviazione locale (localStorage) non è cifrata a livello di sistema; il PIN protegge l'accesso dall'interfaccia dell'app. Al salvataggio riceverai una chiave di recupero personale monouso.
       </p>
@@ -4637,20 +4675,20 @@
     <div id="pin-mode-manage" style="display:none;">
       <div class="pin-input-wrap">
         <input id="pin-input-old" class="text-input" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN (4-6 numeri) attuale" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-old', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi PIN attuale" onclick="togglePinVisibility('pin-input-old', this)">👁️</button>
       </div>
       <div id="pin-manage-old-extra-wrap" class="pin-input-wrap" style="display:none;">
         <input id="pin-input-old-extra" class="text-input" type="password" autocomplete="off" placeholder="Testo aggiuntivo attuale (se impostato)" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-old-extra', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi testo aggiuntivo attuale" onclick="togglePinVisibility('pin-input-old-extra', this)">👁️</button>
       </div>
       <label class="field-label" for="pin-input-change-new" style="margin-top: 6px;">Nuovo PIN numerico (4-6 numeri)</label>
       <div class="pin-input-wrap">
         <input id="pin-input-change-new" class="text-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Nuovo PIN (4-6 numeri)" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-change-new', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi nuovo PIN" onclick="togglePinVisibility('pin-input-change-new', this)">👁️</button>
       </div>
       <div class="pin-input-wrap">
         <input id="pin-input-change-confirm" class="text-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Conferma nuovo PIN (4-6 numeri)" />
-        <button type="button" class="pin-eye-btn" onclick="togglePinVisibility('pin-input-change-confirm', this)">👁️</button>
+        <button type="button" class="pin-eye-btn" aria-label="Mostra o nascondi conferma nuovo PIN" onclick="togglePinVisibility('pin-input-change-confirm', this)">👁️</button>
       </div>
       <label class="field-label" for="pin-input-change-extra">Testo aggiuntivo (opzionale)</label>
       <div class="pin-input-wrap">
@@ -4669,7 +4707,7 @@
   </div>
 </div>
 
-<div id="easter-egg-overlay" class="easter-egg-overlay" onclick="if(event.target===this) closeEasterEgg()">
+<div id="easter-egg-overlay" class="easter-egg-overlay" role="dialog" aria-modal="true" aria-label="Dedica speciale" onclick="if(event.target===this) closeEasterEgg()">
   <div class="easter-egg-box">
     <div style="font-size: 2.8rem; margin-bottom: 4px;">🌿💛</div>
     <p class="easter-egg-quote">“Nata per Martina, costruita un passo alla volta per chiunque ne abbia bisogno.”</p>
@@ -4692,7 +4730,7 @@
     </div>
   </div>
 </div>
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
   // =========================================================================
@@ -4949,7 +4987,7 @@
     it: { main: ["Un passo alla volta è già un modo di andare avanti.", "Oggi non devi dimostrare nulla a nessuno.", "Sei più forte di quanto pensi, anche quando non te ne accorgi.", "Va bene essere stanc{o}: riposare fa parte del cammino.", "Anche i piccoli gesti di cura contano molto.", "Non sei sol{o}: chiedere aiuto è un atto di coraggio.", "Ogni giorno è un'occasione per ricominciare con gentilezza.", "Respira. Questo momento passerà, e tu sei ancora qui.", "Non esistono giornate sbagliate, solo giornate diverse.", "Sii gentile con te stess{o}, come lo saresti con un amico.", "I progressi non sono sempre visibili, ma stanno accadendo.", "Hai già superato giorni difficili: puoi farcela ancora.", "Non serve la perfezione, basta esserci.", "Prenditi il tempo che ti serve: non c'è nessuna gara.", "Il tuo valore non dipende da quanto fai oggi.", "Un bicchiere d'acqua, un respiro, un passo: basta questo.", "Meriti pazienza, soprattutto da parte tua.", "Anche una giornata piccola è una giornata vissuta.", "Sei importante, anche nei giorni in cui non lo senti.", "Le nuvole passano, il cielo resta.", "Festeggia le piccole vittorie: costruiscono tutto il resto.", "Puoi ripartire in qualsiasi momento della giornata.", "Sei riuscit{o} ad arrivare fin qui: è già tanto.", "Ascolta ciò di cui hai bisogno, senza giudicarti.", "La calma si costruisce un respiro alla volta.", "Ogni scelta di cura per te è un seme per domani.", "Non devi stare al massimo per meritare serenità.", "Oggi basta fare del tuo meglio, qualunque cosa significhi.", "Le persone che ti vogliono bene ci sono, anche se a volte è difficile vederle.", "Sei in cammino, e fermarsi a riposare è comunque camminare.", "Un errore non cancella tutto il bene che hai fatto.", "Il coraggio, a volte, è solo alzarsi e provarci ancora.", "Concediti un momento bello oggi: te lo sei guadagnat{o}.", "Non confrontare il tuo capitolo con quello di un altro.", "Ciò che senti è valido, anche quando è confuso.", "Ogni giorno vissuto con cura è un mattoncino in più.", "Sorridere a te stess{o} allo specchio è un buon inizio.", "Non devi risolvere tutto oggi.", "C'è sempre qualcosa di buono, anche piccolo, da trovare nella giornata.", "Chiedere supporto è una forma di forza.", "Tante persone lottano in silenzio, proprio come te: non sei fuori posto.", "Rallenta: la fretta non ti serve per stare meglio.", "Il passato non decide chi sei oggi.", "Fai spazio alla gentilezza, prima di tutto verso di te.", "Una passeggiata, una canzone, una telefonata: piccole cose, grande effetto.", "Nei momenti no, ricordati di quelli che ti hanno fatto stare bene.", "Sei capace di cose che oggi ti sembrano lontane.", "La costanza gentile batte la fretta severa.", "Stasera potrai dire: ci ho provato, e basta così.", "Ogni respiro è un nuovo inizio."], morning: ["Buongiorno! Oggi è una pagina nuova: scrivila con calma.", "Un nuovo giorno ti aspetta. Parti con un respiro profondo.", "Non serve correre: basta fare il primo piccolo passo.", "Il sole è sorto anche per te. Buona giornata!", "Inizia con un bicchiere d'acqua e un sorriso.", "Oggi puoi scegliere di essere gentile con te stess{o}.", "Ogni mattina è un'occasione per ricominciare.", "Sei pront{o} per oggi, anche se non ti senti ancora così.", "Fai una cosa alla volta: la giornata si costruisce così.", "Che oggi porti anche solo un piccolo momento di serenità.", "Stira le braccia, respira, e inizia a modo tuo.", "Non devi fare tutto: scegli le cose che contano.", "Una colazione tranquilla è già un bel gesto di cura.", "Ieri è passato. Oggi hai un foglio bianco.", "Buongiorno! Ricorda che non sei sol{o} in questo cammino.", "Oggi concediti di andare al tuo ritmo.", "Il primo passo della giornata è fatto: ti sei svegliat{o}.", "Apri la finestra, respira aria nuova, ricomincia.", "Anche una giornata semplice può essere una bella giornata.", "Che tu sia riposat{o} o no, oggi conti.", "Piccoli passi, grande strada. Si parte!", "Cerca oggi una cosa bella: ti aspetta da qualche parte.", "Sii paziente con te stess{o} stamattina.", "Il tuo impegno di ieri è ancora con te. Buongiorno!", "Oggi basta il tuo meglio, qualunque esso sia.", "Una tazza calda e un respiro lento possono bastare.", "Un nuovo inizio non ha bisogno di grandi propositi.", "Oggi prenditi cura di te: te lo meriti.", "Lascia andare le preoccupazioni che non puoi risolvere ora.", "Abbi fiducia: sai più di quanto credi.", "La giornata è lunga e hai tutto il tempo che serve.", "Buongiorno! Se serve, chiedi aiuto: è un gesto di forza.", "Stamattina scegli un obiettivo piccolo e fallo tuo.", "Ogni alba è una piccola promessa di ricominciare.", "Sei importante: buona giornata!", "Muoviti con dolcezza: il corpo e la mente ringraziano.", "Oggi ci sarà spazio per un momento solo tuo.", "Non guardare tutta la salita: guarda il prossimo passo.", "Che bello ricominciare: oggi ci sei anche tu.", "Dai il benvenuto a questo giorno con gratitudine.", "Ciò che farai oggi, fatto con cura, è abbastanza.", "Un sorriso al mattino cambia il tono della giornata.", "Oggi sei liber{o} di ripartire da dove vuoi.", "Ascolta come stai, senza giudizio, e parti da lì.", "Un caffè lento, un pensiero gentile, e si comincia.", "Oggi è un buon giorno per un piccolo passo in avanti.", "Le cose belle spesso arrivano piano: lasciale arrivare.", "La giornata ti accoglie così come sei. Buongiorno!", "Respira tre volte, poi inizia. Non c'è fretta.", "Che sia una giornata gentile con te. Buongiorno!"] },
     en: { main: ["One step at a time is already a way of moving forward.", "Today you don't have to prove anything to anyone.", "You are stronger than you think, even when you don't notice it.", "It's okay to be tired: resting is part of the journey.", "Even small acts of care matter a lot.", "You are not alone: asking for help is an act of courage.", "Every day is a chance to start over, gently.", "Breathe. This moment will pass, and you are still here.", "There are no wrong days, only different days.", "Be kind to yourself, as you would be to a friend.", "Progress isn't always visible, but it is happening.", "You have already made it through hard days: you can do it again.", "Perfection isn't needed, just being here.", "Take the time you need: there is no race.", "Your worth doesn't depend on how much you do today.", "A glass of water, a breath, a step: that's enough.", "You deserve patience, especially from yourself.", "Even a small day is a day lived.", "You matter, even on the days you don't feel it.", "Clouds pass, the sky stays.", "Celebrate small wins: they build everything else.", "You can start again at any moment of the day.", "You made it this far: that's already a lot.", "Listen to what you need, without judging yourself.", "Calm is built one breath at a time.", "Every act of care for yourself is a seed for tomorrow.", "You don't have to be at your best to deserve peace.", "Today, doing your best is enough, whatever that means.", "The people who love you are there, even if it's sometimes hard to see.", "You are on your way, and stopping to rest is still moving.", "One mistake doesn't erase all the good you've done.", "Courage is sometimes just getting up and trying again.", "Allow yourself a lovely moment today: you've earned it.", "Don't compare your chapter with someone else's.", "What you feel is valid, even when it's confusing.", "Every day lived with care is one more little brick.", "Smiling at yourself in the mirror is a good start.", "You don't have to solve everything today.", "There is always something good to find in the day, even a small thing.", "Asking for support is a form of strength.", "Many people struggle in silence, just like you: you don't stand alone.", "Slow down: you don't need to rush to feel better.", "The past doesn't decide who you are today.", "Make room for kindness, first of all toward yourself.", "A walk, a song, a phone call: small things, big effect.", "On hard days, remember the things that made you feel good.", "You are capable of things that seem far away today.", "Gentle consistency beats harsh hurry.", "Tonight you can say: I tried, and that's enough.", "Every breath is a new beginning."], morning: ["Good morning! Today is a new page: write it calmly.", "A new day is waiting. Start with a deep breath.", "No need to rush: just take the first small step.", "The sun rose for you too. Have a good day!", "Start with a glass of water and a smile.", "Today you can choose to be kind to yourself.", "Every morning is a chance to begin again.", "You are ready for today, even if you don't feel it yet.", "One thing at a time: that's how a day is built.", "May today bring at least one small moment of peace.", "Stretch your arms, breathe, and start in your own way.", "You don't have to do everything: choose what matters.", "A quiet breakfast is already a lovely act of care.", "Yesterday is gone. Today you have a blank page.", "Good morning! Remember, you are not alone on this path.", "Today, allow yourself to go at your own pace.", "The first step of the day is done: you woke up.", "Open the window, breathe fresh air, begin again.", "Even a simple day can be a good day.", "Rested or not, you matter today.", "Small steps, long road. Let's go!", "Look for one good thing today: it's waiting somewhere.", "Be patient with yourself this morning.", "Yesterday's effort is still with you. Good morning!", "Your best is enough today, whatever it looks like.", "A warm cup and a slow breath can be enough.", "A new beginning doesn't need big resolutions.", "Take care of yourself today: you deserve it.", "Let go of the worries you can't solve right now.", "Trust yourself: you know more than you think.", "The day is long and you have all the time you need.", "Good morning! If you need to, ask for help: it's strength.", "This morning, choose one small goal and make it yours.", "Every sunrise is a small promise of a fresh start.", "You matter: have a good day!", "Move gently: your body and mind will thank you.", "Today there will be room for a moment just for you.", "Don't look at the whole climb: look at the next step.", "How lovely to begin again: you're here today too.", "Welcome this day with gratitude.", "What you do today, done with care, is enough.", "A morning smile changes the tone of the day.", "Today you are free to start from wherever you like.", "Listen to how you are, without judgment, and start from there.", "A slow coffee, a kind thought, and we begin.", "Today is a good day for one small step forward.", "Beautiful things often arrive slowly: let them come.", "The day welcomes you just as you are. Good morning!", "Breathe three times, then begin. There's no hurry.", "May it be a day that is gentle with you. Good morning!"] }
   };
-  const I18N_EN = new Map([["Benvenuti nel tuo spazio", "Welcome to your space"], ["Questo piccolo angolo è stato pensato apposta per te, per accompagnarti giorno dopo giorno con calma e senza alcun giudizio.", "This little corner was designed just for you, to accompany you day by day calmly and without any judgment."], ["Come ti chiami?", "What is your name?"], ["Quando compi gli anni? (Solo giorno e mese)", "When is your birthday? (Day and month only)"], ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"], ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"], ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"], ["Dicembre", "December"], ["Come preferisci che ti vengano rivolte le frasi?", "How would you like phrases to address you?"], ["Non specificare (forma neutra)", "Unspecified (neutral)"], ["Maschile", "Male"], ["Femminile", "Female"], ["Sezioni opzionali (modificabili quando vuoi):", "Optional sections (editable anytime):"], ["🍷 Includi tracciamento alcolici", "🍷 Include alcohol tracking"], ["🚫 Includi tracciamento sostanze", "🚫 Include substance tracking"], ["Inizia il mio percorso ✨", "Start my journey ✨"], ["Ciao! 🌿", "Hi! 🌿"], ["Giornate con traguardo raggiunto: 0", "Days with goal reached: 0"], ["Obiettivi oggi: 0%", "Today's goals: 0%"], ["Piccoli passi: 30 · 50 · 70 · 100%", "Small steps: 30 · 50 · 70 · 100%"], ["Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.", "There are no wasted days. Every day deserves respect, even when the result is 0%."], ["Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.", "Today is a rest day. There is nothing to prove: your progress stays safe."], ["🌿 Oggi mi concedo riposo", "🌿 Today I allow myself to rest"], ["💌 Una parola per te", "💌 A word for you"], ["🔄 Leggi un altro pensiero", "🔄 Read another thought"], ["➕ Aggiungi", "➕ Add"], ["Salva pensiero", "Save thought"], ["✉️ Hai una lettera dal tuo passato!", "✉️ You have a letter from your past!"], ["È arrivata la data che avevi scelto per rileggerla.", "The date you chose to read it again has arrived."], ["Apri la tua lettera 💌", "Open your letter 💌"], ["🎥 Il tuo messaggio", "🎥 Your message"], ["Hai raggiunto un traguardo speciale!", "You reached a special milestone!"], ["Apri il tuo videomessaggio", "Open your video message"], ["⏰ Sveglia Buongiorno", "⏰ Good Morning Alarm"], ["Spenta", "Off"], ["Cura quotidiana e pasti", "Daily care and meals"], ["💊 Medicine", "💊 Medicines"], ["Prese", "Taken"], ["No", "No"], ["🥐 Colazione", "🥐 Breakfast"], ["Fatta", "Done"], ["🍝 Pranzo", "🍝 Lunch"], ["Fatto", "Done"], ["🍎 Merenda", "🍎 Snack"], ["(extra)", "(extra)"], ["🍲 Cena", "🍲 Dinner"], ["➕ Aggiungi un tuo obiettivo personale", "➕ Add a personal goal"], ["Aggiungi alla lista di oggi", "Add to today's list"], ["Protezione e benessere", "Protection and wellbeing"], ["🍷 Alcolici", "🍷 Alcohol"], ["🚫 Sostanze", "🚫 Substances"], ["Sì", "Yes"], ["Come ti senti oggi?", "How are you feeling today?"], ["🔔 Promemoria: Off", "🔔 Reminders: Off"], ["🌅 Mattino", "🌅 Morning"], ["☀️ Pomeriggio", "☀️ Afternoon"], ["🌙 Sera (prima di dormire)", "🌙 Evening (before bed)"], ["Giù", "Low"], ["Così così", "So-so"], ["Bene", "Good"], ["Ottimo", "Great"], ["😴 Sonno e riposino", "😴 Sleep and nap"], ["Ore dormite stanotte", "Hours slept last night"], ["Riposino pomeridiano", "Afternoon nap"], ["✨ Una cosa bella di oggi", "✨ One good thing today"], ["Anche un piccolo dettaglio: un sorriso, un messaggio, un attimo di calma.", "Even a small detail: a smile, a message, a moment of calm."], ["Salva questo momento ✨", "Save this moment ✨"], ["⚓ Le mie ancore (cose belle che mi aspettano)", "⚓ My anchors (good things waiting for me)"], ["🧱 I miei mattoncini —", "🧱 My little bricks —"], ["🏅 La mia bacheca dei traguardi", "🏅 My milestones board"], ["Apri la bacheca completa 🏅", "Open the full board 🏅"], ["📝 Appunti psicologo", "📝 Therapist notes"], ["📅 Storico giorni", "📅 Day history"], ["🧭 Il tuo percorso e strumenti", "🧭 Your journey and tools"], ["🗓️ Calendario", "🗓️ Calendar"], ["📊 Statistiche", "📊 Statistics"], ["🌿 Riepilogo 7 gg", "🌿 7-day summary"], ["📔 Diario libero", "📔 Free diary"], ["✉️ Lettera al futuro", "✉️ Letter to the future"], ["🌬️ Respiro e calma", "🌬️ Breathe and calm"], ["💾 Esporta, backup e condivisione", "💾 Export, backup and sharing"], ["☕ Sostieni il progetto (Google Play)", "☕ Support the project (Google Play)"], ["L'app resta gratuita e senza pubblicità. Se ti è utile e ti va, puoi lasciare un piccolo contributo tramite Google Play.", "The app stays free and ad-free. If it helps you and you feel like it, you can leave a small contribution via Google Play."], ["☕ Caffè", "☕ Coffee"], ["🌿 Pensiero", "🌿 Thought"], ["💛 Cuore", "💛 Heart"], ["Nota: l'app non sostituisce il parere o il supporto di medici o professionisti della salute mentale.", "Note: the app does not replace medical or mental health professional advice or support."], ["Oggi", "Today"], ["Cura", "Care"], ["Risorse", "Resources"], ["Percorso", "Journey"], ["Hai bisogno di supporto subito?", "Need support right now?"], ["🆘 Chiama aiuto", "🆘 Call for help"], ["💬 Invia SMS", "💬 Send SMS"], ["🚑 Chiama il 112 (emergenza)", "🚑 Call 112 (emergency)"], ["⚙️ Imposta numero persona fidata / psicologo", "⚙️ Set trusted person / therapist number"], ["Salva numero SOS", "Save SOS number"], ["🍁 Impostazioni", "🍁 Settings"], ["Sfondo, profilo, lingua, protezione e sezioni opzionali", "Background, profile, language, protection and optional sections"], ["Colori pastello della serenità (fanno anche da cornice alla tua foto):", "Calming pastel colours (they also frame your photo):"], ["🖼️ Foto sfondo", "🖼️ Background photo"], ["🧹 Solo colore", "🧹 Colour only"], ["✏️ Modifica nome o giorno del compleanno", "✏️ Edit name or birthday"], ["Genere delle frasi nell'app:", "Gender of the phrases in the app:"], ["🔒 Gestisci PIN / Password di accesso", "🔒 Manage PIN / access password"], ["Sezioni opzionali nel calcolo obiettivi:", "Optional sections in the goal calculation:"], ["🍷 Mostra e calcola Alcolici", "🍷 Show and count Alcohol"], ["🚫 Mostra e calcola Sostanze", "🚫 Show and count Substances"], ["💊 Mostra e calcola Medicine", "💊 Show and count Medicines"], ["🌍 Lingua / Language", "🌍 Language"], ["⬅️ Torna alla home", "⬅️ Back to home"], ["⚓ Le mie ancore", "⚓ My anchors"], ["Scrivi i luoghi in cui vuoi tornare, le persone, i desideri e le cose belle che ti aspettano fuori da qui.", "Write down the places you want to return to, the people, wishes, and good things waiting for you."], ["Aggiungi alle mie ancore ⚓", "Add to my anchors ⚓"], ["I miei mattoncini", "My little bricks"], ["Ogni gesto, ogni scelta e ogni piccolo passo può diventare un mattoncino per costruire una vita più stabile.", "Every gesture, every choice, and every small step can become a little brick to build a steadier life."], ["🏡 La mia costruzione", "🏡 My building"], ["Non serve aggiungerne uno ogni giorno. Anche un piccolo passo conta.", "You don't need to add one every day. Even a small step counts."], ["0 mattoncini posati", "0 bricks placed"], ["➕ Aggiungi un mattoncino", "➕ Add a brick"], ["Posa il mio mattoncino 🧱", "Place my brick 🧱"], ["📚 I mattoncini che ho posato", "📚 The bricks I have placed"], ["Puoi rileggerli quando ti sembra di non aver fatto progressi.", "You can read them again whenever it feels like you haven't made progress."], ["La mia bacheca dei traguardi", "My milestones board"], ["Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.", "Every day at midnight the milestones come back for you, but the count of how many times you earned them is yours forever."], ["I tuoi premi collezionati", "Your collected awards"], ["0 su 4 conquistati", "0 of 4 earned"], ["Mese Anno", "Month Year"], ["Lun", "Mon"], ["Mar", "Tue"], ["Mer", "Wed"], ["Gio", "Thu"], ["Ven", "Fri"], ["Sab", "Sat"], ["Dom", "Sun"], ["Attività / Obiettivi", "Activities / Goals"], ["Diario / Cosa bella", "Diary / Good thing"], ["Mattoncini", "Bricks"], ["📍 Torna a oggi", "📍 Back to today"], ["⬅️ Home", "⬅️ Home"], ["📊 Statistiche personali", "📊 Personal statistics"], ["Uno sguardo gentile sul tuo cammino nel tempo, senza giudizi né confronti.", "A gentle look at your journey over time, without judgment or comparisons."], ["7 giorni", "7 days"], ["30 giorni", "30 days"], ["90 giorni", "90 days"], ["Tutto", "All"], ["💛 Andamento dell'umore nel tempo", "💛 Mood trend over time"], ["Media giornaliera dei momenti registrati (Mattino, Pomeriggio, Sera).", "Daily average of recorded moments (Morning, Afternoon, Evening)."], ["🌱 Andamento degli obiettivi completati", "🌱 Completed goals trend"], ["Percentuale dei piccoli passi quotidiani scelti da te.", "Percentage of the daily small steps you chose."], ["◀ Prec.", "◀ Prev."], ["Settimana corrente", "Current week"], ["Succ. ▶", "Next ▶"], ["📍 Questa settimana", "📍 This week"], ["Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.", "A private space just for you to write thoughts, emotions, and experiences freely."], ["Salva pagina di diario 📔", "Save diary page 📔"], ["Annulla", "Cancel"], ["⬇️ Recenti", "⬇️ Recent"], ["Chiudi lettera", "Close letter"], ["✉️ Scrivi una lettera al tuo io futuro", "✉️ Write a letter to your future self"], ["Scegli una data futura: la lettera resterà custodita fino a quel giorno.", "Choose a future date: the letter will stay sealed until that day."], ["Quando vuoi poterla rileggere?", "When would you like to read it?"], ["Custodisci la lettera ✉️", "Keep the letter ✉️"], ["📬 Le tue lettere custodite", "📬 Your saved letters"], ["🌬️ Respirazione guidata", "🌬️ Guided breathing"], ["Segui il movimento del cerchio al tuo ritmo naturale, senza mai trattenere il fiato o forzarti.", "Follow the circle at your natural pace, without ever holding your breath or forcing it."], ["Ritmo del respiro", "Breathing rhythm"], ["Respiro Calmo (4s Inspira · 6s Espira)", "Calm Breath (4s Inhale · 6s Exhale)"], ["Respiro Naturale (4s Inspira · 4s Espira)", "Natural Breath (4s Inhale · 4s Exhale)"], ["Respiro Morbido (3s Inspira · 5s Espira)", "Soft Breath (3s Inhale · 5s Exhale)"], ["Durata della pausa", "Pause duration"], ["Pronta", "Ready"], ["Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.", "Press Start whenever you feel comfortable. You can stop at any time."], ["▶️ Avvia", "▶️ Start"], ["⏹️ Interrompi", "⏹️ Stop"], ["🍃 Brevi esercizi di rilassamento", "🍃 Short relaxation exercises"], ["1. Rilassamento di spalle e viso (2 min)", "1. Shoulders and face relaxation (2 min)"], ["Appoggia comodamente la schiena. Lascia scendere le spalle lontano dalle orecchie, socchiudi leggermente le labbra e lascia morbida la fronte mentre espiri lentamente.", "Rest your back comfortably. Let your shoulders drop away from your ears, gently unclench your jaw, and soften your forehead as you exhale slowly."], ["2. Ancoraggio ai 5 sensi — Qui e ora (3 min)", "2. 5-senses grounding — Here and now (3 min)"], ["Guardati intorno con calma e nota: 3 cose che puoi vedere nella stanza, 2 suoni leggeri che puoi ascoltare e 1 punto di contatto comodo del corpo sulla sedia o sul letto.", "Look around calmly and notice: 3 things you can see in the room, 2 gentle sounds you can hear, and 1 comfortable point of contact between your body and the chair or bed."], ["3. Mano sul cuore (1 min)", "3. Hand on your heart (1 min)"], ["Appoggia una mano aperta sul petto o sull'addome e senti il calore del tuo stesso contatto per qualche respiro naturale, senza cambiare nulla.", "Place an open hand on your chest or belly and feel the warmth of your own touch for a few natural breaths, without changing anything."], ["Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.", "Note: these exercises are simple tools for personal calm and wellbeing and do not replace medical or psychological care."], ["💾 Esportazione e backup personale", "💾 Export and personal backup"], ["I tuoi dati restano sempre sul tuo dispositivo e non vengono mai inviati a server esterni. Scegli cosa includere:", "Your data always stays on your device and is never sent to external servers. Choose what to include:"], ["👤 Profilo e impostazioni", "👤 Profile and settings"], ["📅 Giorni, obiettivi, pasti e umore", "📅 Days, goals, meals and mood"], ["🧱 I miei mattoncini", "🧱 My little bricks"], ["🏅 Bacheca dei traguardi", "🏅 Milestones board"], ["🌿 Riepiloghi settimanali", "🌿 Weekly summaries"], ["✉️ Lettere a sé stessi", "✉️ Letters to yourself"], ["📝 Appunti per lo psicologo", "📝 Notes for therapist"], ["⚓ Le mie ancore e pensieri", "⚓ My anchors and thoughts"], ["Scegli il formato di salvataggio", "Choose save format"], ["📦 Scarica Backup JSON (.json)", "📦 Download JSON Backup (.json)"], ["📄 Scarica Versione Leggibile (.html)", "📄 Download Readable Version (.html)"], ["🖨️ Stampa / Salva come PDF", "🖨️ Print / Save as PDF"], ["📤 Condividi riepilogo testuale", "📤 Share text summary"], ["Traguardo raggiunto!", "Milestone reached!"], ["🎥 Vai al tuo videomessaggio", "🎥 Go to your video message"], ["Continua così", "Keep going"], ["Il tuo messaggio", "Your message"], ["📹 Registra il nuovo video per i prossimi 10 giorni", "📹 Record a new video for the next 10 days"], ["📹 Apri fotocamera e registra il video", "📹 Open camera and record video"], ["Torna alla home", "Back to home"], ["Nessun giudizio, siamo qui", "No judgment, we are here"], ["Grazie, torno alla home", "Thanks, back to home"], ["Buongiorno!", "Good morning!"], ["Spegni sveglia e inizia la giornata", "Stop alarm and start the day"], ["Salva appunto con data e ora", "Save note with date and time"], ["📤 Invia allo psicologo", "📤 Send to therapist"], ["⬅️ Indietro", "⬅️ Back"], ["📅 Riepilogo giornate", "📅 Daily summary"], ["Mostra gli obiettivi, i pasti, l'astensione, l'umore e le cose belle salvate.", "Shows your goals, meals, sleep, mood, and good moments saved."], ["📤 Condividi riepilogo", "📤 Share summary"], ["Se non rispondi, chiamo tra", "If you don't answer, calling in"], ["Sì, chiama ora", "Yes, call now"], ["No, l'ho premuto per errore", "No, I pressed it by mistake"], ["💊 Conferma", "💊 Confirm"], ["Continua", "Continue"], ["Spazio protetto", "Protected space"], ["Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.", "Enter your PIN (4-6 digits) or use fingerprint / face to unlock."], ["Sblocca 🌿", "Unlock 🌿"], ["☝️😊 Sblocca con impronta o volto", "☝️😊 Unlock with fingerprint or face"], ["PIN numerico (obbligatorio, da 4 a 6 numeri)", "Numeric PIN (required, 4 to 6 digits)"], ["Testo aggiuntivo (opzionale)", "Additional text (optional)"], ["☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)", "☝️😊 Enable fingerprint or face unlock (if supported by your device)"], ["Ricordalo bene: essendo un'app 100% offline, il codice resta salvato solo sul tuo dispositivo.", "Remember it well: since this app is 100% offline, the code is stored only on your device."], ["Salva e proteggi 🔒", "Save and protect 🔒"], ["Continua senza PIN per ora", "Continue without PIN for now"], ["Nuovo PIN numerico (4-6 numeri)", "New numeric PIN (4-6 digits)"], ["☝️😊 Sblocco con impronta digitale o volto", "☝️😊 Fingerprint or face unlock"], ["Aggiorna PIN / Impostazioni", "Update PIN / Settings"], ["Disattiva protezione PIN", "Disable PIN protection"], ["🔒 Blocca app adesso", "🔒 Lock app now"], ["Chiudi", "Close"], ["Chiudi ✨", "Close ✨"], ["📂 Ripristina da un backup precedente", "📂 Restore from a previous backup"], ["Seleziona un file .json salvato in precedenza (anche da Google Drive) per recuperare i tuoi dati.", "Select a previously saved .json file (including from Google Drive) to recover your data."], ["📂 Ripristina da Backup (.json)", "📂 Restore from Backup (.json)"], ["Hai dimenticato il PIN? Chiave di recupero personale", "Forgot your PIN? Personal recovery key"], ["Inserisci la tua chiave di recupero personale monouso (generata alla creazione del PIN). Dopo la verifica dovrai impostare subito un nuovo PIN.", "Enter your one-time personal recovery key (generated when you created the PIN). After verification you will need to set a new PIN right away."], ["Verifica chiave personale 🔑", "Verify personal key 🔑"], ["Nota tecnica: l'archiviazione locale (localStorage) non è cifrata a livello di sistema; il PIN protegge l'accesso dall'interfaccia dell'app. Al salvataggio riceverai una chiave di recupero personale monouso.", "Technical note: local storage (localStorage) is not encrypted at system level; the PIN protects access from the app interface. When you save, you will receive a one-time personal recovery key."], ["Conserva questa", "Keep this"], ["chiave di recupero personale monouso", "one-time personal recovery key"], ["in un luogo sicuro (fuori dall'app). Non è salvata in chiaro e non potrà essere mostrata di nuovo:", "in a safe place (outside the app). It is not stored in plain text and cannot be shown again:"], ["📋 Copia chiave di recupero", "📋 Copy recovery key"], ["L'ho annotata, continua ✓", "I've written it down, continue ✓"], ["🔑 Genera nuova chiave di recupero personale", "🔑 Generate new personal recovery key"], ["Vuoi davvero chiamare il", "Do you really want to call"], ["Numero di emergenza del tuo paese", "Emergency number for your country"], ["Il pulsante rosso in alto chiamerà questo numero. In Europa è il 112: se vivi altrove, scrivi quello del tuo paese e controlla che sia giusto.", "The red button at the top will call this number. In Europe it is 112: if you live elsewhere, enter your country's number and make sure it is correct."], ["🚑 Numero di emergenza", "🚑 Emergency number"], ["Salva", "Save"], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, cambialo con quello del paese in cui ti trovi (in Europa è il 112).", "The red button at the top calls this number. If you are travelling, change it to the one for the country you are in (in Europe it is 112)."], ["Il pulsante rosso in alto chiamerà questo numero. Controlla che corrisponda a quello del paese in cui ti trovi.", "The red button at the top will call this number. Make sure it matches the country you are in."], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, seleziona o inserisci quello del paese in cui ti trovi.", "The red button at the top calls this number. If you are travelling, select or enter the one for the country you are in."], ["📖 Come funziona l'app (guida semplice)", "📖 How the app works (simple guide)"], ["📖 Guida rapida e calma (se ti serve orientarti)", "📖 Quick calm guide (if you need bearings)"], ["📖 Come funziona l'applicazione", "📖 How the application works"], ["📖 Come funziona l'app", "📖 How the app works"], ["Spiegazione essenziale, senza fretta", "Essential explanation, no rush"], ["🌬️ Se hai ansia o agitazione in questo momento", "🌬️ If you feel anxious or restless right now"], ["Non devi capire o compilare nulla. Puoi fare solo una di queste due cose:", "You don't have to understand or fill anything in. You can just do one of these two things:"], ["🌬️ Respira 1 minuto", "🌬️ Breathe for 1 minute"], ["🌿 Torna indietro", "🌿 Go back"], ["Le 4 schede in basso", "The 4 bottom tabs"], ["Pulsanti in alto e impostazioni", "Top buttons and settings"], ["⬅️ Torna dov'eri", "⬅️ Back where you were"], ["Schema di assunzione medicine", "Medicine schedule"], ["Ogni giorno", "Every day"], ["Giorni scelti / No weekend", "Selected days / No weekend"], ["A giorni alterni", "Every other day"], ["Più volte al giorno", "Multiple times a day"], ["Giorni in cui le prendi:", "Days you take them:"], ["Data di riferimento per i giorni alterni:", "Reference date for every other day:"], ["Assunzioni giornaliere previste:", "Scheduled daily doses:"], ["2 volte al giorno", "2 times a day"], ["3 volte al giorno", "3 times a day"], ["4 volte al giorno", "4 times a day"], ['Orari promemoria "Come ti senti":', '"How are you feeling" reminder times:'], ["🌙 Sera", "🌙 Evening"], ["Orario promemoria medicina:", "Medicine reminder time:"]]);
+  const I18N_EN = new Map([["Benvenuti nel tuo spazio", "Welcome to your space"], ["Questo piccolo angolo è stato pensato apposta per te, per accompagnarti giorno dopo giorno con calma e senza alcun giudizio.", "This little corner was designed just for you, to accompany you day by day calmly and without any judgment."], ["Come ti chiami?", "What is your name?"], ["Quando compi gli anni? (Solo giorno e mese)", "When is your birthday? (Day and month only)"], ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"], ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"], ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"], ["Dicembre", "December"], ["Come preferisci che ti vengano rivolte le frasi?", "How would you like phrases to address you?"], ["Non specificare (forma neutra)", "Unspecified (neutral)"], ["Maschile", "Male"], ["Femminile", "Female"], ["Sezioni opzionali (modificabili quando vuoi):", "Optional sections (editable anytime):"], ["🍷 Includi tracciamento alcolici", "🍷 Include alcohol tracking"], ["🚫 Includi tracciamento sostanze", "🚫 Include substance tracking"], ["Inizia il mio percorso ✨", "Start my journey ✨"], ["Ciao! 🌿", "Hi! 🌿"], ["Giornate con traguardo raggiunto: 0", "Days with goal reached: 0"], ["Obiettivi oggi: 0%", "Today's goals: 0%"], ["Piccoli passi: 30 · 50 · 70 · 100%", "Small steps: 30 · 50 · 70 · 100%"], ["Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.", "There are no wasted days. Every day deserves respect, even when the result is 0%."], ["Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.", "Today is a rest day. There is nothing to prove: your progress stays safe."], ["🌿 Oggi mi concedo riposo", "🌿 Today I allow myself to rest"], ["💌 Una parola per te", "💌 A word for you"], ["🔄 Leggi un altro pensiero", "🔄 Read another thought"], ["➕ Aggiungi", "➕ Add"], ["Salva pensiero", "Save thought"], ["✉️ Hai una lettera dal tuo passato!", "✉️ You have a letter from your past!"], ["È arrivata la data che avevi scelto per rileggerla.", "The date you chose to read it again has arrived."], ["Apri la tua lettera 💌", "Open your letter 💌"], ["🎥 Il tuo messaggio", "🎥 Your message"], ["Hai raggiunto un traguardo speciale!", "You reached a special milestone!"], ["Apri il tuo videomessaggio", "Open your video message"], ["⏰ Sveglia Buongiorno", "⏰ Good Morning Alarm"], ["Spenta", "Off"], ["Cura quotidiana e pasti", "Daily care and meals"], ["💊 Medicine", "💊 Medicines"], ["Prese", "Taken"], ["No", "No"], ["🥐 Colazione", "🥐 Breakfast"], ["Fatta", "Done"], ["🍝 Pranzo", "🍝 Lunch"], ["Fatto", "Done"], ["🍎 Merenda", "🍎 Snack"], ["(extra)", "(extra)"], ["🍲 Cena", "🍲 Dinner"], ["➕ Aggiungi un tuo obiettivo personale", "➕ Add a personal goal"], ["Aggiungi alla lista di oggi", "Add to today's list"], ["Protezione e benessere", "Protection and wellbeing"], ["🍷 Alcolici", "🍷 Alcohol"], ["🚫 Sostanze", "🚫 Substances"], ["Sì", "Yes"], ["Come ti senti oggi?", "How are you feeling today?"], ["🔔 Promemoria: Off", "🔔 Reminders: Off"], ["🌅 Mattino", "🌅 Morning"], ["☀️ Pomeriggio", "☀️ Afternoon"], ["🌙 Sera (prima di dormire)", "🌙 Evening (before bed)"], ["Giù", "Low"], ["Così così", "So-so"], ["Bene", "Good"], ["Ottimo", "Great"], ["😴 Sonno e riposino", "😴 Sleep and nap"], ["Ore dormite stanotte", "Hours slept last night"], ["Riposino pomeridiano", "Afternoon nap"], ["✨ Una cosa bella di oggi", "✨ One good thing today"], ["Anche un piccolo dettaglio: un sorriso, un messaggio, un attimo di calma.", "Even a small detail: a smile, a message, a moment of calm."], ["Salva questo momento ✨", "Save this moment ✨"], ["⚓ Le mie ancore (cose belle che mi aspettano)", "⚓ My anchors (good things waiting for me)"], ["🧱 I miei mattoncini —", "🧱 My little bricks —"], ["🏅 La mia bacheca dei traguardi", "🏅 My milestones board"], ["Apri la bacheca completa 🏅", "Open the full board 🏅"], ["📝 Appunti psicologo", "📝 Therapist notes"], ["📅 Storico giorni", "📅 Day history"], ["🧭 Il tuo percorso e strumenti", "🧭 Your journey and tools"], ["🗓️ Calendario", "🗓️ Calendar"], ["📊 Statistiche", "📊 Statistics"], ["🌿 Riepilogo 7 gg", "🌿 7-day summary"], ["📔 Diario libero", "📔 Free diary"], ["✉️ Lettera al futuro", "✉️ Letter to the future"], ["🌬️ Respiro e calma", "🌬️ Breathe and calm"], ["💾 Esporta, backup e condivisione", "💾 Export, backup and sharing"], ["☕ Sostieni il progetto (Google Play)", "☕ Support the project (Google Play)"], ["L'app resta gratuita e senza pubblicità. Se ti è utile e ti va, puoi lasciare un piccolo contributo tramite Google Play.", "The app stays free and ad-free. If it helps you and you feel like it, you can leave a small contribution via Google Play."], ["☕ Caffè", "☕ Coffee"], ["🌿 Pensiero", "🌿 Thought"], ["💛 Cuore", "💛 Heart"], ["Nota: l'app non sostituisce il parere o il supporto di medici o professionisti della salute mentale.", "Note: the app does not replace medical or mental health professional advice or support."], ["Oggi", "Today"], ["Cura", "Care"], ["Risorse", "Resources"], ["Percorso", "Journey"], ["Hai bisogno di supporto subito?", "Need support right now?"], ["🆘 Chiama aiuto", "🆘 Call for help"], ["💬 Invia SMS", "💬 Send SMS"], ["🚑 Chiama il 112 (emergenza)", "🚑 Call 112 (emergency)"], ["⚙️ Imposta numero persona fidata / psicologo", "⚙️ Set trusted person / therapist number"], ["Salva numero SOS", "Save SOS number"], ["🍁 Impostazioni", "🍁 Settings"], ["Sfondo, profilo, lingua, protezione e sezioni opzionali", "Background, profile, language, protection and optional sections"], ["Colori pastello della serenità (fanno anche da cornice alla tua foto):", "Calming pastel colours (they also frame your photo):"], ["🖼️ Foto sfondo", "🖼️ Background photo"], ["🧹 Solo colore", "🧹 Colour only"], ["✏️ Modifica nome o giorno del compleanno", "✏️ Edit name or birthday"], ["Genere delle frasi nell'app:", "Gender of the phrases in the app:"], ["🔒 Gestisci PIN / Password di accesso", "🔒 Manage PIN / access password"], ["Sezioni opzionali nel calcolo obiettivi:", "Optional sections in the goal calculation:"], ["🍷 Mostra e calcola Alcolici", "🍷 Show and count Alcohol"], ["🚫 Mostra e calcola Sostanze", "🚫 Show and count Substances"], ["💊 Mostra e calcola Medicine", "💊 Show and count Medicines"], ["🌍 Lingua / Language", "🌍 Language"], ["⬅️ Torna alla home", "⬅️ Back to home"], ["⚓ Le mie ancore", "⚓ My anchors"], ["Scrivi i luoghi in cui vuoi tornare, le persone, i desideri e le cose belle che ti aspettano fuori da qui.", "Write down the places you want to return to, the people, wishes, and good things waiting for you."], ["Aggiungi alle mie ancore ⚓", "Add to my anchors ⚓"], ["I miei mattoncini", "My little bricks"], ["Ogni gesto, ogni scelta e ogni piccolo passo può diventare un mattoncino per costruire una vita più stabile.", "Every gesture, every choice, and every small step can become a little brick to build a steadier life."], ["🏡 La mia costruzione", "🏡 My building"], ["Non serve aggiungerne uno ogni giorno. Anche un piccolo passo conta.", "You don't need to add one every day. Even a small step counts."], ["0 mattoncini posati", "0 bricks placed"], ["➕ Aggiungi un mattoncino", "➕ Add a brick"], ["Posa il mio mattoncino 🧱", "Place my brick 🧱"], ["📚 I mattoncini che ho posato", "📚 The bricks I have placed"], ["Puoi rileggerli quando ti sembra di non aver fatto progressi.", "You can read them again whenever it feels like you haven't made progress."], ["La mia bacheca dei traguardi", "My milestones board"], ["Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.", "Every day at midnight the milestones come back for you, but the count of how many times you earned them is yours forever."], ["I tuoi premi collezionati", "Your collected awards"], ["0 su 4 conquistati", "0 of 4 earned"], ["Mese Anno", "Month Year"], ["Lun", "Mon"], ["Mar", "Tue"], ["Mer", "Wed"], ["Gio", "Thu"], ["Ven", "Fri"], ["Sab", "Sat"], ["Dom", "Sun"], ["Attività / Obiettivi", "Activities / Goals"], ["Diario / Cosa bella", "Diary / Good thing"], ["Mattoncini", "Bricks"], ["📍 Torna a oggi", "📍 Back to today"], ["⬅️ Home", "⬅️ Home"], ["📊 Statistiche personali", "📊 Personal statistics"], ["Uno sguardo gentile sul tuo cammino nel tempo, senza giudizi né confronti.", "A gentle look at your journey over time, without judgment or comparisons."], ["7 giorni", "7 days"], ["30 giorni", "30 days"], ["90 giorni", "90 days"], ["Tutto", "All"], ["💛 Andamento dell'umore nel tempo", "💛 Mood trend over time"], ["Media giornaliera dei momenti registrati (Mattino, Pomeriggio, Sera).", "Daily average of recorded moments (Morning, Afternoon, Evening)."], ["🌱 Andamento degli obiettivi completati", "🌱 Completed goals trend"], ["Percentuale dei piccoli passi quotidiani scelti da te.", "Percentage of the daily small steps you chose."], ["◀ Prec.", "◀ Prev."], ["Settimana corrente", "Current week"], ["Succ. ▶", "Next ▶"], ["📍 Questa settimana", "📍 This week"], ["Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.", "A private space just for you to write thoughts, emotions, and experiences freely."], ["Salva pagina di diario 📔", "Save diary page 📔"], ["Annulla", "Cancel"], ["⬇️ Recenti", "⬇️ Recent"], ["Chiudi lettera", "Close letter"], ["✉️ Scrivi una lettera al tuo io futuro", "✉️ Write a letter to your future self"], ["Scegli una data futura: la lettera resterà custodita fino a quel giorno.", "Choose a future date: the letter will stay sealed until that day."], ["Quando vuoi poterla rileggere?", "When would you like to read it?"], ["Custodisci la lettera ✉️", "Keep the letter ✉️"], ["📬 Le tue lettere custodite", "📬 Your saved letters"], ["🌬️ Respirazione guidata", "🌬️ Guided breathing"], ["Segui il movimento del cerchio al tuo ritmo naturale, senza mai trattenere il fiato o forzarti.", "Follow the circle at your natural pace, without ever holding your breath or forcing it."], ["Ritmo del respiro", "Breathing rhythm"], ["Respiro Calmo (4s Inspira · 6s Espira)", "Calm Breath (4s Inhale · 6s Exhale)"], ["Respiro Naturale (4s Inspira · 4s Espira)", "Natural Breath (4s Inhale · 4s Exhale)"], ["Respiro Morbido (3s Inspira · 5s Espira)", "Soft Breath (3s Inhale · 5s Exhale)"], ["Durata della pausa", "Pause duration"], ["Pronta", "Ready"], ["Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.", "Press Start whenever you feel comfortable. You can stop at any time."], ["▶️ Avvia", "▶️ Start"], ["⏹️ Interrompi", "⏹️ Stop"], ["🍃 Brevi esercizi di rilassamento", "🍃 Short relaxation exercises"], ["1. Rilassamento di spalle e viso (2 min)", "1. Shoulders and face relaxation (2 min)"], ["Appoggia comodamente la schiena. Lascia scendere le spalle lontano dalle orecchie, socchiudi leggermente le labbra e lascia morbida la fronte mentre espiri lentamente.", "Rest your back comfortably. Let your shoulders drop away from your ears, gently unclench your jaw, and soften your forehead as you exhale slowly."], ["2. Ancoraggio ai 5 sensi — Qui e ora (3 min)", "2. 5-senses grounding — Here and now (3 min)"], ["Guardati intorno con calma e nota: 3 cose che puoi vedere nella stanza, 2 suoni leggeri che puoi ascoltare e 1 punto di contatto comodo del corpo sulla sedia o sul letto.", "Look around calmly and notice: 3 things you can see in the room, 2 gentle sounds you can hear, and 1 comfortable point of contact between your body and the chair or bed."], ["3. Mano sul cuore (1 min)", "3. Hand on your heart (1 min)"], ["Appoggia una mano aperta sul petto o sull'addome e senti il calore del tuo stesso contatto per qualche respiro naturale, senza cambiare nulla.", "Place an open hand on your chest or belly and feel the warmth of your own touch for a few natural breaths, without changing anything."], ["Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.", "Note: these exercises are simple tools for personal calm and wellbeing and do not replace medical or psychological care."], ["💾 Esportazione e backup personale", "💾 Export and personal backup"], ["I tuoi dati restano sempre sul tuo dispositivo e non vengono mai inviati a server esterni. Scegli cosa includere:", "Your data always stays on your device and is never sent to external servers. Choose what to include:"], ["👤 Profilo e impostazioni", "👤 Profile and settings"], ["📅 Giorni, obiettivi, pasti e umore", "📅 Days, goals, meals and mood"], ["🧱 I miei mattoncini", "🧱 My little bricks"], ["🏅 Bacheca dei traguardi", "🏅 Milestones board"], ["🌿 Riepiloghi settimanali", "🌿 Weekly summaries"], ["✉️ Lettere a sé stessi", "✉️ Letters to yourself"], ["📝 Appunti per lo psicologo", "📝 Notes for therapist"], ["⚓ Le mie ancore e pensieri", "⚓ My anchors and thoughts"], ["Scegli il formato di salvataggio", "Choose save format"], ["📦 Scarica Backup JSON (.json)", "📦 Download JSON Backup (.json)"], ["📄 Scarica Versione Leggibile (.html)", "📄 Download Readable Version (.html)"], ["🖨️ Stampa / Salva come PDF", "🖨️ Print / Save as PDF"], ["📤 Condividi riepilogo testuale", "📤 Share text summary"], ["Traguardo raggiunto!", "Milestone reached!"], ["🎥 Vai al tuo videomessaggio", "🎥 Go to your video message"], ["Continua così", "Keep going"], ["Il tuo messaggio", "Your message"], ["📹 Registra il nuovo video per i prossimi 10 giorni", "📹 Record a new video for the next 10 days"], ["📹 Apri fotocamera e registra il video", "📹 Open camera and record video"], ["Torna alla home", "Back to home"], ["Nessun giudizio, siamo qui", "No judgment, we are here"], ["Grazie, torno alla home", "Thanks, back to home"], ["Buongiorno!", "Good morning!"], ["Spegni sveglia e inizia la giornata", "Stop alarm and start the day"], ["Salva appunto con data e ora", "Save note with date and time"], ["📤 Invia allo psicologo", "📤 Send to therapist"], ["⬅️ Indietro", "⬅️ Back"], ["📅 Riepilogo giornate", "📅 Daily summary"], ["Mostra gli obiettivi, i pasti, l'astensione, l'umore e le cose belle salvate.", "Shows your goals, meals, sleep, mood, and good moments saved."], ["📤 Condividi riepilogo", "📤 Share summary"], ["Se non rispondi, chiamo tra", "If you don't answer, calling in"], ["Sì, chiama ora", "Yes, call now"], ["No, l'ho premuto per errore", "No, I pressed it by mistake"], ["💊 Conferma", "💊 Confirm"], ["Continua", "Continue"], ["Spazio protetto", "Protected space"], ["Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.", "Enter your PIN (4-6 digits) or use fingerprint / face to unlock."], ["Sblocca 🌿", "Unlock 🌿"], ["☝️😊 Sblocca con impronta o volto", "☝️😊 Unlock with fingerprint or face"], ["PIN numerico (obbligatorio, da 4 a 6 numeri)", "Numeric PIN (required, 4 to 6 digits)"], ["Testo aggiuntivo (opzionale)", "Additional text (optional)"], ["☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)", "☝️😊 Enable fingerprint or face unlock (if supported by your device)"], ["Ricordalo bene: essendo un'app 100% offline, il codice resta salvato solo sul tuo dispositivo.", "Remember it well: since this app is 100% offline, the code is stored only on your device."], ["Salva e proteggi 🔒", "Save and protect 🔒"], ["Continua senza PIN per ora", "Continue without PIN for now"], ["Nuovo PIN numerico (4-6 numeri)", "New numeric PIN (4-6 digits)"], ["☝️😊 Sblocco con impronta digitale o volto", "☝️😊 Fingerprint or face unlock"], ["Aggiorna PIN / Impostazioni", "Update PIN / Settings"], ["Disattiva protezione PIN", "Disable PIN protection"], ["🔒 Blocca app adesso", "🔒 Lock app now"], ["Chiudi", "Close"], ["Chiudi ✨", "Close ✨"], ["📂 Ripristina da un backup precedente", "📂 Restore from a previous backup"], ["Seleziona un file .json salvato in precedenza (anche da Google Drive) per recuperare i tuoi dati.", "Select a previously saved .json file (including from Google Drive) to recover your data."], ["📂 Ripristina da Backup (.json)", "📂 Restore from Backup (.json)"], ["Hai dimenticato il PIN? Chiave di recupero personale", "Forgot your PIN? Personal recovery key"], ["Inserisci la tua chiave di recupero personale monouso (generata alla creazione del PIN). Dopo la verifica dovrai impostare subito un nuovo PIN.", "Enter your one-time personal recovery key (generated when you created the PIN). After verification you will need to set a new PIN right away."], ["Verifica chiave personale 🔑", "Verify personal key 🔑"], ["Nota tecnica: l'archiviazione locale (localStorage) non è cifrata a livello di sistema; il PIN protegge l'accesso dall'interfaccia dell'app. Al salvataggio riceverai una chiave di recupero personale monouso.", "Technical note: local storage (localStorage) is not encrypted at system level; the PIN protects access from the app interface. When you save, you will receive a one-time personal recovery key."], ["Conserva questa", "Keep this"], ["chiave di recupero personale monouso", "one-time personal recovery key"], ["in un luogo sicuro (fuori dall'app). Non è salvata in chiaro e non potrà essere mostrata di nuovo:", "in a safe place (outside the app). It is not stored in plain text and cannot be shown again:"], ["📋 Copia chiave di recupero", "📋 Copy recovery key"], ["L'ho annotata, continua ✓", "I've written it down, continue ✓"], ["🔑 Genera nuova chiave di recupero personale", "🔑 Generate new personal recovery key"], ["Vuoi davvero chiamare il", "Do you really want to call"], ["Numero di emergenza del tuo paese", "Emergency number for your country"], ["Il pulsante rosso in alto chiamerà questo numero. In Europa è il 112: se vivi altrove, scrivi quello del tuo paese e controlla che sia giusto.", "The red button at the top will call this number. In Europe it is 112: if you live elsewhere, enter your country's number and make sure it is correct."], ["🚑 Numero di emergenza", "🚑 Emergency number"], ["Salva", "Save"], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, cambialo con quello del paese in cui ti trovi (in Europa è il 112).", "The red button at the top calls this number. If you are travelling, change it to the one for the country you are in (in Europe it is 112)."], ["Il pulsante rosso in alto chiamerà questo numero. Controlla che corrisponda a quello del paese in cui ti trovi.", "The red button at the top will call this number. Make sure it matches the country you are in."], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, seleziona o inserisci quello del paese in cui ti trovi.", "The red button at the top calls this number. If you are travelling, select or enter the one for the country you are in."], ["📖 Come funziona l'app (guida semplice)", "📖 How the app works (simple guide)"], ["📖 Guida rapida e calma (se ti serve orientarti)", "📖 Quick calm guide (if you need bearings)"], ["📖 Come funziona l'applicazione", "📖 How the application works"], ["📖 Come funziona l'app", "📖 How the app works"], ["Spiegazione essenziale, senza fretta", "Essential explanation, no rush"], ["🌬️ Se hai ansia o agitazione in questo momento", "🌬️ If you feel anxious or restless right now"], ["Non devi capire o compilare nulla. Puoi fare solo una di queste due cose:", "You don't have to understand or fill anything in. You can just do one of these two things:"], ["🌬️ Respira 1 minuto", "🌬️ Breathe for 1 minute"], ["🌿 Torna indietro", "🌿 Go back"], ["Le 4 schede in basso", "The 4 bottom tabs"], ["Pulsanti in alto e impostazioni", "Top buttons and settings"], ["⬅️ Torna dov'eri", "⬅️ Back where you were"], ["Schema di assunzione medicine", "Medicine schedule"], ["Ogni giorno", "Every day"], ["Giorni scelti / No weekend", "Selected days / No weekend"], ["A giorni alterni", "Every other day"], ["Più volte al giorno", "Multiple times a day"], ["Giorni in cui le prendi:", "Days you take them:"], ["Data di riferimento per i giorni alterni:", "Reference date for every other day:"], ["Assunzioni giornaliere previste:", "Scheduled daily doses:"], ["2 volte al giorno", "2 times a day"], ["3 volte al giorno", "3 times a day"], ["4 volte al giorno", "4 times a day"], ['Orari promemoria "Come ti senti":', '"How are you feeling" reminder times:'], ["🌙 Sera", "🌙 Evening"], ["Orario promemoria medicina:", "Medicine reminder time:"], ["⏱️ Blocco automatico app:", "⏱️ Automatic app lock:"], ["Immediato al ritorno nell'app", "Immediate on return to app"], ["Dopo 30 secondi di inattività", "After 30 seconds of inactivity"], ["Dopo 1 minuto (consigliato)", "After 1 minute (recommended)"], ["Dopo 5 minuti di inattività", "After 5 minutes of inactivity"], ["Dopo 15 minuti di inattività", "After 15 minutes of inactivity"], ["🔒 Richiedi PIN/biometria sempre allo spegnimento schermo", "🔒 Always require PIN/biometrics when screen turns off"], ["Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.", "Protects your data even if the app stays open in the background when the screen locks."]]);
   const I18N_PH_EN = new Map([["Scrivi il tuo nome...", "Write your name..."], ["Scrivi un pensiero da conservare...", "Write a thought to keep..."], ["Es. Bere acqua, Uscire 10 minuti, Leggere...", "E.g. Drink water, Walk 10 minutes, Read..."], ["Scrivi qui se ti va...", "Write here if you feel like it..."], ["Es. +393331234567", "E.g. +393331234567"], ["Es. Bere un caffè al sole, fare una passeggiata, rivedere chi voglio bene...", "E.g. Drinking coffee in the sun, going for a walk, seeing loved ones..."], ["Titolo o parola chiave (facoltativo)...", "Title or keyword (optional)..."], ["Scrivi qui tutto quello che senti...", "Write everything you feel here..."], ["🔍 Cerca nel diario...", "🔍 Search diary..."], ["Cara me del futuro, oggi vorrei ricordarti che...", "Dear future me, today I would like to remind you that..."], ["Scrivi o detta con il microfono cosa è successo, come ti sei sentito o cosa vorresti raccontare...", "Write or dictate what happened, how you felt, or what you'd like to share..."], ["Testo aggiuntivo (se impostato)", "Additional text (if set)"], ["Es. 1234 o 123456", "E.g. 1234 or 123456"], ["Ripeti PIN (4-6 numeri)", "Repeat PIN (4-6 digits)"], ["Es. parola o frase extra (opzionale)", "E.g. extra word or phrase (optional)"], ["PIN (4-6 numeri) attuale", "Current PIN (4-6 digits)"], ["Testo aggiuntivo attuale (se impostato)", "Current additional text (if set)"], ["Nuovo PIN (4-6 numeri)", "New PIN (4-6 digits)"], ["Conferma nuovo PIN (4-6 numeri)", "Confirm new PIN (4-6 digits)"], ["Testo aggiuntivo (opzionale, lascia vuoto per rimuoverlo)", "Additional text (optional, leave empty to remove)"], ["Chiave personale (XXXX-XXXX-XXXX-XXXX)", "Personal key (XXXX-XXXX-XXXX-XXXX)"], ["Es. 112", "E.g. 112"]]);
   const TROPHY_EN = {"Primo Germoglio": "First Sprout", "Metà Strada": "Halfway There", "Cuore Saldo": "Steady Heart", "Giornata Piena": "Full Day"};
   const TROPHY_DESC_EN = {
@@ -5022,6 +5060,7 @@
     renderPaletteGrid();
     renderAppearanceModeUI();
     renderMedicineScheduleSettings();
+    if (typeof renderAutoLockSettingsUI === 'function') renderAutoLockSettingsUI();
     syncNativeMorningPhrasesMeta();
     await renderHome();
     renderTrophiesFull();
@@ -5129,7 +5168,7 @@
     }
     const custom = getCustomDedicationsList();
     custom.push(txt);
-    safeWriteStorageJSON('custom_dedications', custom);
+    if (!safeWriteOrWarn('custom_dedications', custom)) return;
     input.value = '';
     document.getElementById('add-dedication-box').style.display = 'none';
     currentDedicationIdx = getDedicationMessages().length - 1;
@@ -5325,13 +5364,14 @@
       const key = localStorage.key(i);
       if (key && key.startsWith('day_milestones_v1_')) {
         const datePart = key.replace('day_milestones_v1_', '');
+        const safeDate = isValidDateKeyFormat(datePart) ? datePart : getDateKey(0);
         try {
           const arr = JSON.parse(localStorage.getItem(key) || '[]');
           if (Array.isArray(arr)) {
             arr.forEach(val => {
               const num = Number(val);
               if ([30, 50, 70, 100].includes(num) && !unlocked[num]) {
-                unlocked[num] = { unlockedAt: datePart || getDateKey(0) };
+                unlocked[num] = { unlockedAt: safeDate };
                 changed = true;
               }
             });
@@ -5345,14 +5385,17 @@
       const datesV3 = JSON.parse(localStorage.getItem('all_dates_v3') || '[]');
       if (Array.isArray(datesV3)) {
         datesV3.forEach(dateKey => {
-          const dayObj = getDayData(dateKey);
-          const pct = calculateDayPercentage(dayObj);
-          [30, 50, 70, 100].forEach(th => {
-            if (pct >= th && !unlocked[th]) {
-              unlocked[th] = { unlockedAt: dateKey };
-              changed = true;
-            }
-          });
+          try {
+            if (!isValidDateKeyFormat(dateKey)) return;
+            const dayObj = getDayData(dateKey);
+            const pct = calculateDayPercentage(dayObj, dateKey);
+            [30, 50, 70, 100].forEach(th => {
+              if (pct >= th && !unlocked[th]) {
+                unlocked[th] = { unlockedAt: dateKey };
+                changed = true;
+              }
+            });
+          } catch (e) {}
         });
       }
     } catch (e) {}
@@ -5362,24 +5405,27 @@
       const datesV2 = JSON.parse(localStorage.getItem('all_dates_v2') || '[]');
       if (Array.isArray(datesV2)) {
         datesV2.forEach(dateKey => {
-          const rawV2 = localStorage.getItem('day_v2_' + dateKey);
-          if (rawV2) {
-            const d2 = JSON.parse(rawV2);
-            let pts = 0;
-            if (d2.medicine === 'green') pts++;
-            if (d2.colazione === 'green') pts++;
-            if (d2.pranzo === 'green') pts++;
-            if (d2.cena === 'green') pts++;
-            if (d2.alcol === 'red') pts++;
-            if (d2.sostanze === 'red') pts++;
-            const pct2 = Math.round((pts / 6) * 100);
-            [30, 50, 70, 100].forEach(th => {
-              if (pct2 >= th && !unlocked[th]) {
-                unlocked[th] = { unlockedAt: dateKey };
-                changed = true;
-              }
-            });
-          }
+          try {
+            if (!isValidDateKeyFormat(dateKey)) return;
+            const rawV2 = localStorage.getItem('day_v2_' + dateKey);
+            if (rawV2) {
+              const d2 = JSON.parse(rawV2);
+              let pts = 0;
+              if (d2.medicine === 'green') pts++;
+              if (d2.colazione === 'green') pts++;
+              if (d2.pranzo === 'green') pts++;
+              if (d2.cena === 'green') pts++;
+              if (d2.alcol === 'red') pts++;
+              if (d2.sostanze === 'red') pts++;
+              const pct2 = Math.round((pts / 6) * 100);
+              [30, 50, 70, 100].forEach(th => {
+                if (pct2 >= th && !unlocked[th]) {
+                  unlocked[th] = { unlockedAt: dateKey };
+                  changed = true;
+                }
+              });
+            }
+          } catch (e) {}
         });
       }
     } catch (e) {}
@@ -5388,20 +5434,23 @@
       const datesV1 = JSON.parse(localStorage.getItem('all_dates') || '[]');
       if (Array.isArray(datesV1)) {
         datesV1.forEach(dateKey => {
-          const rawV1 = localStorage.getItem('day_' + dateKey);
-          if (rawV1) {
-            const d1 = JSON.parse(rawV1);
-            let pts = 0;
-            if (d1.medicine) pts++;
-            if (d1.pasto) pts++;
-            const pct1 = Math.round((pts / 2) * 100);
-            [30, 50, 70, 100].forEach(th => {
-              if (pct1 >= th && !unlocked[th]) {
-                unlocked[th] = { unlockedAt: dateKey };
-                changed = true;
-              }
-            });
-          }
+          try {
+            if (!isValidDateKeyFormat(dateKey)) return;
+            const rawV1 = localStorage.getItem('day_' + dateKey);
+            if (rawV1) {
+              const d1 = JSON.parse(rawV1);
+              let pts = 0;
+              if (d1.medicine) pts++;
+              if (d1.pasto) pts++;
+              const pct1 = Math.round((pts / 2) * 100);
+              [30, 50, 70, 100].forEach(th => {
+                if (pct1 >= th && !unlocked[th]) {
+                  unlocked[th] = { unlockedAt: dateKey };
+                  changed = true;
+                }
+              });
+            }
+          } catch (e) {}
         });
       }
     } catch (e) {}
@@ -5795,7 +5844,7 @@
     }
     const anchors = getAnchorsList();
     anchors.unshift({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), text });
-    safeWriteStorageJSON('my_anchors', anchors);
+    if (!safeWriteOrWarn('my_anchors', anchors)) return;
     input.value = '';
     pendingDeleteAnchorId = null;
     renderAnchors();
@@ -5941,88 +5990,578 @@
     showView('view-onboarding');
   }
 
-  // --- INDEXEDDB PER VIDEO E FOTO ---
-  let currentBgPhotoObjectUrl = null;
+  // --- INDEXEDDB PER VIDEO E FOTO (UnPassoAllaVoltaMediaDB + MIGRAZIONE SICURA SEC-A11) ---
+  const MEDIA_DB_NAME = 'UnPassoAllaVoltaMediaDB';
+  const MEDIA_DB_VERSION = 1;
+  const MEDIA_DB_STORE = 'media';
+  // Nome legacy mantenuto esclusivamente per migrazione non distruttiva e fallback in sola lettura
+  const LEGACY_MEDIA_DB_NAME = 'MartinaMediaDB';
+  const MEDIA_DB_MIGRATION_STATE_KEY = 'media_db_migration_state_v2';
+  const MEDIA_DELETED_KEYS_STORAGE_KEY = 'media_deleted_keys_v1';
+  const MEDIA_KNOWN_KEYS = ['bg_photo', 'future_video'];
 
-  function migrateLegacyMediaDBIfNeeded() {
-    if (!('indexedDB' in window)) return;
+  let currentBgPhotoObjectUrl = null;
+  let mediaMigrationPromise = null;
+
+  function isQuotaExceededError(err) {
+    if (!err) return false;
+    const name = String(err.name || '');
+    const msg = String(err.message || '');
+    return name === 'QuotaExceededError' ||
+      name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 ||
+      err.code === 1014 ||
+      /quota/i.test(msg);
+  }
+
+  function getMediaMigrationState() {
+    const raw = safeReadStorageJSON(MEDIA_DB_MIGRATION_STATE_KEY, null);
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      return raw;
+    }
+    return { status: 'pending', migratedKeys: [], skippedExistingKeys: [] };
+  }
+
+  function saveMediaMigrationState(state) {
+    safeWriteStorageJSON(MEDIA_DB_MIGRATION_STATE_KEY, state);
+  }
+
+  function getDeletedMediaKeysSet() {
+    const arr = safeReadStorageJSON(MEDIA_DELETED_KEYS_STORAGE_KEY, [], Array.isArray);
+    return new Set(arr.map(String));
+  }
+
+  function markMediaKeyDeleted(key, deleted) {
+    const set = getDeletedMediaKeysSet();
+    const cleanKey = String(key);
+    if (deleted) set.add(cleanKey);
+    else set.delete(cleanKey);
+    safeWriteStorageJSON(MEDIA_DELETED_KEYS_STORAGE_KEY, Array.from(set));
+  }
+
+  function isBlobLike(val) {
+    return Boolean(
+      val &&
+      typeof val === 'object' &&
+      typeof val.size === 'number' &&
+      Number.isFinite(val.size) &&
+      val.size >= 0 &&
+      typeof val.type === 'string'
+    );
+  }
+
+  async function isBlobReadable(blob) {
+    if (!isBlobLike(blob)) return false;
+    if (blob.size === 0) return true;
     try {
-      const reqOld = indexedDB.open('MartinaMediaDB', 1);
-      reqOld.onsuccess = () => {
-        const oldDb = reqOld.result;
-        if (!oldDb.objectStoreNames.contains('media')) {
-          oldDb.close();
-          return;
-        }
-        const txOld = oldDb.transaction('media', 'readonly');
-        const storeOld = txOld.objectStore('media');
-        const keys = ['bg_photo', 'future_video'];
-        const pendingCopies = [];
-        keys.forEach(k => {
-          const getReq = storeOld.get(k);
-          getReq.onsuccess = () => {
-            if (getReq.result !== undefined) {
-              pendingCopies.push(dbPut(k, getReq.result));
-            }
-          };
-        });
-        txOld.oncomplete = async () => {
-          oldDb.close();
+      const sample = typeof blob.slice === 'function'
+        ? blob.slice(0, Math.min(64, blob.size))
+        : blob;
+      if (sample && typeof sample.arrayBuffer === 'function') {
+        const buf = await sample.arrayBuffer();
+        return Boolean(buf && buf.byteLength > 0);
+      }
+      if (typeof FileReader !== 'undefined' && sample instanceof Blob) {
+        return await new Promise((resolve) => {
           try {
-            await Promise.all(pendingCopies);
-            indexedDB.deleteDatabase('MartinaMediaDB');
-          } catch (e) {}
-        };
-      };
-    } catch (e) {}
+            const reader = new FileReader();
+            reader.onload = () => resolve(Boolean(reader.result && reader.result.byteLength > 0));
+            reader.onerror = () => resolve(false);
+            reader.onabort = () => resolve(false);
+            reader.readAsArrayBuffer(sample);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+      // Ambienti senza arrayBuffer/FileReader (es. mock leggeri): verifica presenza payload o size > 0
+      return blob.size > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function isMediaRecordValidAndReadable(key, val) {
+    if (val === undefined || val === null) return false;
+    if (key === 'future_video') {
+      if (typeof val !== 'object' || Array.isArray(val) || !isBlobLike(val.blob)) {
+        return false;
+      }
+      return await isBlobReadable(val.blob);
+    }
+    if (key === 'bg_photo') {
+      if (isBlobLike(val)) {
+        return val.size > 0 && await isBlobReadable(val);
+      }
+      return typeof val === 'string' && val.length > 0;
+    }
+    if (isBlobLike(val)) {
+      return await isBlobReadable(val);
+    }
+    return true;
+  }
+
+  function areBlobsMetadataEquivalent(a, b) {
+    if (!isBlobLike(a) || !isBlobLike(b)) return false;
+    if (a.size !== b.size || a.type !== b.type) return false;
+    if (typeof a.name === 'string' && typeof b.name === 'string' && a.name !== b.name) return false;
+    if (typeof a.lastModified === 'number' && typeof b.lastModified === 'number' && a.lastModified !== b.lastModified) return false;
+    return true;
+  }
+
+  function areMediaRecordsEquivalent(key, a, b) {
+    if (a === b) return true;
+    if (a === undefined || b === undefined || a === null || b === null) return false;
+    if (key === 'future_video') {
+      if (typeof a !== 'object' || typeof b !== 'object') return false;
+      if (!areBlobsMetadataEquivalent(a.blob, b.blob)) return false;
+      return Number(a.recordedAtStreak) === Number(b.recordedAtStreak) &&
+        Number(a.recordedAtMilestone) === Number(b.recordedAtMilestone) &&
+        Number(a.targetMilestone) === Number(b.targetMilestone);
+    }
+    if (isBlobLike(a) && isBlobLike(b)) {
+      return areBlobsMetadataEquivalent(a, b);
+    }
+    try {
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch (_) {
+      return false;
+    }
   }
 
   function openMediaDB() {
     return new Promise((resolve, reject) => {
-      if (!('indexedDB' in window)) {
+      if (!('indexedDB' in window) || !window.indexedDB) {
         reject(new Error('IndexedDB not supported'));
         return;
       }
-      const req = indexedDB.open('UnPassoAllaVoltaMediaDB', 1);
+      const req = window.indexedDB.open(MEDIA_DB_NAME, MEDIA_DB_VERSION);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
-        if (!db.objectStoreNames.contains('media')) {
-          db.createObjectStore('media');
+        if (!db.objectStoreNames.contains(MEDIA_DB_STORE)) {
+          db.createObjectStore(MEDIA_DB_STORE);
         }
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+      req.onblocked = () => reject(new Error('IndexedDB open blocked'));
     });
+  }
+
+  function dbPutDirect(db, key, val) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(MEDIA_DB_STORE, 'readwrite');
+        const req = tx.objectStore(MEDIA_DB_STORE).put(val, key);
+        req.onerror = () => reject(req.error || new Error('IndexedDB put request error'));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || req.error || new Error('IndexedDB put error'));
+        tx.onabort = () => reject(tx.error || req.error || new Error('IndexedDB put aborted'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  function dbGetDirect(db, key) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(MEDIA_DB_STORE, 'readonly');
+        const req = tx.objectStore(MEDIA_DB_STORE).get(key);
+        let resultValue;
+        req.onsuccess = () => { resultValue = req.result; };
+        req.onerror = () => reject(req.error || new Error('IndexedDB get error'));
+        tx.oncomplete = () => resolve(resultValue);
+        tx.onerror = () => reject(tx.error || req.error || new Error('IndexedDB get tx error'));
+        tx.onabort = () => reject(tx.error || req.error || new Error('IndexedDB get aborted'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  function dbDeleteDirect(db, key) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = db.transaction(MEDIA_DB_STORE, 'readwrite');
+        const req = tx.objectStore(MEDIA_DB_STORE).delete(key);
+        req.onerror = () => reject(req.error || new Error('IndexedDB delete request error'));
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || req.error || new Error('IndexedDB delete error'));
+        tx.onabort = () => reject(tx.error || req.error || new Error('IndexedDB delete aborted'));
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  // Apre il vecchio database in sola lettura SENZA mai crearlo se assente e SENZA mai cancellarlo
+  async function openLegacyMediaDBReadOnly() {
+    if (!('indexedDB' in window) || !window.indexedDB) {
+      return { exists: false, db: null };
+    }
+    if (typeof window.indexedDB.databases === 'function') {
+      try {
+        const dbs = await window.indexedDB.databases();
+        if (Array.isArray(dbs)) {
+          const found = dbs.some(d => d && d.name === LEGACY_MEDIA_DB_NAME);
+          if (!found) {
+            return { exists: false, db: null };
+          }
+        }
+      } catch (_) {
+        // Fallback sotto se indexedDB.databases() non è disponibile nel runtime corrente
+      }
+    }
+    return new Promise((resolve, reject) => {
+      let abortedNewCreation = false;
+      let req;
+      try {
+        req = window.indexedDB.open(LEGACY_MEDIA_DB_NAME);
+      } catch (e) {
+        reject(e);
+        return;
+      }
+      req.onupgradeneeded = (e) => {
+        if (e.oldVersion === 0) {
+          abortedNewCreation = true;
+          try {
+            if (e.target && e.target.transaction && typeof e.target.transaction.abort === 'function') {
+              e.target.transaction.abort();
+            }
+          } catch (_) {}
+        }
+      };
+      req.onsuccess = () => {
+        const oldDb = req.result;
+        if (abortedNewCreation) {
+          try { oldDb.close(); } catch (_) {}
+          resolve({ exists: false, db: null });
+          return;
+        }
+        resolve({ exists: true, db: oldDb });
+      };
+      req.onerror = () => {
+        if (abortedNewCreation) {
+          resolve({ exists: false, db: null });
+          return;
+        }
+        reject(req.error || new Error('Legacy IndexedDB open error'));
+      };
+      req.onblocked = () => reject(new Error('Legacy IndexedDB open blocked'));
+    });
+  }
+
+  function readAllRecordsFromLegacyStore(oldDb) {
+    return new Promise((resolve, reject) => {
+      if (!oldDb || !oldDb.objectStoreNames || !oldDb.objectStoreNames.contains(MEDIA_DB_STORE)) {
+        resolve([]);
+        return;
+      }
+      let settled = false;
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        reject(err || new Error('Legacy IndexedDB read error'));
+      };
+      try {
+        const tx = oldDb.transaction(MEDIA_DB_STORE, 'readonly');
+        const store = tx.objectStore(MEDIA_DB_STORE);
+        const records = [];
+
+        const readKeysList = (keys) => {
+          const uniqueKeys = Array.from(new Set(keys));
+          if (uniqueKeys.length === 0) return;
+          uniqueKeys.forEach((k) => {
+            const gReq = store.get(k);
+            gReq.onsuccess = () => {
+              if (gReq.result !== undefined) {
+                records.push({ key: k, val: gReq.result });
+              }
+            };
+            gReq.onerror = () => fail(gReq.error || new Error('Legacy record get error: ' + k));
+          });
+        };
+
+        if (typeof store.getAllKeys === 'function') {
+          const keysReq = store.getAllKeys();
+          keysReq.onsuccess = () => {
+            const discovered = Array.isArray(keysReq.result) ? keysReq.result : [];
+            readKeysList(discovered.length ? discovered : MEDIA_KNOWN_KEYS);
+          };
+          keysReq.onerror = () => fail(keysReq.error || new Error('Legacy getAllKeys error'));
+        } else if (typeof store.openCursor === 'function') {
+          const curReq = store.openCursor();
+          curReq.onsuccess = (ev) => {
+            const cursor = ev.target && ev.target.result;
+            if (cursor) {
+              if (cursor.value !== undefined) {
+                records.push({ key: cursor.key, val: cursor.value });
+              }
+              cursor.continue();
+            }
+          };
+          curReq.onerror = () => fail(curReq.error || new Error('Legacy cursor error'));
+        } else {
+          readKeysList(MEDIA_KNOWN_KEYS);
+        }
+
+        tx.oncomplete = () => {
+          if (settled) return;
+          settled = true;
+          resolve(records);
+        };
+        tx.onerror = () => fail(tx.error || new Error('Legacy transaction error'));
+        tx.onabort = () => fail(tx.error || new Error('Legacy transaction aborted'));
+      } catch (e) {
+        fail(e);
+      }
+    });
+  }
+
+  async function readFromLegacyMediaDBFallback(key) {
+    if (getDeletedMediaKeysSet().has(String(key))) return undefined;
+    let oldDb = null;
+    try {
+      const res = await openLegacyMediaDBReadOnly();
+      if (!res.exists || !res.db) return undefined;
+      oldDb = res.db;
+      if (!oldDb.objectStoreNames || !oldDb.objectStoreNames.contains(MEDIA_DB_STORE)) {
+        return undefined;
+      }
+      return await dbGetDirect(oldDb, key);
+    } catch (_) {
+      return undefined;
+    } finally {
+      if (oldDb) {
+        try { oldDb.close(); } catch (_) {}
+      }
+    }
+  }
+
+  // Migrazione sicura, idempotente, verificata in rilettura e NON distruttiva da MartinaMediaDB a UnPassoAllaVoltaMediaDB
+  function migrateLegacyMediaDBIfNeeded(options = {}) {
+    if (!('indexedDB' in window) || !window.indexedDB) {
+      return Promise.resolve({ status: 'unsupported', migratedKeys: [], skippedExistingKeys: [] });
+    }
+    const force = Boolean(options && options.force);
+    const currentState = getMediaMigrationState();
+    if (!force && currentState.status === 'completed') {
+      return Promise.resolve({
+        status: 'completed',
+        alreadyCompleted: true,
+        migratedKeys: Array.isArray(currentState.migratedKeys) ? currentState.migratedKeys : [],
+        skippedExistingKeys: Array.isArray(currentState.skippedExistingKeys) ? currentState.skippedExistingKeys : [],
+        legacyPresent: Boolean(currentState.legacyPresent)
+      });
+    }
+    if (mediaMigrationPromise && !force) {
+      return mediaMigrationPromise;
+    }
+
+    const runMigration = (async () => {
+      const migratedKeys = new Set(Array.isArray(currentState.migratedKeys) ? currentState.migratedKeys : []);
+      const skippedExistingKeys = new Set(Array.isArray(currentState.skippedExistingKeys) ? currentState.skippedExistingKeys : []);
+      const deletedKeys = getDeletedMediaKeysSet();
+      let oldDb = null;
+      let targetDb = null;
+      let legacyPresent = false;
+
+      try {
+        saveMediaMigrationState({
+          status: 'in_progress',
+          startedAt: Date.now(),
+          migratedKeys: Array.from(migratedKeys),
+          skippedExistingKeys: Array.from(skippedExistingKeys),
+          legacyPresent: Boolean(currentState.legacyPresent)
+        });
+
+        const legacyOpen = await openLegacyMediaDBReadOnly();
+        if (!legacyOpen.exists || !legacyOpen.db) {
+          const doneState = {
+            status: 'completed',
+            verifiedAt: Date.now(),
+            migratedKeys: Array.from(migratedKeys),
+            skippedExistingKeys: Array.from(skippedExistingKeys),
+            legacyPresent: false
+          };
+          saveMediaMigrationState(doneState);
+          safeSetStorageItem('media_db_migrated_v1', 'true');
+          return doneState;
+        }
+
+        legacyPresent = true;
+        oldDb = legacyOpen.db;
+        const legacyRecords = await readAllRecordsFromLegacyStore(oldDb);
+        try { oldDb.close(); } catch (_) {}
+        oldDb = null;
+
+        if (legacyRecords.length === 0) {
+          const emptyDoneState = {
+            status: 'completed',
+            verifiedAt: Date.now(),
+            migratedKeys: Array.from(migratedKeys),
+            skippedExistingKeys: Array.from(skippedExistingKeys),
+            legacyPresent: true
+          };
+          saveMediaMigrationState(emptyDoneState);
+          safeSetStorageItem('media_db_migrated_v1', 'true');
+          return emptyDoneState;
+        }
+
+        targetDb = await openMediaDB();
+        let copiedBgPhoto = false;
+        let copiedFutureVideo = false;
+
+        for (const entry of legacyRecords) {
+          const k = String(entry.key);
+          if (deletedKeys.has(k)) {
+            skippedExistingKeys.add(k);
+            continue;
+          }
+
+          const existingDst = await dbGetDirect(targetDb, entry.key);
+          if (existingDst !== undefined) {
+            const existingReadable = await isMediaRecordValidAndReadable(k, existingDst);
+            if (existingReadable && areMediaRecordsEquivalent(k, entry.val, existingDst)) {
+              // Già migrato in modo identico e leggibile: skip idempotente
+              migratedKeys.add(k);
+              continue;
+            }
+            if (existingReadable) {
+              // Collisione con record già presente e valido nel DB di destinazione: NON sovrascrivere
+              skippedExistingKeys.add(k);
+              continue;
+            }
+            // Se il record di destinazione risulta corrotto/illeggibile, verifica se la sorgente è valida prima di riparare
+            const sourceReadable = await isMediaRecordValidAndReadable(k, entry.val);
+            if (!sourceReadable) {
+              throw new Error('Both destination and legacy records unreadable for key: ' + k);
+            }
+          }
+
+          await dbPutDirect(targetDb, entry.key, entry.val);
+
+          // Verifica obbligatoria di rilettura e integrità sul database di destinazione
+          const readBack = await dbGetDirect(targetDb, entry.key);
+          const readBackValid = await isMediaRecordValidAndReadable(k, readBack);
+          const readBackMatches = areMediaRecordsEquivalent(k, entry.val, readBack);
+          if (!readBackValid || !readBackMatches) {
+            throw new Error('Media migration verification failed for key: ' + k);
+          }
+
+          migratedKeys.add(k);
+          if (k === 'bg_photo') copiedBgPhoto = true;
+          if (k === 'future_video') copiedFutureVideo = true;
+
+          // Checkpoint progressivo in caso di interruzione a metà migrazione
+          saveMediaMigrationState({
+            status: 'in_progress',
+            startedAt: Date.now(),
+            migratedKeys: Array.from(migratedKeys),
+            skippedExistingKeys: Array.from(skippedExistingKeys),
+            legacyPresent: true
+          });
+        }
+
+        try { targetDb.close(); } catch (_) {}
+        targetDb = null;
+
+        // NOTA SEC-A11: il database originale MartinaMediaDB NON viene cancellato automaticamente
+        const finalState = {
+          status: 'completed',
+          verifiedAt: Date.now(),
+          migratedKeys: Array.from(migratedKeys),
+          skippedExistingKeys: Array.from(skippedExistingKeys),
+          legacyPresent: true
+        };
+        saveMediaMigrationState(finalState);
+        safeSetStorageItem('media_db_migrated_v1', 'true');
+
+        if (copiedBgPhoto && typeof loadSavedBgPhoto === 'function') {
+          loadSavedBgPhoto();
+        }
+        if (copiedFutureVideo && typeof refreshVideoCapsuleState === 'function') {
+          refreshVideoCapsuleState();
+        }
+        return finalState;
+      } catch (err) {
+        const failedState = {
+          status: 'failed',
+          failedAt: Date.now(),
+          migratedKeys: Array.from(migratedKeys),
+          skippedExistingKeys: Array.from(skippedExistingKeys),
+          legacyPresent,
+          lastError: isQuotaExceededError(err) ? 'QuotaExceededError' : String((err && (err.name || err.message)) || 'MigrationError')
+        };
+        saveMediaMigrationState(failedState);
+        return failedState;
+      } finally {
+        if (oldDb) {
+          try { oldDb.close(); } catch (_) {}
+        }
+        if (targetDb) {
+          try { targetDb.close(); } catch (_) {}
+        }
+        mediaMigrationPromise = null;
+      }
+    })();
+
+    mediaMigrationPromise = runMigration;
+    return runMigration;
+  }
+
+  async function ensureMediaDBReady() {
+    try {
+      await migrateLegacyMediaDBIfNeeded();
+    } catch (_) {}
   }
 
   async function dbPut(key, val) {
+    await ensureMediaDBReady();
     const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('media', 'readwrite');
-      tx.objectStore('media').put(val, key);
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
-    });
+    try {
+      await dbPutDirect(db, key, val);
+      markMediaKeyDeleted(key, false);
+    } finally {
+      try { db.close(); } catch (_) {}
+    }
   }
 
   async function dbGet(key) {
-    const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('media', 'readonly');
-      const req = tx.objectStore('media').get(key);
-      req.onsuccess = () => { db.close(); resolve(req.result); };
-      req.onerror = () => { db.close(); reject(req.error); };
-    });
+    await ensureMediaDBReady();
+    let db = null;
+    try {
+      db = await openMediaDB();
+      const val = await dbGetDirect(db, key);
+      if (val !== undefined) return val;
+    } catch (err) {
+      // Se il DB nuovo non è temporaneamente disponibile e la migrazione non è completata, prova fallback in sola lettura
+      if (getMediaMigrationState().status !== 'completed') {
+        const fallback = await readFromLegacyMediaDBFallback(key);
+        if (fallback !== undefined) return fallback;
+      }
+      throw err;
+    } finally {
+      if (db) {
+        try { db.close(); } catch (_) {}
+      }
+    }
+    if (getMediaMigrationState().status !== 'completed') {
+      return await readFromLegacyMediaDBFallback(key);
+    }
+    return undefined;
   }
 
   async function dbDelete(key) {
+    await ensureMediaDBReady();
     const db = await openMediaDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('media', 'readwrite');
-      tx.objectStore('media').delete(key);
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
-    });
+    try {
+      await dbDeleteDirect(db, key);
+      markMediaKeyDeleted(key, true);
+    } finally {
+      try { db.close(); } catch (_) {}
+    }
   }
 
   // --- COLORI, MODALITÀ SERA (AUTOMATICO / CHIARO / SCURO) E FOTO CORNICE ---
@@ -6090,7 +6629,8 @@
         if (labels[m]) btn.textContent = labels[m];
         const active = m === mode;
         btn.classList.toggle('active', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        btn.removeAttribute('aria-pressed');
       });
     }
 
@@ -6217,7 +6757,12 @@
       await loadSavedBgPhoto();
       showToast(getLang() === 'en' ? 'Background photo applied' : 'Foto sfondo applicata con cornice colorata');
     } catch (e) {
-      showToast(getLang() === 'en' ? 'Could not save background photo' : 'Impossibile salvare la foto sfondo su questo dispositivo');
+      const en = getLang() === 'en';
+      if (isQuotaExceededError(e)) {
+        showToast(en ? 'Not enough storage space to save background photo' : 'Spazio di archiviazione esaurito: impossibile salvare la foto sfondo');
+      } else {
+        showToast(en ? 'Could not save background photo' : 'Impossibile salvare la foto sfondo su questo dispositivo');
+      }
     } finally {
       event.target.value = '';
     }
@@ -6379,7 +6924,12 @@
       showToast(getLang() === 'en' ? `Video message saved for day ${milestone + 10}!` : `Videomessaggio salvato per il ${milestone + 10}° giorno!`);
       showView('view-home');
     } catch (e) {
-      showToast(getLang() === 'en' ? 'Could not save video message' : 'Impossibile salvare il videomessaggio sul dispositivo');
+      const en = getLang() === 'en';
+      if (isQuotaExceededError(e)) {
+        showToast(en ? 'Not enough storage space to save video message' : 'Spazio di archiviazione esaurito: impossibile salvare il videomessaggio');
+      } else {
+        showToast(en ? 'Could not save video message' : 'Impossibile salvare il videomessaggio sul dispositivo');
+      }
     } finally {
       event.target.value = '';
     }
@@ -6396,6 +6946,9 @@
   }
 
   function formatDisplayDate(dateKey) {
+    if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+      return typeof dateKey === 'string' && dateKey.trim() ? dateKey.trim() : '—';
+    }
     const [y, m, d] = dateKey.split('-');
     return `${d}/${m}/${y}`;
   }
@@ -6573,16 +7126,16 @@
     return total > 0 ? Math.round((points / total) * 100) : 0;
   }
 
-  function calculateDayPercentage(data) {
+  function calculateDayPercentage(data, dateKey = null) {
     if (!data || data.riposo) return 0;
     const snap = normalizeConfigSnapshot(data.configSnapshot);
     if (snap) {
-      return computePercentageWithConfig(data, snap);
+      return computePercentageWithConfig(data, snap, dateKey);
     }
     if (typeof data.savedPercentage === 'number' && Number.isFinite(data.savedPercentage) && data.savedPercentage >= 0 && data.savedPercentage <= 100) {
       return Math.round(data.savedPercentage);
     }
-    return computePercentageWithConfig(data, buildCurrentConfigSnapshot());
+    return computePercentageWithConfig(data, buildCurrentConfigSnapshot(), dateKey);
   }
 
   function freezeHistoricalDayConfigs(includeToday = false) {
@@ -6601,10 +7154,15 @@
           trackMedicine: currentCfg.trackMedicine,
           trackAlcol: currentCfg.trackAlcol,
           trackSostanze: currentCfg.trackSostanze,
-          customGoals: currentCfg.customGoals.map(g => ({ id: g.id, label: g.label }))
+          customGoals: currentCfg.customGoals.map(g => ({ id: g.id, label: g.label })),
+          medicineSchedule: currentCfg.medicineSchedule ? {
+            ...currentCfg.medicineSchedule,
+            weekdays: Array.isArray(currentCfg.medicineSchedule.weekdays) ? currentCfg.medicineSchedule.weekdays.slice() : [1, 2, 3, 4, 5],
+            doseTimes: Array.isArray(currentCfg.medicineSchedule.doseTimes) ? currentCfg.medicineSchedule.doseTimes.slice() : DEFAULT_DOSE_TIMES.slice()
+          } : getMedicineSchedule()
         };
         if (typeof raw.savedPercentage !== 'number' || !Number.isFinite(raw.savedPercentage)) {
-          raw.savedPercentage = computePercentageWithConfig(raw, raw.configSnapshot);
+          raw.savedPercentage = computePercentageWithConfig(raw, raw.configSnapshot, dk);
         }
         safeWriteStorageJSON('day_v3_' + dk, raw);
       }
@@ -6628,14 +7186,16 @@
     if (!preserveExistingSnapshot && (dateKey === todayKey || !normalizeConfigSnapshot(toSave.configSnapshot))) {
       toSave.configSnapshot = buildCurrentConfigSnapshot();
     }
-    toSave.savedPercentage = computePercentageWithConfig(toSave, getDayEffectiveConfig(toSave));
-    safeWriteStorageJSON('day_v3_' + dateKey, toSave);
+    toSave.savedPercentage = computePercentageWithConfig(toSave, getDayEffectiveConfig(toSave), dateKey);
+    const savedDayOk = safeWriteOrWarn('day_v3_' + dateKey, toSave);
+    if (!savedDayOk) return false;
     const dates = safeReadStorageJSON('all_dates_v3', [], Array.isArray).filter(isValidDateKeyFormat);
     if (isValidDateKeyFormat(dateKey) && !dates.includes(dateKey)) {
       dates.push(dateKey);
       dates.sort();
-      safeWriteStorageJSON('all_dates_v3', dates);
+      safeWriteOrWarn('all_dates_v3', dates);
     }
+    return true;
   }
 
   function isTrackAlcolEnabled() {
@@ -6804,7 +7364,75 @@
     return states;
   }
 
+  function hasAnyMedicineRecordForDay(data, cfg = null) {
+    if (!data || typeof data !== 'object') return false;
+    const hasV2 = Boolean(
+      data.medicine_entries_v2 &&
+      typeof data.medicine_entries_v2 === 'object' &&
+      !Array.isArray(data.medicine_entries_v2) &&
+      Object.keys(data.medicine_entries_v2).length > 0
+    );
+    if (hasV2) return true;
+    return Boolean(
+      (cfg && cfg.trackMedicine) ||
+      data.medicine !== null ||
+      (data.medicine_dose_states && Object.keys(data.medicine_dose_states).length > 0) ||
+      (Array.isArray(data.medicine_doses) && data.medicine_doses.length > 0)
+    );
+  }
+
+  function formatMedicineV2DaySummary(data, en = false) {
+    const entries = data && data.medicine_entries_v2;
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return '';
+    const keys = Object.keys(entries);
+    if (keys.length === 0) return '';
+    const therapies = typeof getMedicineTherapiesV2 === 'function' ? getMedicineTherapiesV2() : { medicines: [] };
+    const medById = new Map((therapies.medicines || []).map(m => [m.id, m]));
+    const yesLbl = en ? 'Yes' : 'Sì';
+    const noLbl = 'No';
+    const noneLbl = en ? 'No response' : 'Nessuna risposta';
+    const chunks = [];
+    keys.forEach(medId => {
+      const entry = entries[medId];
+      if (!entry || typeof entry !== 'object') return;
+      const medName = (typeof entry.medName === 'string' && entry.medName.trim())
+        ? entry.medName.trim()
+        : (medById.get(medId)?.name || (en ? 'Medicine' : 'Medicinale'));
+      const rawDoses = entry.doses;
+      const doseValues = Array.isArray(rawDoses)
+        ? rawDoses
+        : (rawDoses && typeof rawDoses === 'object' ? Object.values(rawDoses) : []);
+      const total = Math.max(
+        Array.isArray(entry.doseTimes) ? entry.doseTimes.length : 0,
+        doseValues.length,
+        1
+      );
+      let yesCount = 0;
+      let noCount = 0;
+      doseValues.forEach(v => {
+        if (v === 'yes') yesCount++;
+        else if (v === 'no') noCount++;
+      });
+      let statusStr = noneLbl;
+      if (yesCount > 0 || noCount > 0) {
+        const parts = [];
+        if (yesCount > 0) parts.push(`${yesCount}/${total} ${yesLbl}`);
+        if (noCount > 0) parts.push(`${noCount} ${noLbl}`);
+        const unanswered = total - yesCount - noCount;
+        if (unanswered > 0) {
+          parts.push(`${unanswered} ${en ? 'unanswered' : 'senza risp.'}`);
+        }
+        statusStr = parts.join(', ');
+      }
+      chunks.push(`${medName}: ${statusStr}`);
+    });
+    return chunks.join(' · ');
+  }
+
   function formatMedicineDaySummary(data, cfg, dateKey, en = false) {
+    const v2Summary = formatMedicineV2DaySummary(data, en);
+    if (v2Summary) return v2Summary;
+
     const sched = (cfg && cfg.medicineSchedule && typeof cfg.medicineSchedule === 'object')
       ? cfg.medicineSchedule
       : getMedicineSchedule();
@@ -7183,6 +7811,8 @@
       medV2EditorState = {
         editingId: target.id,
         name: target.name,
+        recurrence: target.recurrence === 'alternate' ? 'alternate' : 'weekdays',
+        anchorDate: isValidDateKeyFormat(target.anchorDate) ? target.anchorDate : getDateKey(0),
         weekdays: target.weekdays.slice(),
         doseCount: Math.max(1, Math.min(MAX_DOSES_PER_MED_V2, target.doseTimes.length)),
         doseTimes: paddedTimes,
@@ -7198,6 +7828,8 @@
       medV2EditorState = {
         editingId: null,
         name: '',
+        recurrence: 'weekdays',
+        anchorDate: getDateKey(0),
         weekdays: ALL_WEEKDAYS_V2.slice(),
         doseCount: 1,
         doseTimes: DEFAULT_DOSE_TIMES_V2.slice(),
@@ -7224,6 +7856,20 @@
     if (nameInp && typeof nameInp.value === 'string') {
       medV2EditorState.name = nameInp.value;
     }
+    const anchorInp = document.getElementById('med-v2-edit-anchor');
+    if (anchorInp && isValidDateKeyFormat(anchorInp.value)) {
+      medV2EditorState.anchorDate = anchorInp.value;
+    }
+  }
+
+  function setMedicineV2EditorRecurrence(mode) {
+    if (!medV2EditorState) return;
+    syncMedicineV2EditorNameFromDom();
+    medV2EditorState.recurrence = mode === 'alternate' ? 'alternate' : 'weekdays';
+    if (!isValidDateKeyFormat(medV2EditorState.anchorDate)) {
+      medV2EditorState.anchorDate = getDateKey(0);
+    }
+    renderMedicineV2EditorControls();
   }
 
   function setMedicineV2EditorWeekdaysPreset(preset) {
@@ -7272,6 +7918,7 @@
     }
     editorBox.style.display = 'block';
     const en = getLang() === 'en';
+    const isAlt = medV2EditorState.recurrence === 'alternate';
 
     const titleEl = document.getElementById('med-v2-editor-title');
     if (titleEl) {
@@ -7279,9 +7926,65 @@
         ? (en ? 'Edit medicine' : 'Modifica medicinale')
         : (en ? 'New medicine' : 'Nuovo medicinale');
     }
+    const lblName = document.getElementById('lbl-med-v2-name');
+    if (lblName) lblName.textContent = en ? 'Medicine name:' : 'Nome del medicinale:';
+    const lblRec = document.getElementById('lbl-med-v2-recurrence');
+    if (lblRec) lblRec.textContent = en ? 'Frequency:' : 'Frequenza:';
+    const btnRecWk = document.getElementById('btn-med-v2-rec-weekdays');
+    if (btnRecWk) {
+      btnRecWk.textContent = en ? 'Weekdays' : 'Giorni della settimana';
+      btnRecWk.classList.toggle('active', !isAlt);
+      btnRecWk.style.background = !isAlt ? 'var(--accent)' : '';
+      btnRecWk.style.color = !isAlt ? '#fff' : '';
+    }
+    const btnRecAlt = document.getElementById('btn-med-v2-rec-alternate');
+    if (btnRecAlt) {
+      btnRecAlt.textContent = en ? 'Every other day' : 'A giorni alterni';
+      btnRecAlt.classList.toggle('active', isAlt);
+      btnRecAlt.style.background = isAlt ? 'var(--accent)' : '';
+      btnRecAlt.style.color = isAlt ? '#fff' : '';
+    }
+    const lblWk = document.getElementById('lbl-med-v2-weekdays');
+    if (lblWk) lblWk.textContent = en ? 'Days of the week (independent):' : 'Giorni della settimana (indipendenti):';
+    const btnPresetAll = document.getElementById('btn-med-v2-preset-all');
+    if (btnPresetAll) btnPresetAll.textContent = en ? 'Every day' : 'Tutti i giorni';
+    const btnPresetWork = document.getElementById('btn-med-v2-preset-workdays');
+    if (btnPresetWork) btnPresetWork.textContent = en ? 'Mon–Fri' : 'Lun–Ven';
+    const lblAnchor = document.getElementById('lbl-med-v2-anchor');
+    if (lblAnchor) lblAnchor.textContent = en ? 'Start date (every 2 days):' : 'Giorno di partenza (ogni 2 giorni):';
+    const lblDoses = document.getElementById('lbl-med-v2-doses');
+    if (lblDoses) lblDoses.textContent = en ? 'Daily doses (1–6):' : 'Dosi giornaliere (1–6):';
+    const lblRem = document.getElementById('lbl-med-v2-edit-reminders');
+    if (lblRem) lblRem.textContent = en ? '🔔 Native reminders enabled for this medicine' : '🔔 Promemoria nativi attivi per questo medicinale';
+    const btnSave = document.getElementById('btn-med-v2-save');
+    if (btnSave) btnSave.textContent = en ? 'Save medicine' : 'Salva medicinale';
+    const btnCancel = document.getElementById('btn-med-v2-cancel');
+    if (btnCancel) btnCancel.textContent = en ? 'Cancel' : 'Annulla';
+
+    const wkWrap = document.getElementById('med-v2-edit-weekdays-wrap');
+    if (wkWrap) wkWrap.style.display = isAlt ? 'none' : 'block';
+    const anchorWrap = document.getElementById('med-v2-edit-anchor-wrap');
+    if (anchorWrap) anchorWrap.style.display = isAlt ? 'block' : 'none';
+    const anchorInp = document.getElementById('med-v2-edit-anchor');
+    if (anchorInp) {
+      const safeAnchor = isValidDateKeyFormat(medV2EditorState.anchorDate) ? medV2EditorState.anchorDate : getDateKey(0);
+      if (anchorInp.value !== safeAnchor) anchorInp.value = safeAnchor;
+      if (!anchorInp._medV2Bound) {
+        anchorInp._medV2Bound = true;
+        anchorInp.addEventListener('change', (e) => {
+          if (medV2EditorState && isValidDateKeyFormat(e.target.value)) {
+            medV2EditorState.anchorDate = e.target.value;
+          }
+        });
+      }
+    }
+
     const nameInp = document.getElementById('med-v2-edit-name');
-    if (nameInp && nameInp.value !== medV2EditorState.name) {
-      nameInp.value = medV2EditorState.name;
+    if (nameInp) {
+      nameInp.placeholder = en ? 'e.g. Vitamin D, Levothyroxine...' : 'Es. Vitamina D, Eutirox...';
+      if (nameInp.value !== medV2EditorState.name) {
+        nameInp.value = medV2EditorState.name;
+      }
     }
     if (nameInp && !nameInp._medV2Bound) {
       nameInp._medV2Bound = true;
@@ -7390,6 +8093,7 @@
   async function saveMedicineV2Editor() {
     if (!medV2EditorState) return;
     const en = getLang() === 'en';
+    syncMedicineV2EditorNameFromDom();
     const nameInp = document.getElementById('med-v2-edit-name');
     const rawName = (nameInp ? nameInp.value : medV2EditorState.name) || '';
     const trimmedName = rawName.trim();
@@ -7409,10 +8113,14 @@
         : 'Gli orari duplicati per lo stesso medicinale sono stati uniti automaticamente.');
     }
 
+    const recurrenceMode = medV2EditorState.recurrence === 'alternate' ? 'alternate' : 'weekdays';
+    const anchorDateVal = isValidDateKeyFormat(medV2EditorState.anchorDate) ? medV2EditorState.anchorDate : getDateKey(0);
+
     const payload = {
       name: trimmedName,
       weekdays: sanitizeWeekdaysV2(medV2EditorState.weekdays, ALL_WEEKDAYS_V2),
-      recurrence: 'weekdays',
+      recurrence: recurrenceMode,
+      anchorDate: anchorDateVal,
       doseTimes: uniqueTimes,
       remindersEnabled: Boolean(medV2EditorState.remindersEnabled)
     };
@@ -7537,18 +8245,19 @@
     const chkMaster = document.getElementById('toggle-track-medicine');
     if (!box) return;
 
+    const en = getLang() === 'en';
+    const lblToggle = document.getElementById('lbl-toggle-track-medicine');
+    if (lblToggle) lblToggle.textContent = en ? '💊 Manage therapies & medicines' : '💊 Gestione terapie e medicinali';
+
     const therapies = getMedicineTherapiesV2();
     const enabled = Boolean(therapies.enabled);
     if (chkMaster) chkMaster.checked = enabled;
     box.style.display = enabled ? 'block' : 'none';
     if (!enabled) return;
 
-    const en = getLang() === 'en';
     const activeMeds = getActiveMedicinesV2(therapies);
     const visibleMeds = getVisibleMedicinesV2(therapies);
 
-    const lblToggle = document.getElementById('lbl-toggle-track-medicine');
-    if (lblToggle) lblToggle.textContent = en ? '💊 Manage therapies & medicines' : '💊 Gestione terapie e medicinali';
     const lblSec = document.getElementById('lbl-med-v2-section-title');
     if (lblSec) lblSec.textContent = en ? 'Your therapies (max 6 active)' : 'Le tue terapie (max 6 attive)';
     if (counterEl) {
@@ -9618,12 +10327,16 @@
     const prof = getUserProfile();
     const userName = prof ? (prof.name || '') : '';
     try {
-      if (enabled && hasNativeMethod('scheduleAlarm')) {
+      if (enabled && (hasNativeMethod('syncAlarmSchedule') || hasNativeMethod('scheduleAlarm'))) {
         const parts = time.split(':');
         const hh = parseInt(parts[0], 10);
         const mm = parseInt(parts[1], 10);
         if (Number.isFinite(hh) && Number.isFinite(mm)) {
-          window.AndroidBridge.scheduleAlarm(hh, mm, userName);
+          if (hasNativeMethod('syncAlarmSchedule')) {
+            window.AndroidBridge.syncAlarmSchedule(hh, mm, userName);
+          } else {
+            window.AndroidBridge.scheduleAlarm(hh, mm, userName);
+          }
         }
       } else if (!enabled && hasNativeMethod('cancelAlarm')) {
         window.AndroidBridge.cancelAlarm();
@@ -9947,6 +10660,10 @@
 
   window.onNativeOpenMedicineTab = function() {
     if (!getUserProfile()) return;
+    if (typeof isAppCurrentlyLocked === 'function' && isAppCurrentlyLocked()) {
+      pendingPostUnlockAction = 'open_medicine_tab';
+      return;
+    }
     showView('view-home');
     switchHomeTab(2, true);
     if (typeof window.syncNativeMedicineConfirmations === 'function') {
@@ -10318,7 +11035,7 @@
 
     const notes = getPsychNotesList();
     notes.unshift({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), date: timestamp, text });
-    safeWriteStorageJSON('psych_notes', notes);
+    if (!safeWriteOrWarn('psych_notes', notes)) return;
 
     input.value = '';
     pendingDeleteNoteId = null;
@@ -10440,10 +11157,11 @@
       container.appendChild(emptyCard);
     } else {
       const yesLbl = en ? 'Yes' : 'Sì';
+      const frag = document.createDocumentFragment();
       dates.forEach(d => {
         const info = getDayData(d);
         const cfg = getDayEffectiveConfig(info);
-        const pct = calculateDayPercentage(info);
+        const pct = calculateDayPercentage(info, d);
         const headerSuffix = info.riposo
           ? (en ? '🌿 Rest day' : '🌿 Giornata di riposo')
           : (en ? `Goals: ${pct}%` : `Obiettivi: ${pct}%`);
@@ -10463,9 +11181,7 @@
         content.appendChild(dateDiv);
 
         const mealsDiv = document.createElement('div');
-        const hasMedInfo = cfg.trackMedicine || info.medicine !== null ||
-          (info.medicine_dose_states && Object.keys(info.medicine_dose_states).length > 0) ||
-          (Array.isArray(info.medicine_doses) && info.medicine_doses.length > 0);
+        const hasMedInfo = hasAnyMedicineRecordForDay(info, cfg);
         if (hasMedInfo) {
           mealsDiv.appendChild(document.createTextNode('💊 Med: '));
           const bMed = document.createElement('b');
@@ -10534,8 +11250,9 @@
         }
 
         item.appendChild(content);
-        container.appendChild(item);
+        frag.appendChild(item);
       });
+      container.appendChild(frag);
     }
     showView('view-history');
   }
@@ -10555,15 +11272,13 @@
     const lines = dates.map(d => {
       const info = getDayData(d);
       const cfg = getDayEffectiveConfig(info);
-      const pct = calculateDayPercentage(info);
+      const pct = calculateDayPercentage(info, d);
       const dayHead = info.riposo ? `${formatDisplayDate(d)} (${en ? 'Rest' : 'Riposo'})` : `${formatDisplayDate(d)} (${pct}%)`;
       const bella = info.cosa_bella ? ` | ${en ? 'Good thing' : 'Cosa bella'}: ${info.cosa_bella}` : '';
       const merendaStr = info.merenda === 'green' ? (en ? ' | Snack: Yes' : ' | Merenda: Sì') : '';
       const sleepStr = formatSleepSummary(info);
       const sleepPart = sleepStr ? ` | ${sleepStr}` : '';
-      const hasMedInfo = cfg.trackMedicine || info.medicine !== null ||
-        (info.medicine_dose_states && Object.keys(info.medicine_dose_states).length > 0) ||
-        (Array.isArray(info.medicine_doses) && info.medicine_doses.length > 0);
+      const hasMedInfo = hasAnyMedicineRecordForDay(info, cfg);
       const medPart = hasMedInfo
         ? ` | Med: ${formatMedicineDaySummary(info, cfg, d, en)}`
         : '';
@@ -10785,7 +11500,11 @@
   function triggerSms() {
     const phone = sanitizePhoneUriNumber(getEmergencyPhone());
     if (phone) {
-      const msg = encodeURIComponent("Ciao, sto passando un momento difficile e avrei bisogno di sentirti appena puoi.");
+      const en = getLang() === 'en';
+      const body = en
+        ? "Hi, I'm going through a difficult moment and would really appreciate talking to you when you can."
+        : "Ciao, sto passando un momento difficile e avrei bisogno di sentirti appena puoi.";
+      const msg = encodeURIComponent(body);
       window.location.href = `sms:${phone}?body=${msg}`;
     }
   }
@@ -10900,10 +11619,17 @@
     renderCalendar();
   }
 
-  function getDayActivitySummaryForCalendar(dateKey) {
+  function getDayActivitySummaryForCalendar(dateKey, precomputed = null) {
     const day = getDayData(dateKey);
+    const hasMedV2 = Boolean(
+      day.medicine_entries_v2 &&
+      typeof day.medicine_entries_v2 === 'object' &&
+      !Array.isArray(day.medicine_entries_v2) &&
+      Object.keys(day.medicine_entries_v2).length > 0
+    );
     const hasTracker = Boolean(
       day.riposo || day.merenda === 'green' || day.sonno_ore != null || day.riposino ||
+      hasMedV2 ||
       day.medicine !== null ||
       (day.medicine_dose_states && Object.keys(day.medicine_dose_states).length > 0) ||
       (Array.isArray(day.medicine_doses) && day.medicine_doses.length > 0) ||
@@ -10912,12 +11638,16 @@
       (day.custom && Object.keys(day.custom).length > 0) ||
       day.umore_mattino || day.umore_pomeriggio || day.umore_sera
     );
-    const bricks = getBricks().filter(b => b.date === dateKey);
-    const diaryEntries = getFreeDiaryEntries().filter(e => (e.dateKey || '').startsWith(dateKey));
+    const bricks = precomputed
+      ? (precomputed.bricksByDate.get(dateKey) || [])
+      : getBricks().filter(b => b.date === dateKey);
+    const diaryEntries = precomputed
+      ? (precomputed.diaryByDate.get(dateKey) || [])
+      : getFreeDiaryEntries().filter(e => (e.dateKey || '').startsWith(dateKey));
     const hasGoodThing = Boolean((day.cosa_bella || '').trim());
     return {
       day,
-      pct: calculateDayPercentage(day),
+      pct: calculateDayPercentage(day, dateKey),
       hasTracker,
       bricks,
       diaryEntries,
@@ -10934,21 +11664,37 @@
     const grid = document.getElementById('cal-grid');
     grid.replaceChildren();
 
+    const bricksByDate = new Map();
+    getBricks().forEach(b => {
+      if (!b || !b.date) return;
+      if (!bricksByDate.has(b.date)) bricksByDate.set(b.date, []);
+      bricksByDate.get(b.date).push(b);
+    });
+    const diaryByDate = new Map();
+    getFreeDiaryEntries().forEach(e => {
+      const dk = typeof e?.dateKey === 'string' ? e.dateKey.slice(0, 10) : '';
+      if (!dk) return;
+      if (!diaryByDate.has(dk)) diaryByDate.set(dk, []);
+      diaryByDate.get(dk).push(e);
+    });
+    const precomputed = { bricksByDate, diaryByDate };
+
     const firstDay = new Date(calCurrentYear, calCurrentMonth, 1);
     // Lunedì = 0 ... Domenica = 6
     const startOffset = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(calCurrentYear, calCurrentMonth + 1, 0).getDate();
     const todayKey = getDateKey(0);
+    const frag = document.createDocumentFragment();
 
     for (let i = 0; i < startOffset; i++) {
       const empty = document.createElement('div');
       empty.className = 'cal-cell empty';
-      grid.appendChild(empty);
+      frag.appendChild(empty);
     }
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateKey = `${calCurrentYear}-${String(calCurrentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const info = getDayActivitySummaryForCalendar(dateKey);
+      const info = getDayActivitySummaryForCalendar(dateKey, precomputed);
       const hasAny = info.hasTracker || info.bricks.length > 0 || info.diaryEntries.length > 0 || info.hasGoodThing;
 
       const cell = document.createElement('button');
@@ -10982,13 +11728,14 @@
       cell.appendChild(dots);
 
       cell.addEventListener('click', () => selectCalendarDate(dateKey));
-      grid.appendChild(cell);
+      frag.appendChild(cell);
     }
+    grid.appendChild(frag);
 
-    renderCalendarDayDetail(calSelectedDate);
+    renderCalendarDayDetail(calSelectedDate, precomputed);
   }
 
-  function renderCalendarDayDetail(dateKey) {
+  function renderCalendarDayDetail(dateKey, precomputed = null) {
     const en = getLang() === 'en';
     const box = document.getElementById('cal-day-detail');
     box.replaceChildren();
@@ -11002,7 +11749,7 @@
     });
     box.appendChild(title);
 
-    const info = getDayActivitySummaryForCalendar(dateKey);
+    const info = getDayActivitySummaryForCalendar(dateKey, precomputed);
     const hasAny = info.hasTracker || info.bricks.length > 0 || info.diaryEntries.length > 0 || info.hasGoodThing;
 
     if (!hasAny) {
@@ -11025,9 +11772,7 @@
 
     const dayCfg = getDayEffectiveConfig(d);
     const items = [];
-    const hasMedRecorded = d.medicine !== null ||
-      (d.medicine_dose_states && Object.keys(d.medicine_dose_states).length > 0) ||
-      (Array.isArray(d.medicine_doses) && d.medicine_doses.length > 0);
+    const hasMedRecorded = hasAnyMedicineRecordForDay(d, null);
     if (hasMedRecorded) {
       items.push(`💊 ${en ? 'Medicines' : 'Medicine'}: ${formatMedicineDaySummary(d, dayCfg, dateKey, en)}`);
     }
@@ -11186,10 +11931,13 @@
     let goodThingsCount = 0;
     const recordedDates = new Set(safeReadStorageJSON('all_dates_v3', [], Array.isArray));
     const dailySeries = dates.map(dk => {
+      if (!recordedDates.has(dk)) {
+        return { dateKey: dk, pct: null, avgMood: null, rest: false };
+      }
       const data = getDayData(dk);
       const isRest = Boolean(data.riposo);
       // Giornate di riposo e giornate senza dati non entrano nel calcolo delle percentuali
-      const pct = (!isRest && recordedDates.has(dk)) ? calculateDayPercentage(data) : null;
+      const pct = !isRest ? calculateDayPercentage(data, dk) : null;
       if (pct !== null && pct >= 70) goalDaysCount++;
       if ((data.cosa_bella || '').trim()) goodThingsCount++;
 
@@ -11204,8 +11952,9 @@
       return { dateKey: dk, pct, avgMood, rest: isRest };
     });
 
-    const bricksInRange = getBricks().filter(b => dateSet.has(b.date)).length;
-    const totalBricks = getBricks().length;
+    const allBricks = getBricks();
+    const bricksInRange = allBricks.filter(b => dateSet.has(b.date)).length;
+    const totalBricks = allBricks.length;
     const diaryInRange = getFreeDiaryEntries().filter(e => dateSet.has(e.dateKey)).length;
 
     const sumGrid = document.getElementById('stats-summary-grid');
@@ -11282,6 +12031,8 @@
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', getLang() === 'en' ? 'Mood trend chart' : 'Grafico andamento umore');
     svg.style.width = '100%';
     svg.style.height = 'auto';
 
@@ -11375,6 +12126,8 @@
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', getLang() === 'en' ? 'Daily goals completion chart' : 'Grafico completamento obiettivi giornalieri');
     svg.style.width = '100%';
     svg.style.height = 'auto';
 
@@ -11760,6 +12513,14 @@
     showToast(en ? 'Page deleted' : 'Pagina eliminata');
   }
 
+  let diarySearchDebounceTimer = null;
+  function scheduleRenderDiaryList() {
+    clearTimeout(diarySearchDebounceTimer);
+    diarySearchDebounceTimer = setTimeout(() => {
+      renderDiaryList();
+    }, 180);
+  }
+
   function renderDiaryList() {
     const en = getLang() === 'en';
     const sortBtn = document.getElementById('btn-diary-sort');
@@ -11794,6 +12555,7 @@
       return;
     }
 
+    const frag = document.createDocumentFragment();
     entries.forEach(entry => {
       const item = document.createElement('div');
       item.className = 'list-item';
@@ -11837,8 +12599,9 @@
 
       actions.append(editBtn, delBtn);
       item.append(content, actions);
-      container.appendChild(item);
+      frag.appendChild(item);
     });
+    container.appendChild(frag);
   }
 
   // -------------------------------------------------------------------------
@@ -12251,7 +13014,9 @@
         moodReminderTimes: getMoodReminderTimes(),
         trackAlcol: isTrackAlcolEnabled(),
         trackSostanze: isTrackSostanzeEnabled(),
-        language: getLang()
+        language: getLang(),
+        autoLockTimeoutSec: getAutoLockTimeoutSec(),
+        autoLockOnScreenOff: isAutoLockOnScreenOffEnabled()
       };
     }
 
@@ -12393,7 +13158,7 @@
     return (val === 'green' || val === 'red') ? val : null;
   }
 
-  function sanitizeDayRecordFromImport(rawDay, fallbackPct) {
+  function sanitizeDayRecordFromImport(rawDay, fallbackPct, dateKey = null) {
     const base = createEmptyDayData();
     if (!rawDay || typeof rawDay !== 'object' || Array.isArray(rawDay)) return base;
     base.medicine = sanitizeChoiceValue(rawDay.medicine);
@@ -12474,7 +13239,7 @@
     const snap = normalizeConfigSnapshot(rawDay.configSnapshot);
     if (snap) {
       base.configSnapshot = snap;
-      base.savedPercentage = computePercentageWithConfig(base, snap);
+      base.savedPercentage = computePercentageWithConfig(base, snap, dateKey);
     } else if (typeof rawDay.savedPercentage === 'number' && Number.isFinite(rawDay.savedPercentage) && rawDay.savedPercentage >= 0 && rawDay.savedPercentage <= 100) {
       base.savedPercentage = Math.round(rawDay.savedPercentage);
     } else if (typeof fallbackPct === 'number' && Number.isFinite(fallbackPct) && fallbackPct >= 0 && fallbackPct <= 100) {
@@ -12492,11 +13257,22 @@
     showToast(getLang() === 'en' ? 'Restore cancelled' : 'Ripristino annullato');
   }
 
+  const MAX_BACKUP_IMPORT_BYTES = 10 * 1024 * 1024;
+
   function importDataFromJSON(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const en = getLang() === 'en';
+    if (typeof file.size === 'number' && file.size > MAX_BACKUP_IMPORT_BYTES) {
+      showToast(en ? 'Backup file is too large (max 10 MB).' : 'File di backup troppo grande (massimo 10 MB).');
+      event.target.value = '';
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      showToast(en ? 'Could not read the selected backup file.' : 'Impossibile leggere il file di backup selezionato.');
+      event.target.value = '';
+    };
     reader.onload = (e) => {
       try {
         const payload = JSON.parse(String(e.target.result || ''));
@@ -12560,8 +13336,12 @@
     try {
       const cats = payload.categories;
       let restoredParts = 0;
+      let writeFailures = 0;
+      const trackSet = (k, v) => { if (!safeSetStorageItem(k, v)) writeFailures++; };
+      const trackWriteJson = (k, v) => { if (!safeWriteStorageJSON(k, v)) writeFailures++; };
       let restoredV2TherapiesDirectly = false;
       let shouldMigrateLegacyImportToV2 = false;
+      const importedV2MedMeta = new Map();
 
       if (cats.profile && typeof cats.profile === 'object' && !Array.isArray(cats.profile)) {
         const p = cats.profile;
@@ -12572,25 +13352,25 @@
             bdayMonth: /^\d{2}$/.test(String(p.userProfile.bdayMonth || '')) ? String(p.userProfile.bdayMonth) : '01',
             gender: ['m', 'f', 'neutral'].includes(p.userProfile.gender) ? p.userProfile.gender : 'neutral'
           };
-          safeWriteStorageJSON('user_profile_v1', cleanProf);
-          safeSetStorageItem('user_gender_v1', cleanProf.gender);
+          trackWriteJson('user_profile_v1', cleanProf);
+          trackSet('user_gender_v1', cleanProf.gender);
         }
         if (typeof p.themeId === 'string' && SERENITY_THEMES.some(t => t.id === p.themeId)) {
-          safeSetStorageItem('selected_theme_id', p.themeId);
+          trackSet('selected_theme_id', p.themeId);
         }
         if (typeof p.appearanceMode === 'string' && ['auto', 'light', 'dark'].includes(p.appearanceMode)) {
-          safeSetStorageItem('appearance_mode_v1', p.appearanceMode);
+          trackSet('appearance_mode_v1', p.appearanceMode);
         }
-        if (typeof p.alarmTime === 'string' && /^\d{2}:\d{2}$/.test(p.alarmTime)) {
-          safeSetStorageItem('alarm_time', p.alarmTime);
+        if (typeof p.alarmTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.alarmTime)) {
+          trackSet('alarm_time', p.alarmTime);
         }
-        if (typeof p.alarmEnabled === 'boolean') safeSetStorageItem('alarm_enabled', String(p.alarmEnabled));
-        if (typeof p.moodNotifEnabled === 'boolean') safeSetStorageItem('mood_notif_enabled', String(p.moodNotifEnabled));
+        if (typeof p.alarmEnabled === 'boolean') trackSet('alarm_enabled', String(p.alarmEnabled));
+        if (typeof p.moodNotifEnabled === 'boolean') trackSet('mood_notif_enabled', String(p.moodNotifEnabled));
         if (typeof p.emergencyPhone === 'string' && p.emergencyPhone.trim()) {
-          safeSetStorageItem('emergency_phone', p.emergencyPhone.trim().slice(0, 32));
+          trackSet('emergency_phone', p.emergencyPhone.trim().slice(0, 32));
         }
         if (typeof p.emergencyNumber === 'string' && isValidEmergencyNumber(p.emergencyNumber)) {
-          safeSetStorageItem('emergency_number_v1', p.emergencyNumber.trim());
+          trackSet('emergency_number_v1', p.emergencyNumber.trim());
           applyEmergencyNumberUI();
         }
         if (Array.isArray(p.customGoals)) {
@@ -12600,9 +13380,9 @@
               id: sanitizeImportedId(g.id, 'cg'),
               label: g.label.trim().slice(0, 120)
             }));
-          safeWriteStorageJSON('custom_goals_list', cleanGoals);
+          trackWriteJson('custom_goals_list', cleanGoals);
         }
-        if (typeof p.trackMedicine === 'boolean') safeSetStorageItem('track_medicine_v1', String(p.trackMedicine));
+        if (typeof p.trackMedicine === 'boolean') trackSet('track_medicine_v1', String(p.trackMedicine));
         if (p.medicineSchedule && typeof p.medicineSchedule === 'object') saveMedicineSchedule(p.medicineSchedule);
         if (p.medicineTherapiesV2 && typeof p.medicineTherapiesV2 === 'object' && !Array.isArray(p.medicineTherapiesV2)) {
           saveMedicineTherapiesV2(p.medicineTherapiesV2);
@@ -12611,9 +13391,16 @@
           shouldMigrateLegacyImportToV2 = true;
         }
         if (p.moodReminderTimes && typeof p.moodReminderTimes === 'object') saveMoodReminderTimes(p.moodReminderTimes);
-        if (typeof p.trackAlcol === 'boolean') safeSetStorageItem('track_alcol_v1', String(p.trackAlcol));
-        if (typeof p.trackSostanze === 'boolean') safeSetStorageItem('track_sostanze_v1', String(p.trackSostanze));
-        if (p.language === 'en' || p.language === 'it') safeSetStorageItem('app_lang_v1', p.language);
+        if (typeof p.trackAlcol === 'boolean') trackSet('track_alcol_v1', String(p.trackAlcol));
+        if (typeof p.trackSostanze === 'boolean') trackSet('track_sostanze_v1', String(p.trackSostanze));
+        if (p.language === 'en' || p.language === 'it') trackSet('app_lang_v1', p.language);
+        if (p.autoLockTimeoutSec !== undefined && p.autoLockTimeoutSec !== null) {
+          setAutoLockTimeoutSec(p.autoLockTimeoutSec);
+        }
+        if (typeof p.autoLockOnScreenOff === 'boolean') {
+          setAutoLockOnScreenOffEnabled(p.autoLockOnScreenOff);
+        }
+        if (typeof syncNativeAutoLockConfig === 'function') syncNativeAutoLockConfig();
         restoredParts++;
       }
 
@@ -12624,20 +13411,36 @@
         cats.days.forEach(item => {
           if (item && isValidDateKeyFormat(item.date) && item.data && typeof item.data === 'object') {
             const prevDay = safeReadStorageJSON('day_v3_' + item.date, null, o => o && typeof o === 'object' && !Array.isArray(o));
-            const cleanDay = sanitizeDayRecordFromImport(item.data, item.percentage);
+            const cleanDay = sanitizeDayRecordFromImport(item.data, item.percentage, item.date);
             // If importing a legacy v1 day (no medicine_entries_v2) over an existing v2 day, preserve existing v2 entries!
             if (!cleanDay.medicine_entries_v2 && prevDay && prevDay.medicine_entries_v2 && typeof prevDay.medicine_entries_v2 === 'object' && Object.keys(prevDay.medicine_entries_v2).length > 0) {
               cleanDay.medicine_entries_v2 = { ...prevDay.medicine_entries_v2 };
             }
-            safeWriteStorageJSON('day_v3_' + item.date, cleanDay);
+            if (cleanDay.medicine_entries_v2 && typeof cleanDay.medicine_entries_v2 === 'object') {
+              Object.entries(cleanDay.medicine_entries_v2).forEach(([mId, mEntry]) => {
+                if (!importedV2MedMeta.has(mId)) {
+                  importedV2MedMeta.set(mId, {
+                    name: (mEntry && typeof mEntry.medName === 'string' && mEntry.medName.trim()) ? mEntry.medName.trim() : 'Medicinale',
+                    doseTimes: Array.isArray(mEntry?.doseTimes) && mEntry.doseTimes.length ? mEntry.doseTimes : ['08:30'],
+                    earliestDate: item.date
+                  });
+                } else {
+                  const prevMeta = importedV2MedMeta.get(mId);
+                  if (item.date < prevMeta.earliestDate) prevMeta.earliestDate = item.date;
+                }
+              });
+            }
+            trackWriteJson('day_v3_' + item.date, cleanDay);
             importedDayKeys.push(item.date);
             existingDates.add(item.date);
-            const pct = calculateDayPercentage(cleanDay);
+            const pct = calculateDayPercentage(cleanDay, item.date);
             const earned = Array.isArray(item.milestones)
               ? item.milestones.map(Number).filter(n => [30, 50, 70, 100].includes(n))
               : [30, 50, 70, 100].filter(th => pct >= th);
             if (earned.length) {
-              safeWriteStorageJSON('day_milestones_v1_' + item.date, earned);
+              trackWriteJson('day_milestones_v1_' + item.date, earned);
+            } else {
+              safeRemoveStorageItem('day_milestones_v1_' + item.date);
             }
             if (pct >= 70 && (!lastGoalDate || item.date > lastGoalDate)) {
               lastGoalDate = item.date;
@@ -12645,12 +13448,12 @@
           }
         });
         const sortedAllDates = Array.from(existingDates).sort();
-        safeWriteStorageJSON('all_dates_v3', sortedAllDates);
+        trackWriteJson('all_dates_v3', sortedAllDates);
 
         let recomputedGoalDays = 0;
         sortedAllDates.forEach(dk => {
           const dObj = getDayData(dk);
-          if (!dObj.riposo && calculateDayPercentage(dObj) >= 70) {
+          if (!dObj.riposo && calculateDayPercentage(dObj, dk) >= 70) {
             recomputedGoalDays++;
           }
         });
@@ -12658,8 +13461,8 @@
           ? Number(cats.progressMeta.streakCount)
           : 0;
         const bestCount = Math.max(checkStreakOnLoad(), recomputedGoalDays, importedStreak);
-        safeSetStorageItem('streak_count_v3', String(bestCount));
-        if (lastGoalDate) safeSetStorageItem('last_success_date_v3', lastGoalDate);
+        trackSet('streak_count_v3', String(bestCount));
+        if (lastGoalDate) trackSet('last_success_date_v3', lastGoalDate);
         restoredParts++;
       }
 
@@ -12671,7 +13474,7 @@
             text: b.text.trim().slice(0, 600),
             date: isValidDateKeyFormat(b.date) ? b.date : ''
           }));
-        safeWriteStorageJSON('my_bricks_v1', cleanBricks);
+        trackWriteJson('my_bricks_v1', cleanBricks);
         restoredParts++;
       }
 
@@ -12709,7 +13512,7 @@
             title: typeof d.title === 'string' ? d.title.slice(0, 140) : '',
             text: d.text.slice(0, 10000)
           }));
-        safeWriteStorageJSON('free_diary_v1', cleanDiary);
+        trackWriteJson('free_diary_v1', cleanDiary);
         restoredParts++;
       }
 
@@ -12734,7 +13537,7 @@
             };
           })
           .filter(Boolean);
-        safeWriteStorageJSON('future_letters_v1', cleanLetters);
+        trackWriteJson('future_letters_v1', cleanLetters);
         restoredParts++;
       }
 
@@ -12746,7 +13549,7 @@
             date: typeof n.date === 'string' ? n.date.slice(0, 40) : '',
             text: n.text.slice(0, 10000)
           }));
-        safeWriteStorageJSON('psych_notes', cleanNotes);
+        trackWriteJson('psych_notes', cleanNotes);
         restoredParts++;
       }
 
@@ -12757,7 +13560,7 @@
             id: sanitizeImportedId(a.id, 'anchor'),
             text: a.text.trim().slice(0, 1000)
           }));
-        safeWriteStorageJSON('my_anchors', cleanAnchors);
+        trackWriteJson('my_anchors', cleanAnchors);
         restoredParts++;
       }
 
@@ -12776,7 +13579,7 @@
             .filter(item => typeof item === 'string' && item.trim().length > 0 && !builtinSet.has(item.trim()))
             .map(item => item.trim().slice(0, 500))
         ));
-        safeWriteStorageJSON('custom_dedications', cleanCustomDedications);
+        trackWriteJson('custom_dedications', cleanCustomDedications);
         restoredParts++;
       }
 
@@ -12793,74 +13596,122 @@
       if (importedDayKeys.length > 0) {
         integrateLegacyV1DayRecordsIntoV2(importedDayKeys);
       }
+      // Register archived catalog entries for any restored v2 day medIds missing from therapies catalog (DATA-A3)
+      if (importedV2MedMeta.size > 0) {
+        const currentV2 = getMedicineTherapiesV2();
+        const existingIds = new Set((currentV2.medicines || []).map(m => m.id));
+        const missingEntries = [];
+        importedV2MedMeta.forEach((meta, mId) => {
+          if (!existingIds.has(mId)) {
+            missingEntries.push(sanitizeMedicineTherapyItemV2({
+              id: mId,
+              slotIndex: -1,
+              name: meta.name,
+              status: 'deleted',
+              remindersEnabled: false,
+              recurrence: 'weekdays',
+              weekdays: ALL_WEEKDAYS_V2,
+              anchorDate: meta.earliestDate,
+              doseTimes: meta.doseTimes,
+              createdAt: meta.earliestDate,
+              prescribedConfirmed: false,
+              deactivatedAt: meta.earliestDate,
+              activeRanges: []
+            }, meta.earliestDate, mId));
+          }
+        });
+        if (missingEntries.length > 0) {
+          saveMedicineTherapiesV2({
+            ...currentV2,
+            medicines: [...(currentV2.medicines || []), ...missingEntries]
+          });
+        }
+      }
       migrateHistoricalTrophies();
       applyTheme(localStorage.getItem('selected_theme_id') || 'salvia');
       applyGenderTextsToDOM();
       buildSleepSelects();
+      syncNativeMorningPhrasesMeta();
       syncNativeAlarmIfEnabled();
       syncNativeMoodNotifications();
       syncNativeMedicineReminders();
       await renderHome();
       showView('view-home');
-      showToast(getLang() === 'en' ? 'Backup restored successfully! ✨' : 'Backup ripristinato con successo! ✨');
+      const finalEn = getLang() === 'en';
+      if (writeFailures > 0) {
+        showToast(finalEn
+          ? 'Backup partially restored (device storage nearly full).'
+          : 'Backup ripristinato solo in parte (spazio di archiviazione quasi pieno).');
+      } else {
+        showToast(finalEn ? 'Backup restored successfully! ✨' : 'Backup ripristinato con successo! ✨');
+      }
     } catch (err) {
       showToast(en ? 'Error while restoring backup' : 'Errore durante il ripristino del backup');
     }
   }
 
   function buildReadableExportHtml(payload) {
-    const profName = payload.categories.profile?.userProfile?.name || getUserProfile()?.name || 'Il mio percorso';
+    const en = getLang() === 'en';
+    const profName = payload.categories.profile?.userProfile?.name || getUserProfile()?.name || (en ? 'My journey' : 'Il mio percorso');
     const sections = [];
 
     if (payload.categories.trophies) {
       const unlockedMap = payload.categories.trophies;
       const items = TROPHY_DEFINITIONS.map(t => {
         const rec = unlockedMap[t.threshold];
-        return `<li><b>${escapeHtml(t.icon)} ${escapeHtml(t.name)} (${t.threshold}%):</b> ${rec ? 'Conquistato il ' + escapeHtml(formatDisplayDate(rec.unlockedAt)) : 'In attesa'}</li>`;
+        const statusStr = rec
+          ? (en ? 'Unlocked on ' : 'Conquistato il ') + escapeHtml(formatDisplayDate(rec.unlockedAt))
+          : (en ? 'Pending' : 'In attesa');
+        return `<li><b>${escapeHtml(t.icon)} ${escapeHtml(en ? (t.nameEn || t.name) : t.name)} (${t.threshold}%):</b> ${statusStr}</li>`;
       }).concat(THERAPY_TROPHY_DEFINITIONS.map(tb => {
         const rec = unlockedMap[tb.id];
-        return `<li><b>${escapeHtml(tb.icon)} ${escapeHtml(tb.name)}:</b> ${rec ? 'Conquistato il ' + escapeHtml(formatDisplayDate(rec.unlockedAt)) : 'In attesa'}</li>`;
+        const statusStr = rec
+          ? (en ? 'Unlocked on ' : 'Conquistato il ') + escapeHtml(formatDisplayDate(rec.unlockedAt))
+          : (en ? 'Pending' : 'In attesa');
+        return `<li><b>${escapeHtml(tb.icon)} ${escapeHtml(en ? (tb.nameEn || tb.name) : tb.name)}:</b> ${statusStr}</li>`;
       })).join('');
-      sections.push(`<h2>🏅 La mia bacheca dei traguardi</h2><ul>${items}</ul>`);
+      sections.push(`<h2>🏅 ${en ? 'My milestone board' : 'La mia bacheca dei traguardi'}</h2><ul>${items}</ul>`);
     }
 
     if (payload.categories.weeklySummaries) {
       const rows = payload.categories.weeklySummaries.map(w =>
-        `<li>Dal <b>${escapeHtml(formatDisplayDate(w.from))}</b> al <b>${escapeHtml(formatDisplayDate(w.to))}</b>: ${w.positiveSteps} passi compiuti, ${w.goalDaysOver70} giornate ≥ 70%</li>`
+        en
+          ? `<li>From <b>${escapeHtml(formatDisplayDate(w.from))}</b> to <b>${escapeHtml(formatDisplayDate(w.to))}</b>: ${w.positiveSteps} steps completed, ${w.goalDaysOver70} days ≥ 70%</li>`
+          : `<li>Dal <b>${escapeHtml(formatDisplayDate(w.from))}</b> al <b>${escapeHtml(formatDisplayDate(w.to))}</b>: ${w.positiveSteps} passi compiuti, ${w.goalDaysOver70} giornate ≥ 70%</li>`
       ).join('');
-      sections.push(`<h2>🌿 Riepiloghi settimanali</h2><ul>${rows}</ul>`);
+      sections.push(`<h2>🌿 ${en ? 'Weekly summaries' : 'Riepiloghi settimanali'}</h2><ul>${rows}</ul>`);
     }
 
     if (payload.categories.days) {
       const rows = payload.categories.days.slice().reverse().map(item => {
         const d = item.data;
-        const pctLbl = d.riposo ? 'Riposo' : `${item.percentage}%`;
+        const pctLbl = d.riposo ? (en ? 'Rest' : 'Riposo') : `${item.percentage}%`;
         const dayCfg = getDayEffectiveConfig(d);
-        const hasMedInfo = dayCfg.trackMedicine || d.medicine !== null ||
-          (d.medicine_dose_states && Object.keys(d.medicine_dose_states).length > 0) ||
-          (Array.isArray(d.medicine_doses) && d.medicine_doses.length > 0);
-        const medPart = hasMedInfo ? `Med ${escapeHtml(formatMedicineDaySummary(d, dayCfg, item.date, false))}, ` : '';
-        const merPart = d.merenda === 'green' ? ', Merenda ✓' : '';
+        const hasMedInfo = hasAnyMedicineRecordForDay(d, dayCfg);
+        const medPart = hasMedInfo ? `Med ${escapeHtml(formatMedicineDaySummary(d, dayCfg, item.date, en))}, ` : '';
+        const merPart = d.merenda === 'green' ? (en ? ', Snack ✓' : ', Merenda ✓') : '';
         const sleepStr = formatSleepSummary(d);
         const sleepPart = sleepStr ? `, ${escapeHtml(sleepStr)}` : '';
-        const bella = d.cosa_bella ? ` — <i>Cosa bella: ${escapeHtml(d.cosa_bella)}</i>` : '';
-        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${pctLbl}): ${medPart}Col/Pra/Cen ${d.colazione === 'green' ? '✓' : '-'}/${d.pranzo === 'green' ? '✓' : '-'}/${d.cena === 'green' ? '✓' : '-'}${merPart}${sleepPart}, Umore ${escapeHtml(d.umore_mattino || '-')} / ${escapeHtml(d.umore_pomeriggio || '-')} / ${escapeHtml(d.umore_sera || '-')}${bella}</li>`;
+        const bella = d.cosa_bella ? ` — <i>${en ? 'Good thing' : 'Cosa bella'}: ${escapeHtml(d.cosa_bella)}</i>` : '';
+        const mealsLbl = en ? 'Brk/Lun/Din' : 'Col/Pra/Cen';
+        const moodLbl = en ? 'Mood' : 'Umore';
+        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${pctLbl}): ${medPart}${mealsLbl} ${d.colazione === 'green' ? '✓' : '-'}/${d.pranzo === 'green' ? '✓' : '-'}/${d.cena === 'green' ? '✓' : '-'}${merPart}${sleepPart}, ${moodLbl} ${escapeHtml(formatMoodDisplay(d.umore_mattino) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_pomeriggio) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_sera) || '-')}${bella}</li>`;
       }).join('');
-      sections.push(`<h2>📅 Storico giornate</h2><ul>${rows || '<li>Nessuna giornata registrata</li>'}</ul>`);
+      sections.push(`<h2>📅 ${en ? 'Daily history' : 'Storico giornate'}</h2><ul>${rows || `<li>${en ? 'No days recorded' : 'Nessuna giornata registrata'}</li>`}</ul>`);
     }
 
     if (payload.categories.bricks) {
       const rows = payload.categories.bricks.map(b =>
         `<li><b>${escapeHtml(formatDisplayDate(b.date || ''))}:</b> ${escapeHtml(b.text)}</li>`
       ).join('');
-      sections.push(`<h2>🧱 I miei mattoncini</h2><ul>${rows || '<li>Nessun mattoncino posato</li>'}</ul>`);
+      sections.push(`<h2>🧱 ${en ? 'My bricks' : 'I miei mattoncini'}</h2><ul>${rows || `<li>${en ? 'No bricks placed' : 'Nessun mattoncino posato'}</li>`}</ul>`);
     }
 
     if (payload.categories.freeDiary) {
       const rows = payload.categories.freeDiary.map(e =>
         `<div class="box"><div class="meta">${escapeHtml(e.createdAt)} ${e.title ? '— ' + escapeHtml(e.title) : ''}</div><p>${escapeHtml(e.text).replace(/\n/g, '<br>')}</p></div>`
       ).join('');
-      sections.push(`<h2>📔 Diario libero</h2>${rows || '<p>Nessuna pagina scritta</p>'}`);
+      sections.push(`<h2>📔 ${en ? 'Free diary' : 'Diario libero'}</h2>${rows || `<p>${en ? 'No pages written' : 'Nessuna pagina scritta'}</p>`}`);
     }
 
     if (payload.categories.futureLetters) {
@@ -12868,31 +13719,34 @@
       const rows = payload.categories.futureLetters.map(l => {
         const visibleBody = (l.unlockDate && l.unlockDate <= today)
           ? l.body
-          : '[Lettera sigillata fino alla data stabilita]';
-        return `<div class="box"><div class="meta">${escapeHtml(l.title || 'Lettera')} (Scritta il ${escapeHtml(formatDisplayDate(l.createdAt))}, per il ${escapeHtml(formatDisplayDate(l.unlockDate))})</div><p>${escapeHtml(visibleBody).replace(/\n/g, '<br>')}</p></div>`;
+          : (en ? '[Letter sealed until the chosen date]' : '[Lettera sigillata fino alla data stabilita]');
+        const metaTxt = en
+          ? `${escapeHtml(l.title || 'Letter')} (Written on ${escapeHtml(formatDisplayDate(l.createdAt))}, for ${escapeHtml(formatDisplayDate(l.unlockDate))})`
+          : `${escapeHtml(l.title || 'Lettera')} (Scritta il ${escapeHtml(formatDisplayDate(l.createdAt))}, per il ${escapeHtml(formatDisplayDate(l.unlockDate))})`;
+        return `<div class="box"><div class="meta">${metaTxt}</div><p>${escapeHtml(visibleBody).replace(/\n/g, '<br>')}</p></div>`;
       }).join('');
-      sections.push(`<h2>✉️ Lettere a sé stessi</h2>${rows || '<p>Nessuna lettera presente</p>'}`);
+      sections.push(`<h2>✉️ ${en ? 'Letters to myself' : 'Lettere a sé stessi'}</h2>${rows || `<p>${en ? 'No letters saved' : 'Nessuna lettera presente'}</p>`}`);
     }
 
     if (payload.categories.psychologistNotes) {
       const rows = payload.categories.psychologistNotes.map(n =>
         `<div class="box"><div class="meta">${escapeHtml(n.date)}</div><p>${escapeHtml(n.text).replace(/\n/g, '<br>')}</p></div>`
       ).join('');
-      sections.push(`<h2>📝 Appunti per lo psicologo</h2>${rows || '<p>Nessun appunto presente</p>'}`);
+      sections.push(`<h2>📝 ${en ? 'Therapist notes' : 'Appunti per lo psicologo'}</h2>${rows || `<p>${en ? 'No notes saved' : 'Nessun appunto presente'}</p>`}`);
     }
 
     if (payload.categories.anchors) {
       const rows = payload.categories.anchors.map(a => `<li>⚓ ${escapeHtml(a.text)}</li>`).join('');
-      sections.push(`<h2>⚓ Le mie ancore</h2><ul>${rows || '<li>Nessuna ancora salvata</li>'}</ul>`);
+      sections.push(`<h2>⚓ ${en ? 'My anchors' : 'Le mie ancore'}</h2><ul>${rows || `<li>${en ? 'No anchors saved' : 'Nessuna ancora salvata'}</li>`}</ul>`);
     }
 
     if (payload.categories.customDedications && payload.categories.customDedications.length) {
       const rows = payload.categories.customDedications.map(d => `<li>💌 ${escapeHtml(d)}</li>`).join('');
-      sections.push(`<h2>💌 Pensieri personalizzati</h2><ul>${rows}</ul>`);
+      sections.push(`<h2>💌 ${en ? 'Custom thoughts' : 'Pensieri personalizzati'}</h2><ul>${rows}</ul>`);
     }
 
     return `<!DOCTYPE html>
-<html lang="it">
+<html lang="${en ? 'en' : 'it'}">
 <head>
 <meta charset="UTF-8">
 <title>Un Passo Alla Volta - ${escapeHtml(profName)}</title>
@@ -12908,7 +13762,7 @@
 </head>
 <body>
   <h1>🌿 Un Passo Alla Volta — ${escapeHtml(profName)}</h1>
-  <p class="meta">Documento generato offline il ${escapeHtml(payload.exportedDateDisplay)}</p>
+  <p class="meta">${en ? 'Offline document generated on' : 'Documento generato offline il'} ${escapeHtml(payload.exportedDateDisplay)}</p>
   ${sections.join('\n')}
 </body>
 </html>`;
@@ -12931,12 +13785,21 @@
   }
 
   function printExportReport() {
+    const en = getLang() === 'en';
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast(getLang() === 'en' ? 'Select at least one category to print' : 'Seleziona almeno una categoria da stampare');
+      showToast(en ? 'Select at least one category to print' : 'Seleziona almeno una categoria da stampare');
       return;
     }
     const docHtml = buildReadableExportHtml(payload);
+    if (hasNativeMethod('printHtml')) {
+      try {
+        const jobTitle = `Un Passo Alla Volta - ${getDateKey(0)}`;
+        if (window.AndroidBridge.printHtml(docHtml, jobTitle)) {
+          return;
+        }
+      } catch (e) {}
+    }
     try {
       const iframe = document.createElement('iframe');
       iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
@@ -12954,29 +13817,62 @@
       try {
         window.print();
       } catch (e2) {
-        showToast(getLang() === 'en' ? 'Printing unavailable here, use Download HTML' : 'Stampa non disponibile in questa finestra, usa Scarica HTML');
+        showToast(en ? 'Printing unavailable here, use Download HTML' : 'Stampa non disponibile in questa finestra, usa Scarica HTML');
       }
     }
   }
 
   function shareExportSummaryText() {
+    const en = getLang() === 'en';
     const payload = buildSelectedExportPayload();
     if (Object.keys(payload.categories).length === 0) {
-      showToast(getLang() === 'en' ? 'Select at least one category' : 'Seleziona almeno una categoria');
+      showToast(en ? 'Select at least one category' : 'Seleziona almeno una categoria');
       return;
     }
-    const lines = [`Un Passo Alla Volta — Riepilogo (${payload.exportedDateDisplay})`];
+    const lines = [
+      en
+        ? `Un Passo Alla Volta — Summary (${payload.exportedDateDisplay})`
+        : `Un Passo Alla Volta — Riepilogo (${payload.exportedDateDisplay})`
+    ];
+    if (payload.categories.days) {
+      lines.push(`\n📅 ${en ? 'Days' : 'Giornate'} (${payload.categories.days.length}):`);
+      payload.categories.days.slice(-14).reverse().forEach(item => {
+        const d = item.data || {};
+        const dayCfg = getDayEffectiveConfig(d);
+        const pctLbl = d.riposo ? (en ? 'Rest' : 'Riposo') : `${item.percentage}%`;
+        const medStr = hasAnyMedicineRecordForDay(d, dayCfg)
+          ? ` | Med: ${formatMedicineDaySummary(d, dayCfg, item.date, en)}`
+          : '';
+        lines.push(`- ${formatDisplayDate(item.date)} (${pctLbl})${medStr}`);
+      });
+    }
+    if (payload.categories.weeklySummaries) {
+      lines.push(`\n🌿 ${en ? 'Weekly summaries' : 'Riepiloghi settimanali'} (${payload.categories.weeklySummaries.length}):`);
+      payload.categories.weeklySummaries.forEach(w => {
+        lines.push(en
+          ? `- ${formatDisplayDate(w.from)}–${formatDisplayDate(w.to)}: ${w.positiveSteps} steps, ${w.goalDaysOver70} days ≥ 70%`
+          : `- ${formatDisplayDate(w.from)}–${formatDisplayDate(w.to)}: ${w.positiveSteps} passi, ${w.goalDaysOver70} gg ≥ 70%`);
+      });
+    }
     if (payload.categories.bricks) {
-      lines.push(`\n🧱 Mattoncini (${payload.categories.bricks.length}):`);
+      lines.push(`\n🧱 ${en ? 'Bricks' : 'Mattoncini'} (${payload.categories.bricks.length}):`);
       payload.categories.bricks.slice(0, 10).forEach(b => lines.push(`- ${b.text}`));
     }
     if (payload.categories.freeDiary) {
-      lines.push(`\n📔 Diario libero (${payload.categories.freeDiary.length} pagine):`);
+      lines.push(`\n📔 ${en ? 'Free diary' : 'Diario libero'} (${payload.categories.freeDiary.length} ${en ? 'pages' : 'pagine'}):`);
       payload.categories.freeDiary.slice(0, 10).forEach(e => lines.push(`- [${e.createdAt}] ${e.title ? e.title + ': ' : ''}${e.text}`));
     }
     if (payload.categories.psychologistNotes) {
-      lines.push(`\n📝 Appunti psicologo (${payload.categories.psychologistNotes.length}):`);
+      lines.push(`\n📝 ${en ? 'Therapist notes' : 'Appunti psicologo'} (${payload.categories.psychologistNotes.length}):`);
       payload.categories.psychologistNotes.forEach(n => lines.push(`- [${n.date}] ${n.text}`));
+    }
+    if (payload.categories.anchors) {
+      lines.push(`\n⚓ ${en ? 'Anchors' : 'Ancore'} (${payload.categories.anchors.length}):`);
+      payload.categories.anchors.slice(0, 10).forEach(a => lines.push(`- ${a.text}`));
+    }
+    if (payload.categories.customDedications && payload.categories.customDedications.length) {
+      lines.push(`\n💌 ${en ? 'Custom thoughts' : 'Pensieri personalizzati'} (${payload.categories.customDedications.length}):`);
+      payload.categories.customDedications.slice(0, 10).forEach(d => lines.push(`- ${d}`));
     }
     shareText(lines.join('\n'));
   }
@@ -12987,9 +13883,136 @@
   const PIN_HASH_SALT_V1 = 'un_passo_alla_volta_pin_salt_v1::';
   const PIN_EXTRA_SALT_V1 = 'un_passo_alla_volta_extra_salt_v1::';
   const PBKDF2_ITERATIONS_V2 = 150000;
-  let forcePinResetAfterRecovery = false;
-  let pinFailedAttemptsCount = 0;
-  let pinLockoutUntilMs = 0;
+  let forcePinResetAfterRecovery = localStorage.getItem('app_pin_reset_pending_v1') === 'true';
+  let pinFailedAttemptsCount = Math.max(0, parseInt(localStorage.getItem('pin_failed_attempts_v1') || '0', 10) || 0);
+  let pinLockoutUntilMs = Math.max(0, parseInt(localStorage.getItem('pin_lockout_until_v1') || '0', 10) || 0);
+
+  function syncPinRateLimitFromStorage() {
+    pinFailedAttemptsCount = Math.max(
+      pinFailedAttemptsCount,
+      parseInt(localStorage.getItem('pin_failed_attempts_v1') || '0', 10) || 0
+    );
+    pinLockoutUntilMs = Math.max(
+      pinLockoutUntilMs,
+      parseInt(localStorage.getItem('pin_lockout_until_v1') || '0', 10) || 0
+    );
+  }
+
+  function recordPinFailedAttempt() {
+    syncPinRateLimitFromStorage();
+    pinFailedAttemptsCount += 1;
+    safeSetStorageItem('pin_failed_attempts_v1', String(pinFailedAttemptsCount));
+    if (pinFailedAttemptsCount >= 5) {
+      const penaltySec = Math.min(300, 15 * Math.pow(2, pinFailedAttemptsCount - 5));
+      pinLockoutUntilMs = Date.now() + penaltySec * 1000;
+      safeSetStorageItem('pin_lockout_until_v1', String(pinLockoutUntilMs));
+    }
+  }
+
+  function resetPinRateLimit() {
+    pinFailedAttemptsCount = 0;
+    pinLockoutUntilMs = 0;
+    safeRemoveStorageItem('pin_failed_attempts_v1');
+    safeRemoveStorageItem('pin_lockout_until_v1');
+  }
+
+  function checkPinLockoutAndWarn() {
+    syncPinRateLimitFromStorage();
+    if (pinLockoutUntilMs > Date.now()) {
+      const en = getLang() === 'en';
+      const waitSec = Math.ceil((pinLockoutUntilMs - Date.now()) / 1000);
+      showPinError(en
+        ? `Too many attempts. Please wait ${waitSec} seconds before trying again.`
+        : `Troppi tentativi errati. Attendi ${waitSec} secondi prima di riprovare.`);
+      return true;
+    }
+    return false;
+  }
+
+  const AUTO_LOCK_ALLOWED_TIMEOUTS = [0, 30, 60, 300, 900];
+  const AUTO_LOCK_DEFAULT_TIMEOUT_SEC = 60;
+  let isAppLockedState = false;
+  let pendingPostUnlockAction = null;
+  let lastUserActivityMs = Date.now();
+  let webHiddenAtMs = null;
+  let lastBiometricCancelAtMs = 0;
+
+  function sanitizeAutoLockTimeoutSec(rawVal) {
+    const num = Number(rawVal);
+    if (!Number.isFinite(num)) return AUTO_LOCK_DEFAULT_TIMEOUT_SEC;
+    return AUTO_LOCK_ALLOWED_TIMEOUTS.includes(num) ? num : AUTO_LOCK_DEFAULT_TIMEOUT_SEC;
+  }
+
+  function getAutoLockTimeoutSec() {
+    const raw = localStorage.getItem('app_autolock_timeout_sec_v1');
+    if (raw === null || raw === '') return AUTO_LOCK_DEFAULT_TIMEOUT_SEC;
+    return sanitizeAutoLockTimeoutSec(raw);
+  }
+
+  function setAutoLockTimeoutSec(sec) {
+    const clean = sanitizeAutoLockTimeoutSec(sec);
+    safeSetStorageItem('app_autolock_timeout_sec_v1', String(clean));
+    return clean;
+  }
+
+  function isAutoLockOnScreenOffEnabled() {
+    const raw = localStorage.getItem('app_autolock_screen_off_v1');
+    return raw === null ? true : raw !== 'false';
+  }
+
+  function setAutoLockOnScreenOffEnabled(enabled) {
+    safeSetStorageItem('app_autolock_screen_off_v1', enabled ? 'true' : 'false');
+    return Boolean(enabled);
+  }
+
+  function isAppCurrentlyLocked() {
+    if (isAppLockedState) return true;
+    const ov = document.getElementById('pin-overlay');
+    if (!ov || !ov.classList.contains('show')) return false;
+    const unlockVis = document.getElementById('pin-mode-unlock')?.style.display !== 'none';
+    const setupVis = document.getElementById('pin-mode-setup')?.style.display !== 'none';
+    return unlockVis || (setupVis && (forcePinResetAfterRecovery || localStorage.getItem('app_pin_reset_pending_v1') === 'true'));
+  }
+
+  function syncNativeAutoLockConfig() {
+    const pinActive = hasStoredPin() || localStorage.getItem('app_pin_reset_pending_v1') === 'true';
+    const timeoutSec = getAutoLockTimeoutSec();
+    const lockScreenOff = isAutoLockOnScreenOffEnabled();
+    if (hasNativeMethod('syncAutoLockConfig')) {
+      try {
+        window.AndroidBridge.syncAutoLockConfig(pinActive, timeoutSec, lockScreenOff);
+      } catch (e) {}
+    } else if (hasNativeMethod('setPrivacyScreenSecure')) {
+      try {
+        window.AndroidBridge.setPrivacyScreenSecure(pinActive);
+      } catch (e) {}
+    }
+  }
+
+  function renderAutoLockSettingsUI() {
+    const box = document.getElementById('settings-autolock-box');
+    const sel = document.getElementById('settings-autolock-timeout');
+    const chk = document.getElementById('settings-autolock-screen-off');
+    const pinActive = hasStoredPin();
+    if (box) box.style.display = pinActive ? 'block' : 'none';
+    if (sel) sel.value = String(getAutoLockTimeoutSec());
+    if (chk) chk.checked = isAutoLockOnScreenOffEnabled();
+  }
+
+  function updateAutoLockSettingsFromUI() {
+    const sel = document.getElementById('settings-autolock-timeout');
+    const chk = document.getElementById('settings-autolock-screen-off');
+    if (sel) setAutoLockTimeoutSec(sel.value);
+    if (chk) setAutoLockOnScreenOffEnabled(Boolean(chk.checked));
+    lastUserActivityMs = Date.now();
+    syncNativeAutoLockConfig();
+    const en = getLang() === 'en';
+    showToast(en ? 'Auto-lock settings saved 🔒' : 'Impostazioni blocco automatico salvate 🔒');
+  }
+
+  function syncNativePrivacyScreenSecure() {
+    syncNativeAutoLockConfig();
+  }
 
   // Rimuove eventuali vecchi flag di bypass temporaneo non sicuri
   safeRemoveStorageItem('app_pin_recovery_until_v1');
@@ -13116,19 +14139,25 @@
       clearTimeout(pendingNativeBioTimer);
       pendingNativeBioTimer = null;
     }
+    if (!success && purpose === 'unlock') {
+      lastBiometricCancelAtMs = Date.now();
+    }
     if (pendingNativeBioResolver) {
       const resolve = pendingNativeBioResolver;
       pendingNativeBioResolver = null;
       resolve({ ok: Boolean(success), reason: message || '' });
       return;
     }
-    if (success) {
-      pinFailedAttemptsCount = 0;
-      pinLockoutUntilMs = 0;
-      closePinOverlay();
-      showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
-    } else if (message) {
-      showPinError(message);
+    const unlockModeVisible = document.getElementById('pin-overlay')?.classList.contains('show') &&
+      document.getElementById('pin-mode-unlock')?.style.display !== 'none';
+    if (purpose === 'unlock' && unlockModeVisible) {
+      if (success) {
+        resetPinRateLimit();
+        closePinOverlay();
+        showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
+      } else if (message) {
+        showPinError(message);
+      }
     }
   };
 
@@ -13215,18 +14244,17 @@
     if (isNativeBiometricAvailable()) {
       const res = await requestNativeBiometric('unlock');
       if (res.ok) {
-        pinFailedAttemptsCount = 0;
-        pinLockoutUntilMs = 0;
+        resetPinRateLimit();
         closePinOverlay();
         showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
       } else {
-        showPinError('Sblocco biometrico annullato o non riuscito. Puoi usare il PIN.');
+        showPinError(getLang() === 'en' ? 'Biometric unlock canceled or failed. You can use your PIN.' : 'Sblocco biometrico annullato o non riuscito. Puoi usare il PIN.');
       }
       return;
     }
     const credIdB64 = getBiometricCredIdB64();
     if (!credIdB64 || !isWebAuthnBiometricAvailable()) {
-      showPinError('Verifica biometrica non disponibile qui: inserisci il PIN.');
+      showPinError(getLang() === 'en' ? 'Biometric check unavailable here: enter your PIN.' : 'Verifica biometrica non disponibile qui: inserisci il PIN.');
       return;
     }
     try {
@@ -13240,15 +14268,14 @@
         }
       });
       if (assertion) {
-        pinFailedAttemptsCount = 0;
-        pinLockoutUntilMs = 0;
+        resetPinRateLimit();
         closePinOverlay();
         showToast(getLang() === 'en' ? 'Unlocked with biometrics ☝️😊' : 'Sbloccato con biometria ☝️😊');
       } else {
-        showPinError('Verifica biometrica non riuscita. Inserisci il PIN.');
+        showPinError(getLang() === 'en' ? 'Biometric check failed. Enter your PIN.' : 'Verifica biometrica non riuscita. Inserisci il PIN.');
       }
     } catch (e) {
-      showPinError('Sblocco biometrico annullato o non riuscito. Puoi usare il PIN.');
+      showPinError(getLang() === 'en' ? 'Biometric unlock canceled or failed. You can use your PIN.' : 'Sblocco biometrico annullato o non riuscito. Puoi usare il PIN.');
     }
   }
 
@@ -13318,15 +14345,30 @@
     const clean = String(candidateSecret || '');
     if (!stored || !clean) return { valid: false, needsUpgrade: false };
 
-    if (stored.startsWith('pbkdf2_sha256$') || stored.startsWith('fnv_iter$')) {
+    if (stored.startsWith('fnv_iter$')) {
+      const parts = stored.split('$');
+      if (parts.length !== 4) return { valid: false, needsUpgrade: false };
+      const iter = parseInt(parts[1], 10);
+      const saltHex = parts[2];
+      const safeIter = Number.isInteger(iter) && iter > 0 && iter <= 100000 ? iter : 4096;
+      let acc = `${saltHex}:${clean}`;
+      for (let i = 0; i < safeIter; i++) {
+        acc = legacyHashWithSalt(`${saltHex}:${i}:`, acc);
+      }
+      const recomputed = `fnv_iter$${safeIter}$${saltHex}$${acc}`;
+      const valid = constantTimeEqual(recomputed, stored);
+      const needsUpgrade = valid && Boolean(window.crypto && window.crypto.subtle && typeof window.crypto.subtle.importKey === 'function');
+      return { valid, needsUpgrade };
+    }
+
+    if (stored.startsWith('pbkdf2_sha256$')) {
       const parts = stored.split('$');
       if (parts.length !== 4) return { valid: false, needsUpgrade: false };
       const iter = parseInt(parts[1], 10);
       const saltHex = parts[2];
       const recomputed = await deriveSecretRecordV2(clean, saltHex, iter);
       const valid = constantTimeEqual(recomputed, stored);
-      const needsUpgrade = valid && stored.startsWith('fnv_iter$') && Boolean(window.crypto && window.crypto.subtle);
-      return { valid, needsUpgrade };
+      return { valid, needsUpgrade: false };
     }
 
     if (stored.startsWith('sha256:')) {
@@ -13347,16 +14389,22 @@
   async function setStoredPinAndExtra(pin, extraText = '') {
     const cleanPin = String(pin).trim();
     const pinRecord = await deriveSecretRecordV2(cleanPin);
+    if (!safeSetStorageItem('app_pin_hash_v1', pinRecord)) {
+      return false;
+    }
     safeRemoveStorageItem('app_pin_code_v1');
-    safeSetStorageItem('app_pin_hash_v1', pinRecord);
 
     const cleanExtra = String(extraText || '').trim();
     if (cleanExtra) {
       const extraRecord = await deriveSecretRecordV2(cleanExtra);
-      safeSetStorageItem('app_pin_extra_hash_v1', extraRecord);
+      if (!safeSetStorageItem('app_pin_extra_hash_v1', extraRecord)) {
+        return false;
+      }
     } else {
       safeRemoveStorageItem('app_pin_extra_hash_v1');
     }
+    safeRemoveStorageItem('app_pin_reset_pending_v1');
+    return true;
   }
 
   async function clearStoredPin() {
@@ -13365,8 +14413,11 @@
     safeRemoveStorageItem('app_pin_extra_hash_v1');
     safeRemoveStorageItem('app_pin_recovery_hash_v2');
     safeRemoveStorageItem('app_pin_recovery_until_v1');
+    safeRemoveStorageItem('app_pin_reset_pending_v1');
+    resetPinRateLimit();
     setBiometricEnabledByUser(false);
     setBiometricCredIdB64('');
+    syncNativePrivacyScreenSecure();
   }
 
   async function verifyStoredPinAndExtra(enteredPin, enteredExtra = '') {
@@ -13429,10 +14480,44 @@
     btn.textContent = isHidden ? '🙈' : '👁️';
   }
 
+  const SECONDARY_OVERLAY_IDS = [
+    'sos112-overlay',
+    'med-confirm-overlay',
+    'import-confirm-overlay',
+    'easter-egg-overlay',
+    'coach-overlay'
+  ];
+
   function setAppContainerVisibility(visible) {
     const container = document.querySelector('.app-container');
     if (container) {
       container.style.visibility = visible ? 'visible' : 'hidden';
+      container.style.pointerEvents = visible ? '' : 'none';
+      container.inert = !visible;
+      if (visible) {
+        container.removeAttribute('aria-hidden');
+      } else {
+        container.setAttribute('aria-hidden', 'true');
+      }
+    }
+    SECONDARY_OVERLAY_IDS.forEach((ovId) => {
+      const el = document.getElementById(ovId);
+      if (!el) return;
+      el.style.visibility = visible ? '' : 'hidden';
+      el.style.pointerEvents = visible ? '' : 'none';
+      el.inert = !visible;
+      if (visible) {
+        el.removeAttribute('aria-hidden');
+      } else {
+        el.setAttribute('aria-hidden', 'true');
+      }
+    });
+    if (!visible) {
+      const active = document.activeElement;
+      const pinOv = document.getElementById('pin-overlay');
+      if (active && typeof active.blur === 'function' && (!pinOv || !pinOv.contains(active))) {
+        try { active.blur(); } catch (e) {}
+      }
     }
   }
 
@@ -13454,7 +14539,9 @@
     }
     const formatted = formatRecoveryKeyDisplay(raw);
     const hashRecord = await deriveSecretRecordV2(raw);
-    safeSetStorageItem('app_pin_recovery_hash_v2', hashRecord);
+    if (!safeSetStorageItem('app_pin_recovery_hash_v2', hashRecord)) {
+      return '';
+    }
     return formatted;
   }
 
@@ -13465,6 +14552,8 @@
     if (clean.length !== 16) return false;
     const res = await verifySecretAgainstStored(storedHash, clean, '');
     if (!res.valid) return false;
+    // Persist pending reset BEFORE consuming the one-time recovery key so a kill mid-reset cannot lock out the user
+    safeSetStorageItem('app_pin_reset_pending_v1', 'true');
     safeRemoveStorageItem('app_pin_recovery_hash_v2');
     return true;
   }
@@ -13499,6 +14588,7 @@
 
   async function submitPinRecovery() {
     const en = getLang() === 'en';
+    if (checkPinLockoutAndWarn()) return;
     const codeInp = document.getElementById('pin-recovery-code');
     const enteredCode = codeInp ? codeInp.value : '';
     if (!hasPersonalRecoveryKeyConfigured()) {
@@ -13515,6 +14605,7 @@
     }
     const ok = await verifyAndConsumePersonalRecoveryKey(enteredCode);
     if (!ok) {
+      recordPinFailedAttempt();
       showPinError(en
         ? 'Invalid recovery key. Please check the key you saved when creating your PIN.'
         : 'Chiave di recupero non valida. Controlla la chiave personale salvata alla creazione del PIN.');
@@ -13527,8 +14618,7 @@
     if (codeInp) codeInp.value = '';
     const box = document.getElementById('pin-recovery-box');
     if (box) box.style.display = 'none';
-    pinFailedAttemptsCount = 0;
-    pinLockoutUntilMs = 0;
+    resetPinRateLimit();
     forcePinResetAfterRecovery = true;
     openPinOverlay('setup', true);
     showToast(en
@@ -13536,7 +14626,26 @@
       : 'Chiave verificata. Imposta subito un nuovo PIN.');
   }
 
-  function openPinOverlay(mode, isInitialLaunch = false) {
+  function maybeAutoTriggerBiometricUnlock(delayMs = 220) {
+    const bioReady = isAnyBiometricReadyForUnlock();
+    if (!bioReady || !isNativeBiometricAvailable()) return;
+    if (pendingNativeBioResolver) return;
+    if (Date.now() - lastBiometricCancelAtMs < 4000) return;
+    setTimeout(() => {
+      const ov = document.getElementById('pin-overlay');
+      const unlockPane = document.getElementById('pin-mode-unlock');
+      if (
+        ov && ov.classList.contains('show') &&
+        unlockPane && unlockPane.style.display !== 'none' &&
+        !pendingNativeBioResolver &&
+        (Date.now() - lastBiometricCancelAtMs >= 4000)
+      ) {
+        triggerBiometricUnlock();
+      }
+    }, delayMs);
+  }
+
+  function openPinOverlay(mode, isInitialLaunch = false, options = {}) {
     clearPinError();
     document.getElementById('pin-mode-unlock').style.display = 'none';
     document.getElementById('pin-mode-setup').style.display = 'none';
@@ -13547,7 +14656,13 @@
     const sub = document.getElementById('pin-subtitle');
 
     const en = getLang() === 'en';
+    const wantAutoBio = options.autoBiometric !== undefined
+      ? Boolean(options.autoBiometric)
+      : Boolean(isInitialLaunch);
+    let isBlockingLockMode = false;
+
     if (mode === 'unlock') {
+      isBlockingLockMode = true;
       const hasExtra = hasExtraTextConfigured();
       const hasRecKey = hasPersonalRecoveryKeyConfigured();
       const bioReady = isAnyBiometricReadyForUnlock();
@@ -13580,15 +14695,10 @@
       if (recInp) recInp.value = '';
       if (recBox) recBox.style.display = 'none';
       document.getElementById('pin-mode-unlock').style.display = 'block';
+      isAppLockedState = true;
       setAppContainerVisibility(false);
-      if (isInitialLaunch && bioReady && isNativeBiometricAvailable()) {
-        setTimeout(() => {
-          if (document.getElementById('pin-overlay').classList.contains('show')) {
-            triggerBiometricUnlock();
-          }
-        }, 300);
-      }
     } else if (mode === 'setup') {
+      isBlockingLockMode = Boolean(forcePinResetAfterRecovery || localStorage.getItem('app_pin_reset_pending_v1') === 'true');
       title.textContent = forcePinResetAfterRecovery
         ? (en ? 'Set a new PIN' : 'Imposta un nuovo PIN')
         : (en ? 'Protect your space' : 'Proteggi il tuo spazio');
@@ -13604,10 +14714,15 @@
       document.getElementById('pin-input-extra-new').value = '';
       const bioChkSetup = document.getElementById('pin-enable-biometric-setup');
       if (bioChkSetup) bioChkSetup.checked = false;
+      const autoLockSelSetup = document.getElementById('pin-setup-autolock-timeout');
+      if (autoLockSelSetup) autoLockSelSetup.value = String(getAutoLockTimeoutSec());
       document.getElementById('pin-mode-setup').style.display = 'block';
       document.getElementById('btn-pin-skip').style.display = (isInitialLaunch && !forcePinResetAfterRecovery) ? 'block' : 'none';
       document.getElementById('btn-pin-cancel-setup').style.display = (!isInitialLaunch && !forcePinResetAfterRecovery) ? 'block' : 'none';
-      if (isInitialLaunch) setAppContainerVisibility(false);
+      if (isInitialLaunch || isBlockingLockMode) {
+        isAppLockedState = isBlockingLockMode;
+        setAppContainerVisibility(false);
+      }
     } else if (mode === 'recovery-reveal') {
       title.textContent = en ? 'Personal recovery key' : 'Chiave di recupero personale';
       sub.textContent = en
@@ -13635,24 +14750,40 @@
 
     document.getElementById('pin-overlay').classList.add('show');
     if (typeof applyLanguage === 'function') applyLanguage();
+
+    if (isBlockingLockMode && hasNativeMethod('notifyLockOverlayReady')) {
+      try { window.AndroidBridge.notifyLockOverlayReady(); } catch (e) {}
+    }
+    if (mode === 'unlock' && wantAutoBio) {
+      maybeAutoTriggerBiometricUnlock(isInitialLaunch ? 300 : 180);
+    }
   }
 
   function closePinOverlay() {
+    if (forcePinResetAfterRecovery && localStorage.getItem('app_pin_reset_pending_v1') === 'true') {
+      return;
+    }
     clearPinError();
     document.getElementById('pin-overlay').classList.remove('show');
+    isAppLockedState = false;
+    lastUserActivityMs = Date.now();
+    lastBiometricCancelAtMs = 0;
     setAppContainerVisibility(true);
+    if (hasNativeMethod('notifyAppUnlocked')) {
+      try { window.AndroidBridge.notifyAppUnlocked(); } catch (e) {}
+    }
+    if (pendingPostUnlockAction === 'open_medicine_tab') {
+      pendingPostUnlockAction = null;
+      if (typeof window.onNativeOpenMedicineTab === 'function') {
+        window.onNativeOpenMedicineTab();
+      }
+    }
     maybeStartFirstRunCoach();
   }
 
   async function submitPinUnlock() {
     const en = getLang() === 'en';
-    if (pinLockoutUntilMs > Date.now()) {
-      const waitSec = Math.ceil((pinLockoutUntilMs - Date.now()) / 1000);
-      showPinError(en
-        ? `Too many attempts. Please wait ${waitSec} seconds before trying again.`
-        : `Troppi tentativi errati. Attendi ${waitSec} secondi prima di riprovare.`);
-      return;
-    }
+    if (checkPinLockoutAndWarn()) return;
 
     const entered = document.getElementById('pin-input-unlock').value.trim();
     const extraInp = document.getElementById('pin-input-unlock-extra');
@@ -13665,11 +14796,7 @@
 
     const ok = await verifyStoredPinAndExtra(entered, enteredExtra);
     if (!ok) {
-      pinFailedAttemptsCount += 1;
-      if (pinFailedAttemptsCount >= 5) {
-        const penaltySec = Math.min(300, 15 * Math.pow(2, pinFailedAttemptsCount - 5));
-        pinLockoutUntilMs = Date.now() + penaltySec * 1000;
-      }
+      recordPinFailedAttempt();
       showPinError(
         hasExtraTextConfigured()
           ? (en ? 'Incorrect PIN or additional text, try again calmly.' : 'PIN o testo aggiuntivo non corretti, riprova con calma.')
@@ -13680,30 +14807,44 @@
       document.getElementById('pin-input-unlock').focus();
       return;
     }
-    pinFailedAttemptsCount = 0;
-    pinLockoutUntilMs = 0;
+    resetPinRateLimit();
     closePinOverlay();
   }
 
   async function submitPinSetup() {
+    const en = getLang() === 'en';
     const p1 = document.getElementById('pin-input-new').value.trim();
     const p2 = document.getElementById('pin-input-confirm').value.trim();
     const extraText = document.getElementById('pin-input-extra-new').value.trim();
     const wantBio = Boolean(document.getElementById('pin-enable-biometric-setup')?.checked);
+    const setupTimeoutSel = document.getElementById('pin-setup-autolock-timeout');
 
     if (!isValidPinDigits(p1)) {
-      showPinError(getLang() === 'en' ? 'PIN must be 4 to 6 digits only.' : 'Il PIN deve essere composto solo da 4 a 6 numeri.');
+      showPinError(en ? 'PIN must be 4 to 6 digits only.' : 'Il PIN deve essere composto solo da 4 a 6 numeri.');
       return;
     }
     if (p1 !== p2) {
-      showPinError(getLang() === 'en' ? 'The two PINs do not match. Please try again.' : 'I due PIN non coincidono. Controlla e riprova.');
+      showPinError(en ? 'The two PINs do not match. Please try again.' : 'I due PIN non coincidono. Controlla e riprova.');
       return;
     }
 
-    await setStoredPinAndExtra(p1, extraText);
+    const savedPinOk = await setStoredPinAndExtra(p1, extraText);
+    if (!savedPinOk) {
+      showPinError(en ? 'Could not save PIN (storage full).' : 'Impossibile salvare il PIN (spazio di archiviazione pieno).');
+      return;
+    }
+    if (setupTimeoutSel) {
+      setAutoLockTimeoutSec(setupTimeoutSel.value);
+    }
     safeSetStorageItem('app_pin_configured_v1', 'set');
     forcePinResetAfterRecovery = false;
+    resetPinRateLimit();
+    syncNativePrivacyScreenSecure();
+    renderAutoLockSettingsUI();
     const recoveryKey = await generateAndStorePersonalRecoveryKey();
+    if (!recoveryKey) {
+      showToast(en ? 'PIN saved, but recovery key could not be stored (storage full).' : 'PIN salvato, ma chiave di recupero non archiviata (spazio pieno).');
+    }
 
     if (wantBio) {
       const bioRes = await enrollBiometricCredential();
@@ -13714,6 +14855,10 @@
       setBiometricEnabledByUser(false);
     }
 
+    if (!recoveryKey) {
+      closePinOverlay();
+      return;
+    }
     const revealEl = document.getElementById('pin-generated-recovery-key');
     if (revealEl) revealEl.textContent = recoveryKey;
     openPinOverlay('recovery-reveal', false);
@@ -13721,15 +14866,22 @@
 
   async function submitGenerateNewRecoveryKey() {
     const en = getLang() === 'en';
+    if (checkPinLockoutAndWarn()) return;
     const oldPin = document.getElementById('pin-input-old').value.trim();
     const oldExtra = document.getElementById('pin-input-old-extra')?.value.trim() || '';
     if (!(await verifyStoredPinAndExtra(oldPin, oldExtra))) {
+      recordPinFailedAttempt();
       showPinError(en
         ? 'Enter your current PIN (and additional text if set) to generate a recovery key.'
         : "Inserisci il PIN attuale (e l'eventuale testo aggiuntivo) per generare la chiave di recupero.");
       return;
     }
+    resetPinRateLimit();
     const recoveryKey = await generateAndStorePersonalRecoveryKey();
+    if (!recoveryKey) {
+      showPinError(en ? 'Could not save recovery key (storage full).' : 'Impossibile salvare la chiave di recupero (spazio pieno).');
+      return;
+    }
     const revealEl = document.getElementById('pin-generated-recovery-key');
     if (revealEl) revealEl.textContent = recoveryKey;
     openPinOverlay('recovery-reveal', false);
@@ -13738,6 +14890,7 @@
   function skipPinSetup() {
     if (forcePinResetAfterRecovery) return;
     safeSetStorageItem('app_pin_configured_v1', 'skipped');
+    syncNativeAutoLockConfig();
     closePinOverlay();
     showToast(getLang() === 'en' ? 'You can set a PIN anytime in settings' : 'Potrai impostare un PIN quando vuoi dalle impostazioni');
   }
@@ -13751,6 +14904,8 @@
   }
 
   async function submitPinChange() {
+    const en = getLang() === 'en';
+    if (checkPinLockoutAndWarn()) return;
     const oldPin = document.getElementById('pin-input-old').value.trim();
     const oldExtra = document.getElementById('pin-input-old-extra')?.value.trim() || '';
     const newPin = document.getElementById('pin-input-change-new').value.trim();
@@ -13759,20 +14914,27 @@
     const wantBio = Boolean(document.getElementById('pin-enable-biometric-manage')?.checked);
 
     if (!(await verifyStoredPinAndExtra(oldPin, oldExtra))) {
-      showPinError('Il PIN attuale (o il testo aggiuntivo) non è corretto.');
+      recordPinFailedAttempt();
+      showPinError(en ? 'Current PIN (or additional text) is incorrect.' : 'Il PIN attuale (o il testo aggiuntivo) non è corretto.');
       return;
     }
     if (!isValidPinDigits(newPin)) {
-      showPinError('Il nuovo PIN deve essere composto solo da 4 a 6 numeri.');
+      showPinError(en ? 'The new PIN must be 4 to 6 digits only.' : 'Il nuovo PIN deve essere composto solo da 4 a 6 numeri.');
       return;
     }
     if (newPin !== confirmPin) {
-      showPinError('La conferma del nuovo PIN non coincide.');
+      showPinError(en ? 'The new PIN confirmation does not match.' : 'La conferma del nuovo PIN non coincide.');
       return;
     }
 
-    await setStoredPinAndExtra(newPin, newExtra);
+    const savedOk = await setStoredPinAndExtra(newPin, newExtra);
+    if (!savedOk) {
+      showPinError(en ? 'Could not update PIN (storage full).' : 'Impossibile aggiornare il PIN (spazio pieno).');
+      return;
+    }
+    resetPinRateLimit();
     safeSetStorageItem('app_pin_configured_v1', 'set');
+    syncNativePrivacyScreenSecure();
 
     if (wantBio) {
       if (!getBiometricCredIdB64() || (isNativeBiometricAvailable() && getBiometricCredIdB64() !== 'native_android_biometric')) {
@@ -13780,7 +14942,7 @@
         if (!bioRes.ok) {
           setBiometricEnabledByUser(false);
           closePinOverlay();
-          showToast('PIN aggiornato 🔒 (Biometria non disponibile qui)');
+          showToast(en ? 'PIN updated 🔒 (Biometrics unavailable here)' : 'PIN aggiornato 🔒 (Biometria non disponibile qui)');
           return;
         }
       } else {
@@ -13791,37 +14953,114 @@
     }
 
     closePinOverlay();
-    showToast(getLang() === 'en' ? 'PIN and settings updated 🔒' : 'PIN e impostazioni aggiornati 🔒');
+    showToast(en ? 'PIN and settings updated 🔒' : 'PIN e impostazioni aggiornati 🔒');
   }
 
   async function submitPinRemove() {
+    const en = getLang() === 'en';
+    if (checkPinLockoutAndWarn()) return;
     const oldPin = document.getElementById('pin-input-old').value.trim();
     const oldExtra = document.getElementById('pin-input-old-extra')?.value.trim() || '';
     if (!(await verifyStoredPinAndExtra(oldPin, oldExtra))) {
-      showPinError("Inserisci il PIN attuale (e l'eventuale testo aggiuntivo) per disattivarlo.");
+      recordPinFailedAttempt();
+      showPinError(en
+        ? 'Enter your current PIN (and additional text if set) to disable it.'
+        : "Inserisci il PIN attuale (e l'eventuale testo aggiuntivo) per disattivarlo.");
       return;
     }
     await clearStoredPin();
     safeSetStorageItem('app_pin_configured_v1', 'skipped');
+    renderAutoLockSettingsUI();
     closePinOverlay();
-    showToast(getLang() === 'en' ? 'PIN protection disabled' : 'Protezione PIN disattivata');
+    showToast(en ? 'PIN protection disabled' : 'Protezione PIN disattivata');
   }
 
-  function lockAppNow() {
-    if (hasStoredPin()) {
-      openPinOverlay('unlock', false);
+  function lockAppNow(opts = {}) {
+    const options = (opts && typeof opts === 'object') ? opts : {};
+    // Wipe any sensitive recovery key currently rendered in DOM before locking
+    const revealEl = document.getElementById('pin-generated-recovery-key');
+    if (revealEl) revealEl.textContent = '';
+
+    if (localStorage.getItem('app_pin_reset_pending_v1') === 'true') {
+      forcePinResetAfterRecovery = true;
+      openPinOverlay('setup', true, { autoBiometric: false });
+      return;
+    }
+    if (!hasStoredPin()) return;
+
+    const ov = document.getElementById('pin-overlay');
+    const unlockPane = document.getElementById('pin-mode-unlock');
+    const alreadyInUnlock = Boolean(ov && ov.classList.contains('show') && unlockPane && unlockPane.style.display !== 'none');
+    if (alreadyInUnlock) {
+      // Idempotent lock: preserve any partially typed PIN while ensuring DOM stays shielded
+      isAppLockedState = true;
+      setAppContainerVisibility(false);
+      if (hasNativeMethod('notifyLockOverlayReady')) {
+        try { window.AndroidBridge.notifyLockOverlayReady(); } catch (e) {}
+      }
+      if (options.autoBiometric === true) {
+        maybeAutoTriggerBiometricUnlock(160);
+      }
+      return;
+    }
+
+    lastBiometricCancelAtMs = 0;
+    openPinOverlay('unlock', false, { autoBiometric: Boolean(options.autoBiometric === true) });
+    if (hasNativeMethod('notifyAppLocked')) {
+      try { window.AndroidBridge.notifyAppLocked(); } catch (e) {}
     }
   }
   window.lockAppNow = lockAppNow;
 
+  function recordUserActivity() {
+    if (!isAppCurrentlyLocked()) {
+      lastUserActivityMs = Date.now();
+    }
+  }
+
+  function checkForegroundInactivityLock(nowMs = Date.now()) {
+    if (!hasStoredPin()) return false;
+    if (isAppCurrentlyLocked()) return false;
+    if (typeof document !== 'undefined' && document.hidden) return false;
+    const timeoutSec = getAutoLockTimeoutSec();
+    if (timeoutSec <= 0) return false;
+    // Do not interrupt active video capsule playback while the user is watching
+    const videoEl = document.getElementById('capsule-video-player');
+    if (videoEl && videoEl.paused === false && videoEl.ended !== true && Number(videoEl.currentTime) > 0) {
+      lastUserActivityMs = nowMs;
+      return false;
+    }
+    if ((nowMs - lastUserActivityMs) >= timeoutSec * 1000) {
+      lockAppNow({ autoBiometric: false, reason: 'foreground_idle' });
+      return true;
+    }
+    return false;
+  }
+
+  ['pointerdown', 'touchstart', 'keydown', 'input', 'scroll', 'change'].forEach((evt) => {
+    document.addEventListener(evt, recordUserActivity, { passive: true, capture: true });
+  });
+  setInterval(() => checkForegroundInactivityLock(), 5000);
+
   function initPinProtection() {
+    syncNativePrivacyScreenSecure();
+    renderAutoLockSettingsUI();
+    if (localStorage.getItem('app_pin_reset_pending_v1') === 'true') {
+      forcePinResetAfterRecovery = true;
+      openPinOverlay('setup', true, { autoBiometric: false });
+      return;
+    }
     const status = localStorage.getItem('app_pin_configured_v1');
     if (hasStoredPin()) {
-      openPinOverlay('unlock', true);
+      openPinOverlay('unlock', true, { autoBiometric: true });
     } else if (status !== 'skipped') {
-      openPinOverlay('setup', true);
+      openPinOverlay('setup', true, { autoBiometric: false });
     } else {
+      isAppLockedState = false;
       setAppContainerVisibility(true);
+      if (hasNativeMethod('notifyAppUnlocked')) {
+        try { window.AndroidBridge.notifyAppUnlocked(); } catch (e) {}
+      }
     }
   }
 
@@ -13861,6 +15100,7 @@
   function openSettings() {
     renderPaletteGrid();
     renderAppearanceModeUI();
+    renderAutoLockSettingsUI();
     const chk = document.getElementById('toggle-track-medicine');
     if (chk) chk.checked = isTrackMedicineEnabled();
     renderMedicineScheduleSettings();
@@ -14328,7 +15568,17 @@
   }
   setInterval(checkMidnightRollover, 30000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
+    if (document.hidden) {
+      webHiddenAtMs = Date.now();
+    } else {
+      const hiddenElapsedMs = webHiddenAtMs !== null ? (Date.now() - webHiddenAtMs) : 0;
+      webHiddenAtMs = null;
+      if (!hasNativeMethod('syncAutoLockConfig') && hasStoredPin() && !isAppCurrentlyLocked()) {
+        const timeoutSec = getAutoLockTimeoutSec();
+        if (timeoutSec <= 0 || hiddenElapsedMs >= timeoutSec * 1000) {
+          lockAppNow({ autoBiometric: false, reason: 'web_visibility' });
+        }
+      }
       checkMidnightRollover();
       if (typeof window.syncNativeMedicineConfirmations === 'function') {
         window.syncNativeMedicineConfirmations();
@@ -14715,7 +15965,8 @@
     if (isCoachActive()) requestAnimationFrame(positionCoachHighlightAndCard);
   }, { passive: true });
 
-    if (!getUserProfile()) {
+  ensureMedicineTherapiesV2Migrated();
+  if (!getUserProfile()) {
     renderEmergencyPresets('onb', getEmergencyNumber());
     showView('view-onboarding');
   } else {
@@ -14723,6 +15974,9 @@
     showView('view-home');
   }
   window.handleAndroidBackButton = function() {
+    if (document.getElementById('pin-overlay')?.classList.contains('show') || isAppCurrentlyLocked()) {
+      return 'handled';
+    }
     if (isCoachActive()) {
       skipCoachTour();
       return 'handled';
@@ -14741,9 +15995,6 @@
     }
     if (document.getElementById('med-confirm-overlay')?.classList.contains('show')) {
       cancelMedicineConfirm();
-      return 'handled';
-    }
-    if (document.getElementById('pin-overlay')?.classList.contains('show')) {
       return 'handled';
     }
     const active = document.querySelector('.view.active');
@@ -14769,7 +16020,6 @@
     return 'exit';
   };
 
-  ensureMedicineTherapiesV2Migrated();
   syncNativeMorningPhrasesMeta();
   syncNativeAlarmIfEnabled();
   syncNativeMoodNotifications();

@@ -523,4 +523,283 @@ class AppAppearanceAndAlarmTest {
         assertEquals(1002, NotificationHelper.REQ_MORNING_STOP_ACTION)
         assertEquals(1003, NotificationHelper.REQ_MORNING_DELETE)
     }
+
+    @Test
+    fun computeNextTriggerMillis_handlesLateNightMidnightRolloverWithout48hSkip() {
+        val tz = java.util.TimeZone.getTimeZone("UTC")
+        fun calMillis(year: Int, monthZero: Int, day: Int, h: Int, m: Int, s: Int = 0): Long {
+            return java.util.Calendar.getInstance(tz).apply {
+                set(year, monthZero, day, h, m, s)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+
+        // 1) Late-night 23:55 alarm fires delayed past midnight at 00:02 on Dec 2 with forceNextDay=true
+        //    -> MUST schedule Dec 2 23:55 (NOT Dec 3 23:55!)
+        val nowAfterMidnight = calMillis(2026, java.util.Calendar.DECEMBER, 2, 0, 2, 0)
+        val expectedSameEvening = calMillis(2026, java.util.Calendar.DECEMBER, 2, 23, 55, 0)
+        assertEquals(
+            expectedSameEvening,
+            AlarmScheduler.computeNextTriggerMillis(23, 55, forceNextDay = true, nowMillis = nowAfterMidnight, timeZone = tz)
+        )
+
+        // 2) Morning 08:00 alarm fires 5 seconds early at 07:59:55 on Dec 2 with forceNextDay=true
+        //    -> MUST schedule Dec 3 08:00 (not 5s later!)
+        val nowEarlyMorning = calMillis(2026, java.util.Calendar.DECEMBER, 2, 7, 59, 55)
+        val expectedTomorrowMorning = calMillis(2026, java.util.Calendar.DECEMBER, 3, 8, 0, 0)
+        assertEquals(
+            expectedTomorrowMorning,
+            AlarmScheduler.computeNextTriggerMillis(8, 0, forceNextDay = true, nowMillis = nowEarlyMorning, timeZone = tz)
+        )
+
+        // 3) Normal fresh scheduling at 07:59:55 with forceNextDay=false -> today 08:00
+        val expectedTodayMorning = calMillis(2026, java.util.Calendar.DECEMBER, 2, 8, 0, 0)
+        assertEquals(
+            expectedTodayMorning,
+            AlarmScheduler.computeNextTriggerMillis(8, 0, forceNextDay = false, nowMillis = nowEarlyMorning, timeZone = tz)
+        )
+
+        // 4) Normal firing at 08:00:05 with forceNextDay=true -> tomorrow 08:00
+        val nowOnTime = calMillis(2026, java.util.Calendar.DECEMBER, 2, 8, 0, 5)
+        assertEquals(
+            expectedTomorrowMorning,
+            AlarmScheduler.computeNextTriggerMillis(8, 0, forceNextDay = true, nowMillis = nowOnTime, timeZone = tz)
+        )
+    }
+
+    @Test
+    fun appLockPolicy_noPinConfiguredNeverLocksOrShields() {
+        val cfg = AppLockConfig(pinConfigured = false, timeoutSeconds = 0L, lockOnScreenOff = true)
+        val decision = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = false,
+            lockPending = true,
+            alarmLockRequired = true,
+            backgroundSinceElapsedMs = 1_000L,
+            nowElapsedMs = 999_000L,
+            screenTurnedOffDuringBackground = true,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertFalse(decision.shouldLock)
+        assertEquals(AppLockReason.NONE, decision.reason)
+        assertFalse(AppLockPolicy.shouldShieldOnBackground(cfg, screenOffOrLocked = true, transientFlowActive = false))
+        assertFalse(AppLockPolicy.shouldLockImmediatelyOnScreenOff(cfg))
+    }
+
+    @Test
+    fun appLockPolicy_screenOffLocksImmediatelyWhenEnabledEvenDuringTransientFlow() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 300L, lockOnScreenOff = true)
+        assertTrue(AppLockPolicy.shouldLockImmediatelyOnScreenOff(cfg))
+        // Even if elapsed is only 2s AND a transient picker was active, screen-off invalidates grace and locks!
+        val decision = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 10_000L,
+            nowElapsedMs = 12_000L,
+            screenTurnedOffDuringBackground = true,
+            transientFlowActive = true,
+            transientFlowStartedAtElapsedMs = 9_500L,
+            transientFlowHasCallback = true
+        )
+        assertTrue(decision.shouldLock)
+        assertEquals(AppLockReason.SCREEN_OFF, decision.reason)
+    }
+
+    @Test
+    fun appLockPolicy_screenOffRespectsTimeoutWhenLockOnScreenOffDisabled() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 60L, lockOnScreenOff = false)
+        assertFalse(AppLockPolicy.shouldLockImmediatelyOnScreenOff(cfg))
+
+        // 15s elapsed < 60s -> stays unlocked
+        val shortOff = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 10_000L,
+            nowElapsedMs = 25_000L,
+            screenTurnedOffDuringBackground = true,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertFalse(shortOff.shouldLock)
+        assertEquals(AppLockReason.NONE, shortOff.reason)
+
+        // 60s elapsed >= 60s -> locks
+        val longOff = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 10_000L,
+            nowElapsedMs = 70_000L,
+            screenTurnedOffDuringBackground = true,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertTrue(longOff.shouldLock)
+        assertEquals(AppLockReason.INACTIVITY_TIMEOUT, longOff.reason)
+    }
+
+    @Test
+    fun appLockPolicy_immediateTimeoutLocksOnBackgroundReturnButNotDuringActiveTransientFlow() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 0L, lockOnScreenOff = true)
+        assertTrue(AppLockPolicy.shouldLockImmediatelyOnScreenOff(cfg))
+
+        // Normal background switch (e.g. Home button -> 1s -> return) MUST lock immediately
+        val normalBg = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 50_000L,
+            nowElapsedMs = 51_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertTrue(normalBg.shouldLock)
+        assertEquals(AppLockReason.IMMEDIATE_RETURN, normalBg.reason)
+
+        // Returning from ringtone picker / file chooser / permission dialog with screen ON within grace -> NO spurious lock
+        val transientPicker = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 50_000L,
+            nowElapsedMs = 75_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = true,
+            transientFlowStartedAtElapsedMs = 49_500L,
+            transientFlowHasCallback = true
+        )
+        assertFalse(transientPicker.shouldLock)
+        assertEquals(AppLockReason.NONE, transientPicker.reason)
+    }
+
+    @Test
+    fun appLockPolicy_timedInactivityLocksAtExactBoundaryAndTransientGraceExpires() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 60L, lockOnScreenOff = true)
+
+        // 59_999ms < 60_000ms -> stays unlocked
+        val justUnder = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 100_000L,
+            nowElapsedMs = 159_999L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertFalse(justUnder.shouldLock)
+
+        // 60_000ms >= 60_000ms -> locks
+        val exactAt = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 100_000L,
+            nowElapsedMs = 160_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertTrue(exactAt.shouldLock)
+        assertEquals(AppLockReason.INACTIVITY_TIMEOUT, exactAt.reason)
+
+        // Fire-and-forget transient flow (Share/Settings) exceeding 90s grace -> falls through and locks!
+        val expiredTransient = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = 100_000L,
+            nowElapsedMs = 200_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = true,
+            transientFlowStartedAtElapsedMs = 99_000L,
+            transientFlowHasCallback = false
+        )
+        assertTrue(expiredTransient.shouldLock)
+        assertEquals(AppLockReason.INACTIVITY_TIMEOUT, expiredTransient.reason)
+    }
+
+    @Test
+    fun appLockPolicy_alarmAndStickyLockPendingAndColdStartAlwaysForceLock() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 900L, lockOnScreenOff = false)
+
+        val alarm = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = false,
+            alarmLockRequired = true,
+            backgroundSinceElapsedMs = null,
+            nowElapsedMs = 10_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = true,
+            transientFlowStartedAtElapsedMs = 9_000L,
+            transientFlowHasCallback = true
+        )
+        assertTrue(alarm.shouldLock)
+        assertEquals(AppLockReason.ALARM_TRIGGERED, alarm.reason)
+
+        val stickyPending = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = true,
+            lockPending = true,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = null,
+            nowElapsedMs = 10_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertTrue(stickyPending.shouldLock)
+        assertEquals(AppLockReason.LOCK_PENDING, stickyPending.reason)
+
+        val coldStart = AppLockPolicy.evaluateResumeLock(
+            config = cfg,
+            sessionUnlocked = false,
+            lockPending = false,
+            alarmLockRequired = false,
+            backgroundSinceElapsedMs = null,
+            nowElapsedMs = 10_000L,
+            screenTurnedOffDuringBackground = false,
+            transientFlowActive = false,
+            transientFlowStartedAtElapsedMs = null,
+            transientFlowHasCallback = false
+        )
+        assertTrue(coldStart.shouldLock)
+        assertEquals(AppLockReason.COLD_START, coldStart.reason)
+    }
+
+    @Test
+    fun appLockPolicy_shieldingAndTimeoutSanitization() {
+        val cfg = AppLockConfig(pinConfigured = true, timeoutSeconds = 60L, lockOnScreenOff = true)
+        assertTrue(AppLockPolicy.shouldShieldOnBackground(cfg, screenOffOrLocked = false, transientFlowActive = false))
+        assertFalse(AppLockPolicy.shouldShieldOnBackground(cfg, screenOffOrLocked = false, transientFlowActive = true))
+        assertTrue(AppLockPolicy.shouldShieldOnBackground(cfg, screenOffOrLocked = true, transientFlowActive = true))
+
+        assertEquals(0L, AppLockPolicy.sanitizeTimeoutSeconds(0L))
+        assertEquals(30L, AppLockPolicy.sanitizeTimeoutSeconds(30L))
+        assertEquals(60L, AppLockPolicy.sanitizeTimeoutSeconds(60L))
+        assertEquals(300L, AppLockPolicy.sanitizeTimeoutSeconds(300L))
+        assertEquals(900L, AppLockPolicy.sanitizeTimeoutSeconds(900L))
+        assertEquals(AppLockPolicy.DEFAULT_TIMEOUT_SECONDS, AppLockPolicy.sanitizeTimeoutSeconds(-5L))
+        assertEquals(AppLockPolicy.DEFAULT_TIMEOUT_SECONDS, AppLockPolicy.sanitizeTimeoutSeconds(99999L))
+    }
 }
