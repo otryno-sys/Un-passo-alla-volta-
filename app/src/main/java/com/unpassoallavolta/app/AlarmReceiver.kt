@@ -12,7 +12,14 @@ class AlarmReceiver : BroadcastReceiver() {
         const val ACTION_MOOD_MORNING = "com.unpassoallavolta.app.ACTION_MOOD_MORNING"
         const val ACTION_MOOD_AFTERNOON = "com.unpassoallavolta.app.ACTION_MOOD_AFTERNOON"
         const val ACTION_MOOD_EVENING = "com.unpassoallavolta.app.ACTION_MOOD_EVENING"
+        const val ACTION_MEDICINE_ALARM = "com.unpassoallavolta.app.ACTION_MEDICINE_ALARM"
+        const val ACTION_MEDICINE_EXPIRE = "com.unpassoallavolta.app.ACTION_MEDICINE_EXPIRE"
+        const val ACTION_MEDICINE_CONFIRM = "com.unpassoallavolta.app.ACTION_MEDICINE_CONFIRM"
         const val EXTRA_OPEN_MORNING = "open_morning_alarm"
+        const val EXTRA_OPEN_MEDICINE_TAB = "open_medicine_tab"
+        const val EXTRA_MORNING_PHRASE = "morning_alarm_phrase"
+        const val EXTRA_MORNING_USER_NAME = "morning_alarm_user_name"
+        const val EXTRA_STOP_SOURCE = "morning_alarm_stop_source"
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -20,15 +27,40 @@ class AlarmReceiver : BroadcastReceiver() {
 
         when (action) {
             ACTION_STOP_ALARM -> {
-                AlarmSoundPlayer.stop()
-                NotificationHelper.cancelMorningAlarmNotification(context)
+                MorningAlarmPolicy.executeMorningAlarmStop(
+                    onStopAudio = { AlarmSoundPlayer.stop() },
+                    onReleaseWakeLock = { AlarmWakeLock.release() },
+                    onCancelNotification = { NotificationHelper.cancelMorningAlarmNotification(context) },
+                    onFinishActivity = { MorningAlarmActivity.finishIfRunning() }
+                )
             }
 
             ACTION_MORNING_ALARM -> {
-                val userName = AlarmScheduler.getSavedUserName(context)
-                AlarmSoundPlayer.start(context)
-                NotificationHelper.showMorningAlarmNotification(context, userName)
-                AlarmScheduler.rescheduleMorningAlarmForTomorrow(context)
+                val readiness = NotificationHelper.checkMorningAlarmNotificationReadiness(context)
+                val fullScreenGranted = NotificationHelper.canUseFullScreenIntent(context)
+                if (readiness.canDeliver) {
+                    AlarmWakeLock.acquireTemporary(context)
+                }
+                MorningAlarmPolicy.executeMorningAlarmTrigger(
+                    readiness = readiness,
+                    fullScreenGranted = fullScreenGranted,
+                    onMarkReauth = { AlarmScheduler.markAlarmTriggeredRequiringAppLock(context) },
+                    onPostNotification = {
+                        val userName = AlarmScheduler.getSavedUserName(context)
+                        val phrase = AlarmScheduler.nextMorningPhrase(context)
+                        // Post notification BEFORE starting looping audio so audio never runs orphaned
+                        NotificationHelper.showMorningAlarmNotification(context, userName, phrase)
+                    },
+                    onStartAudio = { AlarmSoundPlayer.start(context) },
+                    onStopAudio = { AlarmSoundPlayer.stop() },
+                    onRecordBlocked = { reason ->
+                        AlarmScheduler.recordMorningAlarmBlocked(context, reason)
+                        MedDebugLog.w(context, "MORNING_ALARM_SKIPPED reason=${reason.wireValue}")
+                    },
+                    onClearBlocked = { AlarmScheduler.clearMorningAlarmBlocked(context) },
+                    onReleaseWakeLock = { AlarmWakeLock.release() },
+                    onRescheduleTomorrow = { AlarmScheduler.rescheduleMorningAlarmForTomorrow(context) }
+                )
             }
 
             ACTION_MOOD_MORNING -> {
@@ -59,6 +91,35 @@ class AlarmReceiver : BroadcastReceiver() {
                     "Come ti senti stasera? Annota un pensiero prima di riposare."
                 )
                 AlarmScheduler.rescheduleMoodSlotForTomorrow(context, action)
+            }
+
+            ACTION_MEDICINE_ALARM -> {
+                val medId = intent.getStringExtra(MedicineReminderManager.EXTRA_MED_ID) ?: "legacy"
+                val medSlot = intent.getIntExtra(MedicineReminderManager.EXTRA_MED_SLOT, -1)
+                val dk = intent.getStringExtra(MedicineReminderManager.EXTRA_DATE_KEY) ?: "null"
+                val idx = intent.getIntExtra(MedicineReminderManager.EXTRA_DOSE_INDEX, -1)
+                val tm = intent.getStringExtra(MedicineReminderManager.EXTRA_TIME_HHMM) ?: "null"
+                val schedMs = intent.getLongExtra(MedicineReminderManager.EXTRA_SCHEDULED_MILLIS, 0L)
+                val nowMs = System.currentTimeMillis()
+                val driftSec = if (schedMs > 0L) (nowMs - schedMs) / 1000L else -999999L
+                MedDebugLog.d(
+                    context,
+                    "RECEIVER_RX action=ACTION_MEDICINE_ALARM medId=$medId slot=$medSlot dateKey=$dk doseIndex=$idx time=$tm scheduledMs=$schedMs nowMs=$nowMs driftSec=$driftSec"
+                )
+                try {
+                    MedicineReminderManager.handleAlarmTrigger(context, intent)
+                } catch (t: Throwable) {
+                    MedDebugLog.e(context, "RECEIVER_MEDICINE_ERROR medId=$medId dateKey=$dk doseIndex=$idx", t)
+                    throw t
+                }
+            }
+
+            ACTION_MEDICINE_EXPIRE -> {
+                MedicineReminderManager.handleAlarmExpire(context, intent)
+            }
+
+            ACTION_MEDICINE_CONFIRM -> {
+                MedicineReminderManager.handleNotificationAction(context, intent)
             }
         }
     }

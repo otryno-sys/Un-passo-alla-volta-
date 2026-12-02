@@ -4,9 +4,14 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +30,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
@@ -39,6 +45,7 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -49,6 +56,8 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
     private var pendingCaptureUri: Uri? = null
     private var pageLoaded = false
     private var pendingOpenMorningAlarm = false
+    private var pendingOpenMedicineTab = false
+    private var lastKnownExactAlarmsGranted: Boolean? = null
 
     private var billingClient: BillingClient? = null
     private var isBillingConnected = false
@@ -58,7 +67,32 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    ) { _ ->
+        if (NotificationHelper.checkMorningAlarmNotificationReadiness(this).canDeliver) {
+            AlarmScheduler.clearMorningAlarmBlocked(this)
+        }
+        pushMedicinePermissionStatusToJs()
+        pushAlarmPermissionStatusToJs()
+        MedicineReminderManager.rescheduleAllFuture(this)
+    }
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val pickedUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        val uriStr = pickedUri?.toString().orEmpty()
+        val titleStr = resolveRingtoneTitle(uriStr)
+        MedicineReminderStore.updateRingtone(this, uriStr, titleStr)
+        MedicineReminderManager.refreshChannelAndReschedule(this)
+        pushMedicineRingtoneToJs(uriStr, titleStr)
+    }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -90,10 +124,16 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         super.onCreate(savedInstanceState)
 
         NotificationHelper.ensureChannels(this)
+        MedicineReminderManager.onConfirmationsUpdated = {
+            triggerMedicineSyncInJs()
+        }
 
         if (intent?.getBooleanExtra(AlarmReceiver.EXTRA_OPEN_MORNING, false) == true) {
             pendingOpenMorningAlarm = true
             enableLockScreenWake()
+        }
+        if (intent?.getBooleanExtra(AlarmReceiver.EXTRA_OPEN_MEDICINE_TAB, false) == true) {
+            pendingOpenMedicineTab = true
         }
 
         webView = WebView(this)
@@ -141,11 +181,20 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 pageLoaded = true
+                AlarmScheduler.consumeAlarmLockRequired(this@MainActivity)
                 if (pendingOpenMorningAlarm) {
                     pendingOpenMorningAlarm = false
                     triggerMorningAlarmView()
                 }
+                if (pendingOpenMedicineTab) {
+                    pendingOpenMedicineTab = false
+                    triggerOpenMedicineTab()
+                }
                 pushTipPricesToJs()
+                triggerMedicineSyncInJs()
+                pushMedicinePermissionStatusToJs()
+                pushAlarmPermissionStatusToJs()
+                pushSystemNightModeToJs()
             }
         }
 
@@ -214,21 +263,62 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
             }
         })
 
+        val initialDark = AppAppearanceHelper.resolveCurrentIsDark(this)
+        AppAppearanceHelper.applySystemBars(
+            this,
+            Color.parseColor(if (initialDark) "#171F1C" else "#E6F0EC"),
+            initialDark
+        )
         setupBillingClient()
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pushSystemNightModeToJs()
+    }
+
     override fun onResume() {
         super.onResume()
+        val exactNow = isExactAlarmPermissionGranted()
+        if (lastKnownExactAlarmsGranted == false && exactNow) {
+            MedDebugLog.d(this, "ON_RESUME_EXACT_PERM_GAINED rescheduling")
+            MedicineReminderManager.rescheduleAllFuture(this)
+        }
+        lastKnownExactAlarmsGranted = exactNow
+
+        if (NotificationHelper.checkMorningAlarmNotificationReadiness(this).canDeliver) {
+            AlarmScheduler.clearMorningAlarmBlocked(this)
+        }
+
         if (isBillingConnected) {
             queryExistingPurchasesAndConsume()
         } else {
             setupBillingClient()
         }
+        if (pageLoaded) {
+            if (AlarmScheduler.consumeAlarmLockRequired(this)) {
+                triggerAppLockInJs()
+            }
+            triggerMedicineSyncInJs()
+            pushMedicinePermissionStatusToJs()
+            pushAlarmPermissionStatusToJs()
+            pushSystemNightModeToJs()
+        }
+    }
+
+    private fun isExactAlarmPermissionGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.canScheduleExactAlarms()
+        } else {
+            true
+        }
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        MedicineReminderManager.onConfirmationsUpdated = null
         try {
             billingClient?.endConnection()
         } catch (_: Exception) {
@@ -429,6 +519,16 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
                 pendingOpenMorningAlarm = true
             }
         }
+        if (intent.getBooleanExtra(AlarmReceiver.EXTRA_OPEN_MEDICINE_TAB, false)) {
+            if (pageLoaded) {
+                triggerOpenMedicineTab()
+            } else {
+                pendingOpenMedicineTab = true
+            }
+        }
+        if (pageLoaded) {
+            triggerMedicineSyncInJs()
+        }
     }
 
     private fun enableLockScreenWake() {
@@ -444,16 +544,174 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         }
     }
 
-    private fun requestNotificationPermissionInternal() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    private fun triggerOpenMedicineTab() {
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript("window.onNativeOpenMedicineTab && window.onNativeOpenMedicineTab();", null)
             }
         }
+    }
+
+    private fun triggerMedicineSyncInJs() {
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.syncNativeMedicineConfirmations && window.syncNativeMedicineConfirmations();",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun pushMedicinePermissionStatusToJs() {
+        val statusJson = MedicineReminderManager.getPermissionStatus(this).toString()
+        val arg = JSONObject.quote(statusJson)
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.onNativeMedicinePermissionChanged && window.onNativeMedicinePermissionChanged($arg);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun pushMedicineRingtoneToJs(uriStr: String, titleStr: String) {
+        val qUri = JSONObject.quote(uriStr)
+        val qTitle = JSONObject.quote(titleStr)
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.onNativeMedicineRingtonePicked && window.onNativeMedicineRingtonePicked($qUri, $qTitle);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun resolveRingtoneTitle(uriStr: String): String {
+        if (uriStr.isBlank()) {
+            return try {
+                val defUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val title = if (defUri != null) RingtoneManager.getRingtone(this, defUri)?.getTitle(this) else null
+                if (!title.isNullOrBlank()) "Predefinita ($title)" else "Predefinita di sistema"
+            } catch (_: Exception) {
+                "Predefinita di sistema"
+            }
+        }
+        return try {
+            val uri = Uri.parse(uriStr)
+            RingtoneManager.getRingtone(this, uri)?.getTitle(this)?.takeIf { it.isNotBlank() } ?: "Suoneria personalizzata"
+        } catch (_: Exception) {
+            "Suoneria personalizzata"
+        }
+    }
+
+    private fun launchMedicineRingtonePicker(currentUriStr: String) {
+        try {
+            val existingUri = if (currentUriStr.isNotBlank()) {
+                Uri.parse(currentUriStr)
+            } else {
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            }
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Suoneria promemoria medicinali")
+                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
+            }
+            ringtonePickerLauncher.launch(intent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun resolveCurrentNotificationPermissionAction(
+        readiness: MorningAlarmNotificationReadiness = NotificationHelper.checkMorningAlarmNotificationReadiness(this),
+        includeAlarmChannel: Boolean = true
+    ): NotificationPermissionAction {
+        val hasRequestedBefore = AlarmScheduler.hasRequestedNotificationPermission(this)
+        val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityCompat.shouldShowRequestPermissionRationale(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+        } else {
+            false
+        }
+        return MorningAlarmPolicy.resolveNotificationPermissionAction(
+            sdkInt = Build.VERSION.SDK_INT,
+            postNotificationsGranted = readiness.postNotificationsGranted,
+            appNotificationsEnabled = readiness.appNotificationsEnabled,
+            alarmChannelEnabled = if (includeAlarmChannel) readiness.alarmChannelEnabled else true,
+            hasRequestedBefore = hasRequestedBefore,
+            shouldShowRationale = shouldShowRationale
+        )
+    }
+
+    private fun openAppNotificationSettings(channelId: String? = null) {
+        if (!channelId.isNullOrBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val chIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                }
+                startActivity(chIntent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val appNotifIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                }
+                startActivity(appNotifIntent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(fallback)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun requestNotificationPermissionInternal(
+        allowSettingsRedirect: Boolean = false,
+        includeAlarmChannel: Boolean = true
+    ): NotificationPermissionAction {
+        val readiness = NotificationHelper.checkMorningAlarmNotificationReadiness(this)
+        val action = resolveCurrentNotificationPermissionAction(readiness, includeAlarmChannel)
+        when (action) {
+            NotificationPermissionAction.REQUEST_SYSTEM_PROMPT -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    AlarmScheduler.markNotificationPermissionRequested(this)
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            NotificationPermissionAction.OPEN_APP_NOTIFICATION_SETTINGS -> {
+                if (allowSettingsRedirect) {
+                    openAppNotificationSettings(null)
+                }
+            }
+            NotificationPermissionAction.OPEN_ALARM_CHANNEL_SETTINGS -> {
+                if (allowSettingsRedirect) {
+                    openAppNotificationSettings(NotificationHelper.CHANNEL_ALARM)
+                }
+            }
+            NotificationPermissionAction.ALREADY_GRANTED -> {
+                if (readiness.canDeliver) {
+                    AlarmScheduler.clearMorningAlarmBlocked(this)
+                }
+            }
+        }
+        pushAlarmPermissionStatusToJs()
+        pushMedicinePermissionStatusToJs()
+        return action
     }
 
     private fun ensureExactAlarmPermissionHint() {
@@ -547,16 +805,34 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         @JavascriptInterface
         fun requestNotificationPermission() {
             runOnUiThread {
-                requestNotificationPermissionInternal()
+                requestNotificationPermissionInternal(allowSettingsRedirect = false)
+            }
+        }
+
+        @JavascriptInterface
+        fun requestMorningAlarmNotificationPermission() {
+            runOnUiThread {
+                requestNotificationPermissionInternal(
+                    allowSettingsRedirect = true,
+                    includeAlarmChannel = true
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun openNotificationSettings() {
+            runOnUiThread {
+                openAppNotificationSettings(null)
             }
         }
 
         @JavascriptInterface
         fun scheduleAlarm(hour: Int, minute: Int, userName: String) {
             runOnUiThread {
-                requestNotificationPermissionInternal()
+                requestNotificationPermissionInternal(allowSettingsRedirect = false)
                 ensureExactAlarmPermissionHint()
                 AlarmScheduler.saveAndScheduleMorningAlarm(this@MainActivity, hour, minute, userName)
+                pushAlarmPermissionStatusToJs()
             }
         }
 
@@ -564,14 +840,19 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         fun cancelAlarm() {
             runOnUiThread {
                 AlarmScheduler.cancelMorningAlarm(this@MainActivity)
+                pushAlarmPermissionStatusToJs()
             }
         }
 
         @JavascriptInterface
         fun stopAlarmSound() {
             runOnUiThread {
-                AlarmSoundPlayer.stop()
-                NotificationHelper.cancelMorningAlarmNotification(this@MainActivity)
+                MorningAlarmPolicy.executeMorningAlarmStop(
+                    onStopAudio = { AlarmSoundPlayer.stop() },
+                    onReleaseWakeLock = { AlarmWakeLock.release() },
+                    onCancelNotification = { NotificationHelper.cancelMorningAlarmNotification(this@MainActivity) },
+                    onFinishActivity = { MorningAlarmActivity.finishIfRunning() }
+                )
             }
         }
 
@@ -582,6 +863,16 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
                     requestNotificationPermissionInternal()
                 }
                 AlarmScheduler.saveAndScheduleMoodReminders(this@MainActivity, enabled)
+            }
+        }
+
+        @JavascriptInterface
+        fun setMoodNotificationsWithTimes(enabled: Boolean, timesJson: String) {
+            runOnUiThread {
+                if (enabled) {
+                    requestNotificationPermissionInternal()
+                }
+                AlarmScheduler.saveAndScheduleMoodReminders(this@MainActivity, enabled, timesJson)
             }
         }
 
@@ -620,6 +911,284 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
                 true
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        @JavascriptInterface
+        fun syncMedicineSchedule(configJson: String, todayStatesJson: String) {
+            MedDebugLog.d(
+                this@MainActivity,
+                "BRIDGE_RX syncMedicineSchedule configLen=${configJson.length} statesLen=${todayStatesJson.length}"
+            )
+            runOnUiThread {
+                try {
+                    MedDebugLog.d(this@MainActivity, "BRIDGE_UI_EXEC syncConfigAndReschedule start")
+                    MedicineReminderManager.syncConfigAndReschedule(
+                        this@MainActivity,
+                        configJson,
+                        todayStatesJson
+                    )
+                    pushMedicinePermissionStatusToJs()
+                    MedDebugLog.d(this@MainActivity, "BRIDGE_UI_EXEC syncConfigAndReschedule done")
+                } catch (t: Throwable) {
+                    MedDebugLog.e(this@MainActivity, "BRIDGE_UI_ERROR syncMedicineSchedule", t)
+                    throw t
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun syncMedicineTherapiesV2(therapiesJson: String, todayStatesJson: String) {
+            MedDebugLog.d(
+                this@MainActivity,
+                "BRIDGE_RX syncMedicineTherapiesV2 therapiesLen=${therapiesJson.length} statesLen=${todayStatesJson.length}"
+            )
+            runOnUiThread {
+                try {
+                    MedDebugLog.d(this@MainActivity, "BRIDGE_UI_EXEC syncTherapiesAndRescheduleV2 start")
+                    MedicineReminderManager.syncTherapiesAndRescheduleV2(
+                        this@MainActivity,
+                        therapiesJson,
+                        todayStatesJson
+                    )
+                    pushMedicinePermissionStatusToJs()
+                    MedDebugLog.d(this@MainActivity, "BRIDGE_UI_EXEC syncTherapiesAndRescheduleV2 done")
+                } catch (t: Throwable) {
+                    MedDebugLog.e(this@MainActivity, "BRIDGE_UI_ERROR syncMedicineTherapiesV2", t)
+                    throw t
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun isDebugBuild(): Boolean {
+            return MedDebugLog.isDebugBuild(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun logMedicineDebugEvent(message: String) {
+            if (!MedDebugLog.isDebugBuild(this@MainActivity)) return
+            val safe = message.replace(Regex("[\\r\\n]+"), " ").take(240)
+            MedDebugLog.d(this@MainActivity, safe)
+        }
+
+        @JavascriptInterface
+        fun getMedicineDebugLog(): String {
+            if (!MedDebugLog.isDebugBuild(this@MainActivity)) return ""
+            return MedDebugLog.readBufferedLog(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun copyMedicineDebugLog(): Boolean {
+            if (!MedDebugLog.isDebugBuild(this@MainActivity)) return false
+            val text = MedDebugLog.readBufferedLog(this@MainActivity)
+            return try {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("UPAV_MED_DEBUG", text))
+                true
+            } catch (ex: Exception) {
+                MedDebugLog.e(this@MainActivity, "DEBUG_COPY_ERROR", ex)
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun clearMedicineDebugLog() {
+            if (!MedDebugLog.isDebugBuild(this@MainActivity)) return
+            MedDebugLog.clearBufferedLog(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun recordManualMedicineResponse(dateKey: String, doseIndex: Int, status: String) {
+            runOnUiThread {
+                MedicineReminderManager.handleManualResponseFromApp(
+                    this@MainActivity,
+                    dateKey,
+                    doseIndex,
+                    status
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun recordManualMedicineResponseV2(dateKey: String, medId: String, doseIndex: Int, status: String) {
+            runOnUiThread {
+                MedicineReminderManager.handleManualResponseFromAppV2(
+                    this@MainActivity,
+                    dateKey,
+                    medId,
+                    doseIndex,
+                    status
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun getPendingMedicineConfirmations(): String {
+            val pending = MedicineReminderStore.getPendingSyncRecordsV2(this@MainActivity)
+            return MedicineReminderStore.pendingRecordsToJsonArrayV2(pending).toString()
+        }
+
+        @JavascriptInterface
+        fun acknowledgeMedicineConfirmations(idsJson: String) {
+            try {
+                val arr = JSONArray(idsJson)
+                val ids = mutableListOf<String>()
+                for (i in 0 until arr.length()) {
+                    val id = arr.optString(i, "")
+                    if (id.isNotBlank()) ids.add(id)
+                }
+                MedicineReminderStore.markSyncedV2(this@MainActivity, ids)
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun getMedicinePermissionStatus(): String {
+            return MedicineReminderManager.getPermissionStatus(this@MainActivity).toString()
+        }
+
+        @JavascriptInterface
+        fun requestMedicinePermissions() {
+            runOnUiThread {
+                val action = requestNotificationPermissionInternal(
+                    allowSettingsRedirect = true,
+                    includeAlarmChannel = false
+                )
+                if (action == NotificationPermissionAction.ALREADY_GRANTED) {
+                    ensureExactAlarmPermissionHint()
+                }
+                pushMedicinePermissionStatusToJs()
+            }
+        }
+
+        @JavascriptInterface
+        fun pickMedicineRingtone(currentUri: String) {
+            runOnUiThread {
+                launchMedicineRingtonePicker(currentUri)
+            }
+        }
+
+        @JavascriptInterface
+        fun getMedicineRingtoneTitle(uriStr: String): String {
+            return resolveRingtoneTitle(uriStr)
+        }
+
+        @JavascriptInterface
+        fun getSystemNightMode(): Boolean {
+            return AppAppearanceHelper.isSystemNightMode(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun setAppearanceMode(mode: String) {
+            AppAppearanceHelper.saveAppearanceMode(this@MainActivity, AppearanceMode.fromWire(mode))
+        }
+
+        @JavascriptInterface
+        fun setSystemBarAppearance(bgHex: String, isDark: Boolean) {
+            runOnUiThread {
+                try {
+                    val parsed = Color.parseColor(bgHex)
+                    AppAppearanceHelper.applySystemBars(this@MainActivity, parsed, isDark)
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun syncMorningAlarmMeta(lang: String, phrasesJson: String) {
+            AlarmScheduler.saveMorningPhrasesMeta(this@MainActivity, lang, phrasesJson)
+        }
+
+        @JavascriptInterface
+        fun canUseFullScreenIntent(): Boolean {
+            return NotificationHelper.canUseFullScreenIntent(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun getMorningAlarmPermissionStatus(): String {
+            return buildMorningAlarmPermissionStatusJson().toString()
+        }
+
+        @JavascriptInterface
+        fun requestFullScreenIntentPermission() {
+            runOnUiThread {
+                openFullScreenIntentSettings()
+            }
+        }
+    }
+
+    private fun buildMorningAlarmPermissionStatusJson(): JSONObject {
+        val readiness = NotificationHelper.checkMorningAlarmNotificationReadiness(this)
+        val permAction = resolveCurrentNotificationPermissionAction(readiness, includeAlarmChannel = true)
+        return JSONObject().apply {
+            // Strictly distinct permission states: notifications vs exact alarms vs full-screen intent
+            put("notificationsGranted", readiness.postNotificationsGranted && readiness.appNotificationsEnabled)
+            put("postNotificationsGranted", readiness.postNotificationsGranted)
+            put("appNotificationsEnabled", readiness.appNotificationsEnabled)
+            put("alarmChannelEnabled", readiness.alarmChannelEnabled)
+            put("alarmNotificationUsable", readiness.canDeliver)
+            put("alarmBlockReason", readiness.blockReason.wireValue)
+            put("notificationPermissionAction", permAction.wireValue)
+            put("lastAlarmBlockedReason", AlarmScheduler.getLastMorningAlarmBlockedReason(this@MainActivity))
+            put("exactAlarmsGranted", isExactAlarmPermissionGranted())
+            put("fullScreenGranted", NotificationHelper.canUseFullScreenIntent(this@MainActivity))
+            put("sdkInt", Build.VERSION.SDK_INT)
+        }
+    }
+
+    private fun openFullScreenIntentSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            try {
+                val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                    data = Uri.parse("package:$packageName")
+                }
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+            }
+        }
+        try {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(fallback)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun pushAlarmPermissionStatusToJs() {
+        val statusJson = buildMorningAlarmPermissionStatusJson().toString()
+        val arg = JSONObject.quote(statusJson)
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.onNativeAlarmPermissionChanged && window.onNativeAlarmPermissionChanged($arg);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun pushSystemNightModeToJs() {
+        val isNight = AppAppearanceHelper.isSystemNightMode(this)
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.onNativeNightModeChanged && window.onNativeNightModeChanged($isNight);",
+                    null
+                )
+            }
+        }
+    }
+
+    private fun triggerAppLockInJs() {
+        runOnUiThread {
+            if (pageLoaded) {
+                webView.evaluateJavascript(
+                    "window.lockAppNow && window.lockAppNow();",
+                    null
+                )
             }
         }
     }
