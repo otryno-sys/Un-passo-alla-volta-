@@ -3401,6 +3401,38 @@
       color: var(--text);
       border-color: var(--border-soft);
     }
+
+    html[data-theme="dark"] .guide-calm-box {
+      background: var(--surface-elevated);
+      border-color: var(--border-soft);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    html[data-theme="dark"] .letter-card {
+      background: var(--surface-elevated);
+      border-color: var(--border-soft);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    html[data-theme="dark"] .letter-card.unlocked {
+      background: linear-gradient(135deg, var(--surface-elevated) 0%, var(--soft-sand) 100%);
+      border-color: var(--accent);
+    }
+
+    html[data-theme="dark"] .letter-reader-box {
+      background: var(--surface-elevated);
+      border-color: var(--accent);
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+
+    html[data-theme="dark"] #view-letters .btn-edit-small {
+      background: var(--surface-subtle);
+      color: var(--accent-dark);
+      border: 1px solid var(--border-soft);
+    }
 </style>
   <link rel="stylesheet" href="themes/faro/faro-theme.css" />
 </head>
@@ -13164,7 +13196,7 @@
       const badge = document.createElement('span');
       badge.className = 'trophy-status-pill';
       if (isUnlocked) {
-        badge.style.background = '#E8F5E9';
+        badge.style.background = 'var(--green-soft)';
         badge.style.color = 'var(--green-btn)';
         badge.textContent = en ? 'Ready to read' : 'Pronta da leggere';
       } else {
