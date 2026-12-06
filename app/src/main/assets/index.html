@@ -2703,6 +2703,64 @@
       margin-top: 0;
     }
 
+    /* Schermata Cura: nasconde solo a livello di presentazione Aderenza terapeutica e Storico individuale */
+    #card-medicine-adherence.cura-hidden-presentation {
+      display: none !important;
+    }
+
+    /* Impostazioni: gruppi comprimibili ed espandibili coerenti con lo stile grafico esistente */
+    details.settings-accordion {
+      border: 1px solid var(--border-hairline, rgba(92,131,116,0.18));
+      border-radius: 16px;
+      background: var(--surface-subtle, rgba(92,131,116,0.05));
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    details.settings-accordion:last-of-type {
+      margin-bottom: 0;
+    }
+
+    details.settings-accordion > summary.settings-accordion-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      min-height: 46px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    details.settings-accordion > summary.settings-accordion-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.settings-accordion > summary.settings-accordion-summary::after {
+      content: "▾";
+      font-size: 0.95rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    details.settings-accordion[open] > summary.settings-accordion-summary::after {
+      transform: rotate(180deg);
+    }
+
+    details.settings-accordion[open] > summary.settings-accordion-summary {
+      border-bottom: 1px solid var(--border-hairline, rgba(92,131,116,0.14));
+    }
+
+    .settings-accordion-body {
+      padding: 12px 12px 13px;
+    }
+
     .appearance-box {
       background: var(--surface-subtle);
       border: 1px solid var(--border-hairline);
@@ -3344,6 +3402,7 @@
       border-color: var(--border-soft);
     }
 </style>
+  <link rel="stylesheet" href="themes/faro/faro-theme.css" />
 </head>
 <body>
 
@@ -3353,6 +3412,24 @@
 
 <div id="photo-frame" class="photo-frame-layer">
   <div class="photo-frame-overlay"></div>
+</div>
+
+<div id="faro-scene-layer" class="faro-scene-layer" aria-hidden="true"></div>
+
+<div id="faro-preview-bar" class="faro-preview-bar" role="region" aria-label="Anteprima tema">
+  <div class="faro-preview-header">
+    <span id="faro-preview-title">👁️ Anteprima: Il Faro (non salvato)</span>
+  </div>
+  <div id="faro-preview-phases" class="faro-preview-phases">
+    <button type="button" class="faro-preview-phase-btn" data-phase="dawn" onclick="window.FaroTheme && window.FaroTheme.setPreviewPhase('dawn')">🌅 Alba</button>
+    <button type="button" class="faro-preview-phase-btn" data-phase="day" onclick="window.FaroTheme && window.FaroTheme.setPreviewPhase('day')">☀️ Giorno</button>
+    <button type="button" class="faro-preview-phase-btn" data-phase="dusk" onclick="window.FaroTheme && window.FaroTheme.setPreviewPhase('dusk')">🌇 Tramonto</button>
+    <button type="button" class="faro-preview-phase-btn" data-phase="night" onclick="window.FaroTheme && window.FaroTheme.setPreviewPhase('night')">🌌 Notte</button>
+  </div>
+  <div class="faro-preview-actions">
+    <button type="button" id="btn-faro-preview-apply" class="faro-preview-apply" onclick="window.FaroTheme && window.FaroTheme.applyPreview()">✓ Applica tema</button>
+    <button type="button" id="btn-faro-preview-cancel" class="faro-preview-cancel" onclick="window.FaroTheme && window.FaroTheme.cancelPreview()">✕ Annulla</button>
+  </div>
 </div>
 
 <input id="input-video-capture" type="file" accept="video/*" capture="user" style="display:none" onchange="handleVideoSelected(event)" />
@@ -3479,14 +3556,36 @@
     </div>
 
 
+    <!-- SCHEDA 0: ACCOGLIENZA (ESCLUSIVA TEMA IL FARO) -->
+    <div id="home-tab-0" class="home-tab-panel" aria-label="Accoglienza">
+      <div class="faro-welcome-topbar">
+        <button type="button" class="faro-welcome-icon-btn faro-welcome-112-btn" id="faro-welcome-112-btn" aria-label="Chiama 112" onclick="start112Countdown()">112</button>
+        <button type="button" class="faro-welcome-icon-btn" id="faro-welcome-settings-btn" aria-label="Impostazioni" onclick="openSettings()">⚙️</button>
+      </div>
+      <h1 id="faro-welcome-greeting" class="faro-welcome-greeting">Buongiorno</h1>
+      <button type="button" id="faro-moon-hit-target" class="faro-moon-hit-target" hidden aria-hidden="true" tabindex="-1" aria-label="Luna: tocca per conoscere la sua posizione nel cielo" onclick="window.FaroTheme && window.FaroTheme.handleMoonTap()"></button>
+      <div id="faro-moon-info-panel" class="faro-moon-info-panel" role="dialog" aria-labelledby="faro-moon-info-title" aria-live="polite" hidden>
+        <div class="faro-moon-info-header">
+          <span id="faro-moon-info-title" class="faro-moon-info-title">Posizione della Luna</span>
+          <button type="button" id="faro-moon-info-close" class="faro-moon-info-close" aria-label="Chiudi" onclick="window.FaroTheme && window.FaroTheme.closeMoonInfoPanel()">✕</button>
+        </div>
+        <div id="faro-moon-info-dir" class="faro-moon-info-dir"></div>
+        <div id="faro-moon-info-details" class="faro-moon-info-details"></div>
+        <div id="faro-moon-info-loc" class="faro-moon-info-loc"></div>
+      </div>
+      <div class="faro-welcome-sky-spacer" aria-hidden="true"></div>
+      <div id="faro-welcome-dedication-slot" class="faro-welcome-dedication-slot"></div>
+    </div>
+
     <!-- SCHEDA 1: OGGI -->
     <div id="home-tab-1" class="home-tab-panel active">
     <button type="button" class="full-btn quick-guide-subtle" style="padding: 10px 14px;" onclick="openGuide('view-home')">
       📖 Guida rapida e calma (se ti serve orientarti)
     </button>
-    <!-- UNA PAROLA PER TE (Bigliettino personale) -->
-    <div class="dedication-card">
-      <div style="font-size: 0.85rem; font-weight: 700; color: #8C5A3C;">💌 Una parola per te</div>
+    <!-- UNA PAROLA PER TE (Bigliettino personale — singolo nodo spostato su Tab 0 in Il Faro) -->
+    <div id="home-dedication-origin">
+    <div id="dedication-card-main" class="dedication-card">
+      <div class="dedication-title" style="font-size: 0.85rem; font-weight: 700; color: #8C5A3C;">💌 Una parola per te</div>
       <p id="lbl-dedication-text" class="dedication-quote"></p>
       <div style="display: flex; gap: 8px; justify-content: center;">
         <button class="btn-nav" style="padding: 8px 14px; font-size: 0.84rem;" onclick="nextDedicationMessage()">
@@ -3502,6 +3601,7 @@
           Salva pensiero
         </button>
       </div>
+    </div>
     </div>
 
     <!-- UMORE IN 3 MOMENTI -->
@@ -3584,8 +3684,8 @@
       <div id="med-v2-today-list"></div>
     </div>
 
-    <!-- ADERENZA TERAPEUTICA E STORICO INDIVIDUALE (modulo separato) -->
-    <div id="card-medicine-adherence" class="card" style="display: none;">
+    <!-- ADERENZA TERAPEUTICA E STORICO INDIVIDUALE (modulo separato — nascosto in UI, dati e logica intatti) -->
+    <div id="card-medicine-adherence" class="card cura-hidden-presentation" style="display: none;" aria-hidden="true">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
         <p class="section-title" id="lbl-med-adherence-title" style="margin: 0;">📊 Aderenza terapeutica</p>
         <span id="lbl-med-adherence-badge" class="med-v2-counter">Separata</span>
@@ -3803,11 +3903,16 @@
     <!-- BARRA DI NAVIGAZIONE IN BASSO -->
     <nav class="bottom-tab-bar" aria-label="Navigazione principale">
       <div class="tab-page-dots" aria-hidden="true">
+        <span class="tab-dot-pip" data-pip="0"></span>
         <span class="tab-dot-pip active" data-pip="1"></span>
         <span class="tab-dot-pip" data-pip="2"></span>
         <span class="tab-dot-pip" data-pip="3"></span>
         <span class="tab-dot-pip" data-pip="4"></span>
       </div>
+      <button type="button" class="bottom-tab-btn" data-tab="0" onclick="switchHomeTab(0)">
+        <span class="tab-ico">🗼</span>
+        <span id="lbl-tab-faro">Faro</span>
+      </button>
       <button type="button" class="bottom-tab-btn active" data-tab="1" onclick="switchHomeTab(1)">
         <span class="tab-ico">🌿</span>
         <span>Oggi</span>
@@ -3825,6 +3930,14 @@
         <span>Percorso</span>
       </button>
     </nav>
+
+    <!-- PULSANTE FLOTTANTE DISCRETO PER RICHIAMARE LA BARRA (ESCLUSIVO TEMA IL FARO) -->
+    <button type="button" id="faro-nav-recall-btn" class="faro-nav-recall-btn" data-no-swipe="true" aria-label="Mostra barra di navigazione" onclick="window.FaroTheme && window.FaroTheme.showNavBarFromFloatingButton()">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <polyline points="6 14 12 8 18 14"></polyline>
+        <line x1="6" y1="18" x2="18" y2="18"></line>
+      </svg>
+    </button>
   </div>
 
   <!-- IMPOSTAZIONI (🍁) -->
@@ -3834,30 +3947,126 @@
       <div class="date-label" style="text-transform:none;">Sfondo, profilo, lingua, protezione e sezioni opzionali</div>
     </div>
     <div class="card">
-        <div class="settings-group-title" id="lbl-settings-group-look">Aspetto e Modalità Sera</div>
-        <div class="appearance-box">
-          <div style="font-size: 0.84rem; font-weight: 700; color: var(--accent-dark);" id="lbl-appearance-title">🌙 Modalità Sera / Tema</div>
-          <div id="appearance-mode-segmented" class="appearance-segmented" role="radiogroup" aria-label="Tema applicazione">
-            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="auto" onclick="setAppearanceMode('auto')">🌗 Automatico</button>
-            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="light" onclick="setAppearanceMode('light')">☀️ Chiaro</button>
-            <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="dark" onclick="setAppearanceMode('dark')">🌙 Scuro</button>
+      <details id="settings-acc-look" class="settings-accordion">
+        <summary class="settings-accordion-summary">
+          <span id="lbl-settings-group-look">Aspetto e Modalità Sera</span>
+        </summary>
+        <div class="settings-accordion-body">
+
+        <div id="visual-theme-selector" class="visual-theme-picker" role="group" aria-label="Identità grafica">
+          <div id="theme-card-radice" class="visual-theme-card active">
+            <div class="visual-theme-thumb visual-theme-thumb-radice" aria-hidden="true">🌿</div>
+            <div class="visual-theme-card-head">
+              <span class="visual-theme-card-title">La Radice</span>
+              <span id="theme-badge-radice" class="visual-theme-badge">Attivo</span>
+            </div>
+            <p class="visual-theme-card-desc">Tema classico pastello con 6 colori e foto sfondo.</p>
+            <div class="visual-theme-card-actions">
+              <button type="button" class="visual-theme-mini-btn" onclick="window.FaroTheme && window.FaroTheme.startPreview('radice')">👁️ Anteprima</button>
+              <button type="button" class="visual-theme-mini-btn primary" onclick="window.FaroTheme && window.FaroTheme.setVisualTheme('radice')">Usa</button>
+            </div>
           </div>
-          <p id="lbl-appearance-help" style="font-size: 0.76rem; color: var(--muted); margin: 7px 0 0; line-height: 1.4;">Segue automaticamente il tema di Android, anche mentre l'app è aperta.</p>
+
+          <div id="theme-card-faro" class="visual-theme-card">
+            <div class="visual-theme-thumb visual-theme-thumb-faro" aria-hidden="true">
+              <svg viewBox="0 0 120 66" width="100%" height="100%" preserveAspectRatio="xMidYMax slice">
+                <circle cx="30" cy="20" r="8" fill="#FFF7D6" />
+                <path d="M0 46 Q35 34 72 44 T120 40 L120 66 L0 66 Z" fill="#5A8E7D" />
+                <path d="M0 56 Q48 48 84 52 Q102 44 120 44 L120 66 L0 66 Z" fill="#3B6B5A" />
+                <polygon points="88,28 96,28 98,52 86,52" fill="#FFFFFF" />
+                <polygon points="87,36 97,36 97.5,42 86.5,42" fill="#B9473D" />
+                <path d="M87 28 Q92 22 97 28 Z" fill="#2C4A5E" />
+              </svg>
+            </div>
+            <div class="visual-theme-card-head">
+              <span class="visual-theme-card-title">Il Faro</span>
+              <span id="theme-badge-faro" class="visual-theme-badge">Alternativo</span>
+            </div>
+            <p class="visual-theme-card-desc">Paesaggio costiero con Alba, Giorno, Tramonto e Notte.</p>
+            <div class="visual-theme-card-actions">
+              <button type="button" class="visual-theme-mini-btn" onclick="window.FaroTheme && window.FaroTheme.startPreview('faro')">👁️ Anteprima</button>
+              <button type="button" class="visual-theme-mini-btn primary" onclick="window.FaroTheme && window.FaroTheme.setVisualTheme('faro')">Usa</button>
+            </div>
+          </div>
         </div>
 
-        <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 10px;">
-          Colori pastello della serenità (fanno anche da cornice alla tua foto):
-        </p>
-        <div id="palette-grid" class="palette-grid"></div>
-        <div class="nav-grid" style="margin-bottom: 10px;">
-          <button class="btn-nav" onclick="document.getElementById('input-bg-photo').click()">
-            🖼️ Foto sfondo
-          </button>
-          <button class="btn-nav" onclick="removeBgPhoto()">
-            🧹 Solo colore
-          </button>
+        <div id="settings-radice-box">
+          <div class="appearance-box">
+            <div style="font-size: 0.84rem; font-weight: 700; color: var(--accent-dark);" id="lbl-appearance-title">🌙 Modalità Sera / Tema</div>
+            <div id="appearance-mode-segmented" class="appearance-segmented" role="radiogroup" aria-label="Tema applicazione">
+              <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="auto" onclick="setAppearanceMode('auto')">🌗 Automatico</button>
+              <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="light" onclick="setAppearanceMode('light')">☀️ Chiaro</button>
+              <button type="button" class="appearance-opt-btn" role="radio" aria-checked="false" data-mode="dark" onclick="setAppearanceMode('dark')">🌙 Scuro</button>
+            </div>
+            <p id="lbl-appearance-help" style="font-size: 0.76rem; color: var(--muted); margin: 7px 0 0; line-height: 1.4;">Segue automaticamente il tema di Android, anche mentre l'app è aperta.</p>
+          </div>
+
+          <p style="font-size: 0.85rem; color: var(--muted); margin: 0 0 10px;">
+            Colori pastello della serenità (fanno anche da cornice alla tua foto):
+          </p>
+          <div id="palette-grid" class="palette-grid"></div>
+          <div class="nav-grid" style="margin-bottom: 10px;">
+            <button class="btn-nav" onclick="document.getElementById('input-bg-photo').click()">
+              🖼️ Foto sfondo
+            </button>
+            <button class="btn-nav" onclick="removeBgPhoto()">
+              🧹 Solo colore
+            </button>
+          </div>
         </div>
-        <div class="settings-group-title" id="lbl-settings-group-profile">Profilo e sicurezza</div>
+
+        <div id="settings-faro-box" class="faro-settings-box" style="display: none;">
+          <div id="lbl-faro-sky-title" style="font-size: 0.84rem; font-weight: 800; color: var(--accent-dark);">🗼 Modalità cielo e atmosfera</div>
+          <div id="faro-sky-grid" class="faro-sky-grid" role="radiogroup" aria-label="Modalità cielo Tema Faro">
+            <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-skymode="always_day" onclick="window.FaroTheme && window.FaroTheme.setSkyMode('always_day')">☀️ Sempre giorno</button>
+            <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-skymode="always_night" onclick="window.FaroTheme && window.FaroTheme.setSkyMode('always_night')">🌌 Sempre notte</button>
+            <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-skymode="follow_phone" onclick="window.FaroTheme && window.FaroTheme.setSkyMode('follow_phone')">📱 Segui il telefono</button>
+            <button type="button" class="faro-sky-btn" role="radio" aria-checked="true" data-skymode="follow_day" onclick="window.FaroTheme && window.FaroTheme.setSkyMode('follow_day')">🌅 Segui la giornata</button>
+          </div>
+          <div id="faro-status-pill" class="faro-status-pill" aria-live="polite"></div>
+
+          <div id="faro-location-box" class="faro-city-box">
+            <div id="lbl-faro-loc-title" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">📍 Posizione per il ciclo solare</div>
+            <div id="faro-loc-mode-grid" class="faro-sky-grid faro-loc-grid" role="radiogroup" aria-label="Modalità posizione">
+              <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-locmode="gps_once" onclick="window.FaroTheme && window.FaroTheme.chooseLocationMode('gps_once')">📡 GPS una tantum</button>
+              <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-locmode="gps_auto_24h" onclick="window.FaroTheme && window.FaroTheme.chooseLocationMode('gps_auto_24h')">🔄 GPS ogni 24 ore</button>
+              <button type="button" class="faro-sky-btn active" role="radio" aria-checked="true" data-locmode="city" onclick="window.FaroTheme && window.FaroTheme.chooseLocationMode('city')">🏙️ Città manuale</button>
+            </div>
+            <div id="faro-loc-status" style="font-size: 0.78rem; color: var(--muted); line-height: 1.4;" aria-live="polite"></div>
+            <div id="faro-loc-actions" class="faro-loc-actions">
+              <button type="button" id="btn-faro-loc-detect" class="btn-settings-small" style="display: none; margin: 0;" onclick="window.FaroTheme && window.FaroTheme.requestGpsNow()">Rileva posizione ora</button>
+              <button type="button" id="btn-faro-loc-settings" class="btn-settings-small" style="display: none; margin: 0;" onclick="window.FaroTheme && window.FaroTheme.openLocationSettings()">Apri impostazioni posizione</button>
+              <button type="button" id="btn-faro-loc-app-settings" class="btn-settings-small" style="display: none; margin: 0;" onclick="window.FaroTheme && window.FaroTheme.openAppPermissionSettings()">Apri permessi app</button>
+              <button type="button" id="btn-faro-loc-revoke" class="btn-settings-small" style="display: none; margin: 0;" onclick="window.FaroTheme && window.FaroTheme.revokeGpsConsent()">Revoca consenso e cancella coordinate</button>
+            </div>
+          </div>
+
+          <div id="faro-city-box" class="faro-city-box">
+            <div id="lbl-faro-city-title" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">📍 Città per il ciclo solare (facoltativa, offline)</div>
+            <div id="faro-city-current" style="font-size: 0.78rem; color: var(--muted); line-height: 1.4;">Nessuna città selezionata — curva solare predefinita attiva.</div>
+            <input id="faro-city-search" class="text-input" type="search" autocomplete="off" placeholder="Cerca città (es. Roma, Milano, Córdoba, Tokyo...)" style="padding: 8px 11px; font-size: 0.86rem;" oninput="window.FaroTheme && window.FaroTheme.handleCitySearchInput(this.value)" />
+            <div id="faro-city-results" class="faro-city-results" style="display: none;"></div>
+            <div>
+              <button type="button" id="btn-faro-city-clear" class="btn-settings-small" style="display: none; margin: 0;" onclick="window.FaroTheme && window.FaroTheme.clearSelectedCity()">Rimuovi città</button>
+            </div>
+          </div>
+
+          <div id="faro-nav-pref-box" class="faro-city-box">
+            <div id="lbl-faro-nav-title" style="font-size: 0.8rem; font-weight: 700; color: var(--accent-dark);">🧭 Barra di navigazione</div>
+            <div id="faro-nav-mode-grid" class="faro-sky-grid" role="radiogroup" aria-label="Barra di navigazione">
+              <button type="button" class="faro-sky-btn active" role="radio" aria-checked="true" data-navmode="show" onclick="window.FaroTheme && window.FaroTheme.setNavBarMode('show')">👁️ Mostra barra</button>
+              <button type="button" class="faro-sky-btn" role="radio" aria-checked="false" data-navmode="hide" onclick="window.FaroTheme && window.FaroTheme.setNavBarMode('hide')">🙈 Nascondi barra</button>
+            </div>
+          </div>
+        </div>
+        </div>
+      </details>
+
+      <details id="settings-acc-profile" class="settings-accordion">
+        <summary class="settings-accordion-summary">
+          <span id="lbl-settings-group-profile">Profilo e sicurezza</span>
+        </summary>
+        <div class="settings-accordion-body">
         <button class="btn-nav" style="width: 100%; margin-bottom: 8px;" onclick="editOnboardingProfile()">
           ✏️ Modifica nome o giorno del compleanno
         </button>
@@ -3896,9 +4105,17 @@
           </label>
           <p id="lbl-settings-autolock-help" style="font-size: 0.76rem; color: var(--muted); margin: 4px 0 0; line-height: 1.4;">Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.</p>
         </div>
-        <button type="button" class="btn-nav" style="width: 100%; margin-bottom: 12px;" onclick="replayCoachTourFromSettings()">
+        <button type="button" class="btn-nav" style="width: 100%; margin-bottom: 0;" onclick="replayCoachTourFromSettings()">
           ✨ Rivedi guida rapida sullo schermo
         </button>
+        </div>
+      </details>
+
+      <details id="settings-acc-care" class="settings-accordion">
+        <summary class="settings-accordion-summary">
+          <span id="lbl-settings-group-care">Terapie, medicinali e sezioni opzionali</span>
+        </summary>
+        <div class="settings-accordion-body">
         <div style="background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px;">
           <div style="font-size: 0.84rem; font-weight: 700; color: var(--accent-dark); margin-bottom: 4px;">Sezioni opzionali nel calcolo obiettivi:</div>
           <label class="export-check-row" style="padding: 7px 0; font-size: 0.88rem;">
@@ -4000,7 +4217,28 @@
           <p id="med-schedule-help" style="font-size: 0.75rem; color: var(--muted); margin: 8px 0 0; line-height: 1.4;"></p>
         </div>
       </div>
-      <div class="tip-jar-box">
+        </div>
+      </details>
+
+      <details id="settings-acc-data" class="settings-accordion">
+        <summary class="settings-accordion-summary">
+          <span id="lbl-settings-group-data">Backup, condivisione e lingua</span>
+        </summary>
+        <div class="settings-accordion-body">
+      <button class="full-btn" style="background: rgba(92,131,116,0.14); color: var(--accent-dark); margin-top: 0; padding: 12px;" onclick="openExport()">
+        💾 Esporta, backup e condivisione
+      </button>
+      <div style="background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px; margin-top: 10px;">
+        <label class="field-label" for="settings-lang" style="margin: 0 0 6px; font-size: 0.84rem; color: var(--accent-dark);">🌍 Lingua / Language</label>
+        <select id="settings-lang" class="select-input" style="padding: 9px 12px; font-size: 0.9rem;" onchange="setLanguage(this.value)">
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+        </div>
+      </details>
+
+      <div class="tip-jar-box" style="margin-top: 12px;">
         <div style="font-size: 0.86rem; font-weight: 700; color: #765238;">☕ Sostieni il progetto (Google Play)</div>
         <p style="font-size: 0.78rem; color: var(--muted); margin: 3px 0 0; line-height: 1.4;">
           L'app resta gratuita e senza pubblicità. Se ti è utile e ti va, puoi lasciare un piccolo contributo tramite Google Play.
@@ -4019,16 +4257,6 @@
             <span id="tip-price-tip_large" class="tip-price-tag">9,99 €</span>
           </button>
         </div>
-      </div>
-      <button class="full-btn" style="background: rgba(92,131,116,0.14); color: var(--accent-dark); margin-top: 12px; padding: 12px;" onclick="openExport()">
-        💾 Esporta, backup e condivisione
-      </button>
-      <div style="background: rgba(92,131,116,0.08); border-radius: 14px; padding: 10px 12px; margin-top: 10px;">
-        <label class="field-label" for="settings-lang" style="margin: 0 0 6px; font-size: 0.84rem; color: var(--accent-dark);">🌍 Lingua / Language</label>
-        <select id="settings-lang" class="select-input" style="padding: 9px 12px; font-size: 0.9rem;" onchange="setLanguage(this.value)">
-          <option value="it">Italiano</option>
-          <option value="en">English</option>
-        </select>
       </div>
     </div>
     <p style="font-size: 0.78rem; color: var(--muted); text-align: center; margin: 2px 6px 0; line-height: 1.45;">Nota: l'app non sostituisce il parere o il supporto di medici o professionisti della salute mentale.</p>
@@ -4732,6 +4960,9 @@
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="themes/faro/faro-astronomy.js"></script>
+<script src="themes/faro/faro-cities.js"></script>
+<script src="themes/faro/faro-scene.js"></script>
 <script>
   // =========================================================================
   // ARCHIVIAZIONE LOCALE RESILIENTE (SAFE JSON / STORAGE HELPERS)
@@ -4987,7 +5218,7 @@
     it: { main: ["Un passo alla volta è già un modo di andare avanti.", "Oggi non devi dimostrare nulla a nessuno.", "Sei più forte di quanto pensi, anche quando non te ne accorgi.", "Va bene essere stanc{o}: riposare fa parte del cammino.", "Anche i piccoli gesti di cura contano molto.", "Non sei sol{o}: chiedere aiuto è un atto di coraggio.", "Ogni giorno è un'occasione per ricominciare con gentilezza.", "Respira. Questo momento passerà, e tu sei ancora qui.", "Non esistono giornate sbagliate, solo giornate diverse.", "Sii gentile con te stess{o}, come lo saresti con un amico.", "I progressi non sono sempre visibili, ma stanno accadendo.", "Hai già superato giorni difficili: puoi farcela ancora.", "Non serve la perfezione, basta esserci.", "Prenditi il tempo che ti serve: non c'è nessuna gara.", "Il tuo valore non dipende da quanto fai oggi.", "Un bicchiere d'acqua, un respiro, un passo: basta questo.", "Meriti pazienza, soprattutto da parte tua.", "Anche una giornata piccola è una giornata vissuta.", "Sei importante, anche nei giorni in cui non lo senti.", "Le nuvole passano, il cielo resta.", "Festeggia le piccole vittorie: costruiscono tutto il resto.", "Puoi ripartire in qualsiasi momento della giornata.", "Sei riuscit{o} ad arrivare fin qui: è già tanto.", "Ascolta ciò di cui hai bisogno, senza giudicarti.", "La calma si costruisce un respiro alla volta.", "Ogni scelta di cura per te è un seme per domani.", "Non devi stare al massimo per meritare serenità.", "Oggi basta fare del tuo meglio, qualunque cosa significhi.", "Le persone che ti vogliono bene ci sono, anche se a volte è difficile vederle.", "Sei in cammino, e fermarsi a riposare è comunque camminare.", "Un errore non cancella tutto il bene che hai fatto.", "Il coraggio, a volte, è solo alzarsi e provarci ancora.", "Concediti un momento bello oggi: te lo sei guadagnat{o}.", "Non confrontare il tuo capitolo con quello di un altro.", "Ciò che senti è valido, anche quando è confuso.", "Ogni giorno vissuto con cura è un mattoncino in più.", "Sorridere a te stess{o} allo specchio è un buon inizio.", "Non devi risolvere tutto oggi.", "C'è sempre qualcosa di buono, anche piccolo, da trovare nella giornata.", "Chiedere supporto è una forma di forza.", "Tante persone lottano in silenzio, proprio come te: non sei fuori posto.", "Rallenta: la fretta non ti serve per stare meglio.", "Il passato non decide chi sei oggi.", "Fai spazio alla gentilezza, prima di tutto verso di te.", "Una passeggiata, una canzone, una telefonata: piccole cose, grande effetto.", "Nei momenti no, ricordati di quelli che ti hanno fatto stare bene.", "Sei capace di cose che oggi ti sembrano lontane.", "La costanza gentile batte la fretta severa.", "Stasera potrai dire: ci ho provato, e basta così.", "Ogni respiro è un nuovo inizio."], morning: ["Buongiorno! Oggi è una pagina nuova: scrivila con calma.", "Un nuovo giorno ti aspetta. Parti con un respiro profondo.", "Non serve correre: basta fare il primo piccolo passo.", "Il sole è sorto anche per te. Buona giornata!", "Inizia con un bicchiere d'acqua e un sorriso.", "Oggi puoi scegliere di essere gentile con te stess{o}.", "Ogni mattina è un'occasione per ricominciare.", "Sei pront{o} per oggi, anche se non ti senti ancora così.", "Fai una cosa alla volta: la giornata si costruisce così.", "Che oggi porti anche solo un piccolo momento di serenità.", "Stira le braccia, respira, e inizia a modo tuo.", "Non devi fare tutto: scegli le cose che contano.", "Una colazione tranquilla è già un bel gesto di cura.", "Ieri è passato. Oggi hai un foglio bianco.", "Buongiorno! Ricorda che non sei sol{o} in questo cammino.", "Oggi concediti di andare al tuo ritmo.", "Il primo passo della giornata è fatto: ti sei svegliat{o}.", "Apri la finestra, respira aria nuova, ricomincia.", "Anche una giornata semplice può essere una bella giornata.", "Che tu sia riposat{o} o no, oggi conti.", "Piccoli passi, grande strada. Si parte!", "Cerca oggi una cosa bella: ti aspetta da qualche parte.", "Sii paziente con te stess{o} stamattina.", "Il tuo impegno di ieri è ancora con te. Buongiorno!", "Oggi basta il tuo meglio, qualunque esso sia.", "Una tazza calda e un respiro lento possono bastare.", "Un nuovo inizio non ha bisogno di grandi propositi.", "Oggi prenditi cura di te: te lo meriti.", "Lascia andare le preoccupazioni che non puoi risolvere ora.", "Abbi fiducia: sai più di quanto credi.", "La giornata è lunga e hai tutto il tempo che serve.", "Buongiorno! Se serve, chiedi aiuto: è un gesto di forza.", "Stamattina scegli un obiettivo piccolo e fallo tuo.", "Ogni alba è una piccola promessa di ricominciare.", "Sei importante: buona giornata!", "Muoviti con dolcezza: il corpo e la mente ringraziano.", "Oggi ci sarà spazio per un momento solo tuo.", "Non guardare tutta la salita: guarda il prossimo passo.", "Che bello ricominciare: oggi ci sei anche tu.", "Dai il benvenuto a questo giorno con gratitudine.", "Ciò che farai oggi, fatto con cura, è abbastanza.", "Un sorriso al mattino cambia il tono della giornata.", "Oggi sei liber{o} di ripartire da dove vuoi.", "Ascolta come stai, senza giudizio, e parti da lì.", "Un caffè lento, un pensiero gentile, e si comincia.", "Oggi è un buon giorno per un piccolo passo in avanti.", "Le cose belle spesso arrivano piano: lasciale arrivare.", "La giornata ti accoglie così come sei. Buongiorno!", "Respira tre volte, poi inizia. Non c'è fretta.", "Che sia una giornata gentile con te. Buongiorno!"] },
     en: { main: ["One step at a time is already a way of moving forward.", "Today you don't have to prove anything to anyone.", "You are stronger than you think, even when you don't notice it.", "It's okay to be tired: resting is part of the journey.", "Even small acts of care matter a lot.", "You are not alone: asking for help is an act of courage.", "Every day is a chance to start over, gently.", "Breathe. This moment will pass, and you are still here.", "There are no wrong days, only different days.", "Be kind to yourself, as you would be to a friend.", "Progress isn't always visible, but it is happening.", "You have already made it through hard days: you can do it again.", "Perfection isn't needed, just being here.", "Take the time you need: there is no race.", "Your worth doesn't depend on how much you do today.", "A glass of water, a breath, a step: that's enough.", "You deserve patience, especially from yourself.", "Even a small day is a day lived.", "You matter, even on the days you don't feel it.", "Clouds pass, the sky stays.", "Celebrate small wins: they build everything else.", "You can start again at any moment of the day.", "You made it this far: that's already a lot.", "Listen to what you need, without judging yourself.", "Calm is built one breath at a time.", "Every act of care for yourself is a seed for tomorrow.", "You don't have to be at your best to deserve peace.", "Today, doing your best is enough, whatever that means.", "The people who love you are there, even if it's sometimes hard to see.", "You are on your way, and stopping to rest is still moving.", "One mistake doesn't erase all the good you've done.", "Courage is sometimes just getting up and trying again.", "Allow yourself a lovely moment today: you've earned it.", "Don't compare your chapter with someone else's.", "What you feel is valid, even when it's confusing.", "Every day lived with care is one more little brick.", "Smiling at yourself in the mirror is a good start.", "You don't have to solve everything today.", "There is always something good to find in the day, even a small thing.", "Asking for support is a form of strength.", "Many people struggle in silence, just like you: you don't stand alone.", "Slow down: you don't need to rush to feel better.", "The past doesn't decide who you are today.", "Make room for kindness, first of all toward yourself.", "A walk, a song, a phone call: small things, big effect.", "On hard days, remember the things that made you feel good.", "You are capable of things that seem far away today.", "Gentle consistency beats harsh hurry.", "Tonight you can say: I tried, and that's enough.", "Every breath is a new beginning."], morning: ["Good morning! Today is a new page: write it calmly.", "A new day is waiting. Start with a deep breath.", "No need to rush: just take the first small step.", "The sun rose for you too. Have a good day!", "Start with a glass of water and a smile.", "Today you can choose to be kind to yourself.", "Every morning is a chance to begin again.", "You are ready for today, even if you don't feel it yet.", "One thing at a time: that's how a day is built.", "May today bring at least one small moment of peace.", "Stretch your arms, breathe, and start in your own way.", "You don't have to do everything: choose what matters.", "A quiet breakfast is already a lovely act of care.", "Yesterday is gone. Today you have a blank page.", "Good morning! Remember, you are not alone on this path.", "Today, allow yourself to go at your own pace.", "The first step of the day is done: you woke up.", "Open the window, breathe fresh air, begin again.", "Even a simple day can be a good day.", "Rested or not, you matter today.", "Small steps, long road. Let's go!", "Look for one good thing today: it's waiting somewhere.", "Be patient with yourself this morning.", "Yesterday's effort is still with you. Good morning!", "Your best is enough today, whatever it looks like.", "A warm cup and a slow breath can be enough.", "A new beginning doesn't need big resolutions.", "Take care of yourself today: you deserve it.", "Let go of the worries you can't solve right now.", "Trust yourself: you know more than you think.", "The day is long and you have all the time you need.", "Good morning! If you need to, ask for help: it's strength.", "This morning, choose one small goal and make it yours.", "Every sunrise is a small promise of a fresh start.", "You matter: have a good day!", "Move gently: your body and mind will thank you.", "Today there will be room for a moment just for you.", "Don't look at the whole climb: look at the next step.", "How lovely to begin again: you're here today too.", "Welcome this day with gratitude.", "What you do today, done with care, is enough.", "A morning smile changes the tone of the day.", "Today you are free to start from wherever you like.", "Listen to how you are, without judgment, and start from there.", "A slow coffee, a kind thought, and we begin.", "Today is a good day for one small step forward.", "Beautiful things often arrive slowly: let them come.", "The day welcomes you just as you are. Good morning!", "Breathe three times, then begin. There's no hurry.", "May it be a day that is gentle with you. Good morning!"] }
   };
-  const I18N_EN = new Map([["Benvenuti nel tuo spazio", "Welcome to your space"], ["Questo piccolo angolo è stato pensato apposta per te, per accompagnarti giorno dopo giorno con calma e senza alcun giudizio.", "This little corner was designed just for you, to accompany you day by day calmly and without any judgment."], ["Come ti chiami?", "What is your name?"], ["Quando compi gli anni? (Solo giorno e mese)", "When is your birthday? (Day and month only)"], ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"], ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"], ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"], ["Dicembre", "December"], ["Come preferisci che ti vengano rivolte le frasi?", "How would you like phrases to address you?"], ["Non specificare (forma neutra)", "Unspecified (neutral)"], ["Maschile", "Male"], ["Femminile", "Female"], ["Sezioni opzionali (modificabili quando vuoi):", "Optional sections (editable anytime):"], ["🍷 Includi tracciamento alcolici", "🍷 Include alcohol tracking"], ["🚫 Includi tracciamento sostanze", "🚫 Include substance tracking"], ["Inizia il mio percorso ✨", "Start my journey ✨"], ["Ciao! 🌿", "Hi! 🌿"], ["Giornate con traguardo raggiunto: 0", "Days with goal reached: 0"], ["Obiettivi oggi: 0%", "Today's goals: 0%"], ["Piccoli passi: 30 · 50 · 70 · 100%", "Small steps: 30 · 50 · 70 · 100%"], ["Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.", "There are no wasted days. Every day deserves respect, even when the result is 0%."], ["Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.", "Today is a rest day. There is nothing to prove: your progress stays safe."], ["🌿 Oggi mi concedo riposo", "🌿 Today I allow myself to rest"], ["💌 Una parola per te", "💌 A word for you"], ["🔄 Leggi un altro pensiero", "🔄 Read another thought"], ["➕ Aggiungi", "➕ Add"], ["Salva pensiero", "Save thought"], ["✉️ Hai una lettera dal tuo passato!", "✉️ You have a letter from your past!"], ["È arrivata la data che avevi scelto per rileggerla.", "The date you chose to read it again has arrived."], ["Apri la tua lettera 💌", "Open your letter 💌"], ["🎥 Il tuo messaggio", "🎥 Your message"], ["Hai raggiunto un traguardo speciale!", "You reached a special milestone!"], ["Apri il tuo videomessaggio", "Open your video message"], ["⏰ Sveglia Buongiorno", "⏰ Good Morning Alarm"], ["Spenta", "Off"], ["Cura quotidiana e pasti", "Daily care and meals"], ["💊 Medicine", "💊 Medicines"], ["Prese", "Taken"], ["No", "No"], ["🥐 Colazione", "🥐 Breakfast"], ["Fatta", "Done"], ["🍝 Pranzo", "🍝 Lunch"], ["Fatto", "Done"], ["🍎 Merenda", "🍎 Snack"], ["(extra)", "(extra)"], ["🍲 Cena", "🍲 Dinner"], ["➕ Aggiungi un tuo obiettivo personale", "➕ Add a personal goal"], ["Aggiungi alla lista di oggi", "Add to today's list"], ["Protezione e benessere", "Protection and wellbeing"], ["🍷 Alcolici", "🍷 Alcohol"], ["🚫 Sostanze", "🚫 Substances"], ["Sì", "Yes"], ["Come ti senti oggi?", "How are you feeling today?"], ["🔔 Promemoria: Off", "🔔 Reminders: Off"], ["🌅 Mattino", "🌅 Morning"], ["☀️ Pomeriggio", "☀️ Afternoon"], ["🌙 Sera (prima di dormire)", "🌙 Evening (before bed)"], ["Giù", "Low"], ["Così così", "So-so"], ["Bene", "Good"], ["Ottimo", "Great"], ["😴 Sonno e riposino", "😴 Sleep and nap"], ["Ore dormite stanotte", "Hours slept last night"], ["Riposino pomeridiano", "Afternoon nap"], ["✨ Una cosa bella di oggi", "✨ One good thing today"], ["Anche un piccolo dettaglio: un sorriso, un messaggio, un attimo di calma.", "Even a small detail: a smile, a message, a moment of calm."], ["Salva questo momento ✨", "Save this moment ✨"], ["⚓ Le mie ancore (cose belle che mi aspettano)", "⚓ My anchors (good things waiting for me)"], ["🧱 I miei mattoncini —", "🧱 My little bricks —"], ["🏅 La mia bacheca dei traguardi", "🏅 My milestones board"], ["Apri la bacheca completa 🏅", "Open the full board 🏅"], ["📝 Appunti psicologo", "📝 Therapist notes"], ["📅 Storico giorni", "📅 Day history"], ["🧭 Il tuo percorso e strumenti", "🧭 Your journey and tools"], ["🗓️ Calendario", "🗓️ Calendar"], ["📊 Statistiche", "📊 Statistics"], ["🌿 Riepilogo 7 gg", "🌿 7-day summary"], ["📔 Diario libero", "📔 Free diary"], ["✉️ Lettera al futuro", "✉️ Letter to the future"], ["🌬️ Respiro e calma", "🌬️ Breathe and calm"], ["💾 Esporta, backup e condivisione", "💾 Export, backup and sharing"], ["☕ Sostieni il progetto (Google Play)", "☕ Support the project (Google Play)"], ["L'app resta gratuita e senza pubblicità. Se ti è utile e ti va, puoi lasciare un piccolo contributo tramite Google Play.", "The app stays free and ad-free. If it helps you and you feel like it, you can leave a small contribution via Google Play."], ["☕ Caffè", "☕ Coffee"], ["🌿 Pensiero", "🌿 Thought"], ["💛 Cuore", "💛 Heart"], ["Nota: l'app non sostituisce il parere o il supporto di medici o professionisti della salute mentale.", "Note: the app does not replace medical or mental health professional advice or support."], ["Oggi", "Today"], ["Cura", "Care"], ["Risorse", "Resources"], ["Percorso", "Journey"], ["Hai bisogno di supporto subito?", "Need support right now?"], ["🆘 Chiama aiuto", "🆘 Call for help"], ["💬 Invia SMS", "💬 Send SMS"], ["🚑 Chiama il 112 (emergenza)", "🚑 Call 112 (emergency)"], ["⚙️ Imposta numero persona fidata / psicologo", "⚙️ Set trusted person / therapist number"], ["Salva numero SOS", "Save SOS number"], ["🍁 Impostazioni", "🍁 Settings"], ["Sfondo, profilo, lingua, protezione e sezioni opzionali", "Background, profile, language, protection and optional sections"], ["Colori pastello della serenità (fanno anche da cornice alla tua foto):", "Calming pastel colours (they also frame your photo):"], ["🖼️ Foto sfondo", "🖼️ Background photo"], ["🧹 Solo colore", "🧹 Colour only"], ["✏️ Modifica nome o giorno del compleanno", "✏️ Edit name or birthday"], ["Genere delle frasi nell'app:", "Gender of the phrases in the app:"], ["🔒 Gestisci PIN / Password di accesso", "🔒 Manage PIN / access password"], ["Sezioni opzionali nel calcolo obiettivi:", "Optional sections in the goal calculation:"], ["🍷 Mostra e calcola Alcolici", "🍷 Show and count Alcohol"], ["🚫 Mostra e calcola Sostanze", "🚫 Show and count Substances"], ["💊 Mostra e calcola Medicine", "💊 Show and count Medicines"], ["🌍 Lingua / Language", "🌍 Language"], ["⬅️ Torna alla home", "⬅️ Back to home"], ["⚓ Le mie ancore", "⚓ My anchors"], ["Scrivi i luoghi in cui vuoi tornare, le persone, i desideri e le cose belle che ti aspettano fuori da qui.", "Write down the places you want to return to, the people, wishes, and good things waiting for you."], ["Aggiungi alle mie ancore ⚓", "Add to my anchors ⚓"], ["I miei mattoncini", "My little bricks"], ["Ogni gesto, ogni scelta e ogni piccolo passo può diventare un mattoncino per costruire una vita più stabile.", "Every gesture, every choice, and every small step can become a little brick to build a steadier life."], ["🏡 La mia costruzione", "🏡 My building"], ["Non serve aggiungerne uno ogni giorno. Anche un piccolo passo conta.", "You don't need to add one every day. Even a small step counts."], ["0 mattoncini posati", "0 bricks placed"], ["➕ Aggiungi un mattoncino", "➕ Add a brick"], ["Posa il mio mattoncino 🧱", "Place my brick 🧱"], ["📚 I mattoncini che ho posato", "📚 The bricks I have placed"], ["Puoi rileggerli quando ti sembra di non aver fatto progressi.", "You can read them again whenever it feels like you haven't made progress."], ["La mia bacheca dei traguardi", "My milestones board"], ["Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.", "Every day at midnight the milestones come back for you, but the count of how many times you earned them is yours forever."], ["I tuoi premi collezionati", "Your collected awards"], ["0 su 4 conquistati", "0 of 4 earned"], ["Mese Anno", "Month Year"], ["Lun", "Mon"], ["Mar", "Tue"], ["Mer", "Wed"], ["Gio", "Thu"], ["Ven", "Fri"], ["Sab", "Sat"], ["Dom", "Sun"], ["Attività / Obiettivi", "Activities / Goals"], ["Diario / Cosa bella", "Diary / Good thing"], ["Mattoncini", "Bricks"], ["📍 Torna a oggi", "📍 Back to today"], ["⬅️ Home", "⬅️ Home"], ["📊 Statistiche personali", "📊 Personal statistics"], ["Uno sguardo gentile sul tuo cammino nel tempo, senza giudizi né confronti.", "A gentle look at your journey over time, without judgment or comparisons."], ["7 giorni", "7 days"], ["30 giorni", "30 days"], ["90 giorni", "90 days"], ["Tutto", "All"], ["💛 Andamento dell'umore nel tempo", "💛 Mood trend over time"], ["Media giornaliera dei momenti registrati (Mattino, Pomeriggio, Sera).", "Daily average of recorded moments (Morning, Afternoon, Evening)."], ["🌱 Andamento degli obiettivi completati", "🌱 Completed goals trend"], ["Percentuale dei piccoli passi quotidiani scelti da te.", "Percentage of the daily small steps you chose."], ["◀ Prec.", "◀ Prev."], ["Settimana corrente", "Current week"], ["Succ. ▶", "Next ▶"], ["📍 Questa settimana", "📍 This week"], ["Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.", "A private space just for you to write thoughts, emotions, and experiences freely."], ["Salva pagina di diario 📔", "Save diary page 📔"], ["Annulla", "Cancel"], ["⬇️ Recenti", "⬇️ Recent"], ["Chiudi lettera", "Close letter"], ["✉️ Scrivi una lettera al tuo io futuro", "✉️ Write a letter to your future self"], ["Scegli una data futura: la lettera resterà custodita fino a quel giorno.", "Choose a future date: the letter will stay sealed until that day."], ["Quando vuoi poterla rileggere?", "When would you like to read it?"], ["Custodisci la lettera ✉️", "Keep the letter ✉️"], ["📬 Le tue lettere custodite", "📬 Your saved letters"], ["🌬️ Respirazione guidata", "🌬️ Guided breathing"], ["Segui il movimento del cerchio al tuo ritmo naturale, senza mai trattenere il fiato o forzarti.", "Follow the circle at your natural pace, without ever holding your breath or forcing it."], ["Ritmo del respiro", "Breathing rhythm"], ["Respiro Calmo (4s Inspira · 6s Espira)", "Calm Breath (4s Inhale · 6s Exhale)"], ["Respiro Naturale (4s Inspira · 4s Espira)", "Natural Breath (4s Inhale · 4s Exhale)"], ["Respiro Morbido (3s Inspira · 5s Espira)", "Soft Breath (3s Inhale · 5s Exhale)"], ["Durata della pausa", "Pause duration"], ["Pronta", "Ready"], ["Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.", "Press Start whenever you feel comfortable. You can stop at any time."], ["▶️ Avvia", "▶️ Start"], ["⏹️ Interrompi", "⏹️ Stop"], ["🍃 Brevi esercizi di rilassamento", "🍃 Short relaxation exercises"], ["1. Rilassamento di spalle e viso (2 min)", "1. Shoulders and face relaxation (2 min)"], ["Appoggia comodamente la schiena. Lascia scendere le spalle lontano dalle orecchie, socchiudi leggermente le labbra e lascia morbida la fronte mentre espiri lentamente.", "Rest your back comfortably. Let your shoulders drop away from your ears, gently unclench your jaw, and soften your forehead as you exhale slowly."], ["2. Ancoraggio ai 5 sensi — Qui e ora (3 min)", "2. 5-senses grounding — Here and now (3 min)"], ["Guardati intorno con calma e nota: 3 cose che puoi vedere nella stanza, 2 suoni leggeri che puoi ascoltare e 1 punto di contatto comodo del corpo sulla sedia o sul letto.", "Look around calmly and notice: 3 things you can see in the room, 2 gentle sounds you can hear, and 1 comfortable point of contact between your body and the chair or bed."], ["3. Mano sul cuore (1 min)", "3. Hand on your heart (1 min)"], ["Appoggia una mano aperta sul petto o sull'addome e senti il calore del tuo stesso contatto per qualche respiro naturale, senza cambiare nulla.", "Place an open hand on your chest or belly and feel the warmth of your own touch for a few natural breaths, without changing anything."], ["Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.", "Note: these exercises are simple tools for personal calm and wellbeing and do not replace medical or psychological care."], ["💾 Esportazione e backup personale", "💾 Export and personal backup"], ["I tuoi dati restano sempre sul tuo dispositivo e non vengono mai inviati a server esterni. Scegli cosa includere:", "Your data always stays on your device and is never sent to external servers. Choose what to include:"], ["👤 Profilo e impostazioni", "👤 Profile and settings"], ["📅 Giorni, obiettivi, pasti e umore", "📅 Days, goals, meals and mood"], ["🧱 I miei mattoncini", "🧱 My little bricks"], ["🏅 Bacheca dei traguardi", "🏅 Milestones board"], ["🌿 Riepiloghi settimanali", "🌿 Weekly summaries"], ["✉️ Lettere a sé stessi", "✉️ Letters to yourself"], ["📝 Appunti per lo psicologo", "📝 Notes for therapist"], ["⚓ Le mie ancore e pensieri", "⚓ My anchors and thoughts"], ["Scegli il formato di salvataggio", "Choose save format"], ["📦 Scarica Backup JSON (.json)", "📦 Download JSON Backup (.json)"], ["📄 Scarica Versione Leggibile (.html)", "📄 Download Readable Version (.html)"], ["🖨️ Stampa / Salva come PDF", "🖨️ Print / Save as PDF"], ["📤 Condividi riepilogo testuale", "📤 Share text summary"], ["Traguardo raggiunto!", "Milestone reached!"], ["🎥 Vai al tuo videomessaggio", "🎥 Go to your video message"], ["Continua così", "Keep going"], ["Il tuo messaggio", "Your message"], ["📹 Registra il nuovo video per i prossimi 10 giorni", "📹 Record a new video for the next 10 days"], ["📹 Apri fotocamera e registra il video", "📹 Open camera and record video"], ["Torna alla home", "Back to home"], ["Nessun giudizio, siamo qui", "No judgment, we are here"], ["Grazie, torno alla home", "Thanks, back to home"], ["Buongiorno!", "Good morning!"], ["Spegni sveglia e inizia la giornata", "Stop alarm and start the day"], ["Salva appunto con data e ora", "Save note with date and time"], ["📤 Invia allo psicologo", "📤 Send to therapist"], ["⬅️ Indietro", "⬅️ Back"], ["📅 Riepilogo giornate", "📅 Daily summary"], ["Mostra gli obiettivi, i pasti, l'astensione, l'umore e le cose belle salvate.", "Shows your goals, meals, sleep, mood, and good moments saved."], ["📤 Condividi riepilogo", "📤 Share summary"], ["Se non rispondi, chiamo tra", "If you don't answer, calling in"], ["Sì, chiama ora", "Yes, call now"], ["No, l'ho premuto per errore", "No, I pressed it by mistake"], ["💊 Conferma", "💊 Confirm"], ["Continua", "Continue"], ["Spazio protetto", "Protected space"], ["Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.", "Enter your PIN (4-6 digits) or use fingerprint / face to unlock."], ["Sblocca 🌿", "Unlock 🌿"], ["☝️😊 Sblocca con impronta o volto", "☝️😊 Unlock with fingerprint or face"], ["PIN numerico (obbligatorio, da 4 a 6 numeri)", "Numeric PIN (required, 4 to 6 digits)"], ["Testo aggiuntivo (opzionale)", "Additional text (optional)"], ["☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)", "☝️😊 Enable fingerprint or face unlock (if supported by your device)"], ["Ricordalo bene: essendo un'app 100% offline, il codice resta salvato solo sul tuo dispositivo.", "Remember it well: since this app is 100% offline, the code is stored only on your device."], ["Salva e proteggi 🔒", "Save and protect 🔒"], ["Continua senza PIN per ora", "Continue without PIN for now"], ["Nuovo PIN numerico (4-6 numeri)", "New numeric PIN (4-6 digits)"], ["☝️😊 Sblocco con impronta digitale o volto", "☝️😊 Fingerprint or face unlock"], ["Aggiorna PIN / Impostazioni", "Update PIN / Settings"], ["Disattiva protezione PIN", "Disable PIN protection"], ["🔒 Blocca app adesso", "🔒 Lock app now"], ["Chiudi", "Close"], ["Chiudi ✨", "Close ✨"], ["📂 Ripristina da un backup precedente", "📂 Restore from a previous backup"], ["Seleziona un file .json salvato in precedenza (anche da Google Drive) per recuperare i tuoi dati.", "Select a previously saved .json file (including from Google Drive) to recover your data."], ["📂 Ripristina da Backup (.json)", "📂 Restore from Backup (.json)"], ["Hai dimenticato il PIN? Chiave di recupero personale", "Forgot your PIN? Personal recovery key"], ["Inserisci la tua chiave di recupero personale monouso (generata alla creazione del PIN). Dopo la verifica dovrai impostare subito un nuovo PIN.", "Enter your one-time personal recovery key (generated when you created the PIN). After verification you will need to set a new PIN right away."], ["Verifica chiave personale 🔑", "Verify personal key 🔑"], ["Nota tecnica: l'archiviazione locale (localStorage) non è cifrata a livello di sistema; il PIN protegge l'accesso dall'interfaccia dell'app. Al salvataggio riceverai una chiave di recupero personale monouso.", "Technical note: local storage (localStorage) is not encrypted at system level; the PIN protects access from the app interface. When you save, you will receive a one-time personal recovery key."], ["Conserva questa", "Keep this"], ["chiave di recupero personale monouso", "one-time personal recovery key"], ["in un luogo sicuro (fuori dall'app). Non è salvata in chiaro e non potrà essere mostrata di nuovo:", "in a safe place (outside the app). It is not stored in plain text and cannot be shown again:"], ["📋 Copia chiave di recupero", "📋 Copy recovery key"], ["L'ho annotata, continua ✓", "I've written it down, continue ✓"], ["🔑 Genera nuova chiave di recupero personale", "🔑 Generate new personal recovery key"], ["Vuoi davvero chiamare il", "Do you really want to call"], ["Numero di emergenza del tuo paese", "Emergency number for your country"], ["Il pulsante rosso in alto chiamerà questo numero. In Europa è il 112: se vivi altrove, scrivi quello del tuo paese e controlla che sia giusto.", "The red button at the top will call this number. In Europe it is 112: if you live elsewhere, enter your country's number and make sure it is correct."], ["🚑 Numero di emergenza", "🚑 Emergency number"], ["Salva", "Save"], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, cambialo con quello del paese in cui ti trovi (in Europa è il 112).", "The red button at the top calls this number. If you are travelling, change it to the one for the country you are in (in Europe it is 112)."], ["Il pulsante rosso in alto chiamerà questo numero. Controlla che corrisponda a quello del paese in cui ti trovi.", "The red button at the top will call this number. Make sure it matches the country you are in."], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, seleziona o inserisci quello del paese in cui ti trovi.", "The red button at the top calls this number. If you are travelling, select or enter the one for the country you are in."], ["📖 Come funziona l'app (guida semplice)", "📖 How the app works (simple guide)"], ["📖 Guida rapida e calma (se ti serve orientarti)", "📖 Quick calm guide (if you need bearings)"], ["📖 Come funziona l'applicazione", "📖 How the application works"], ["📖 Come funziona l'app", "📖 How the app works"], ["Spiegazione essenziale, senza fretta", "Essential explanation, no rush"], ["🌬️ Se hai ansia o agitazione in questo momento", "🌬️ If you feel anxious or restless right now"], ["Non devi capire o compilare nulla. Puoi fare solo una di queste due cose:", "You don't have to understand or fill anything in. You can just do one of these two things:"], ["🌬️ Respira 1 minuto", "🌬️ Breathe for 1 minute"], ["🌿 Torna indietro", "🌿 Go back"], ["Le 4 schede in basso", "The 4 bottom tabs"], ["Pulsanti in alto e impostazioni", "Top buttons and settings"], ["⬅️ Torna dov'eri", "⬅️ Back where you were"], ["Schema di assunzione medicine", "Medicine schedule"], ["Ogni giorno", "Every day"], ["Giorni scelti / No weekend", "Selected days / No weekend"], ["A giorni alterni", "Every other day"], ["Più volte al giorno", "Multiple times a day"], ["Giorni in cui le prendi:", "Days you take them:"], ["Data di riferimento per i giorni alterni:", "Reference date for every other day:"], ["Assunzioni giornaliere previste:", "Scheduled daily doses:"], ["2 volte al giorno", "2 times a day"], ["3 volte al giorno", "3 times a day"], ["4 volte al giorno", "4 times a day"], ['Orari promemoria "Come ti senti":', '"How are you feeling" reminder times:'], ["🌙 Sera", "🌙 Evening"], ["Orario promemoria medicina:", "Medicine reminder time:"], ["⏱️ Blocco automatico app:", "⏱️ Automatic app lock:"], ["Immediato al ritorno nell'app", "Immediate on return to app"], ["Dopo 30 secondi di inattività", "After 30 seconds of inactivity"], ["Dopo 1 minuto (consigliato)", "After 1 minute (recommended)"], ["Dopo 5 minuti di inattività", "After 5 minutes of inactivity"], ["Dopo 15 minuti di inattività", "After 15 minutes of inactivity"], ["🔒 Richiedi PIN/biometria sempre allo spegnimento schermo", "🔒 Always require PIN/biometrics when screen turns off"], ["Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.", "Protects your data even if the app stays open in the background when the screen locks."]]);
+  const I18N_EN = new Map([["Benvenuti nel tuo spazio", "Welcome to your space"], ["Questo piccolo angolo è stato pensato apposta per te, per accompagnarti giorno dopo giorno con calma e senza alcun giudizio.", "This little corner was designed just for you, to accompany you day by day calmly and without any judgment."], ["Come ti chiami?", "What is your name?"], ["Quando compi gli anni? (Solo giorno e mese)", "When is your birthday? (Day and month only)"], ["Gennaio", "January"], ["Febbraio", "February"], ["Marzo", "March"], ["Aprile", "April"], ["Maggio", "May"], ["Giugno", "June"], ["Luglio", "July"], ["Agosto", "August"], ["Settembre", "September"], ["Ottobre", "October"], ["Novembre", "November"], ["Dicembre", "December"], ["Come preferisci che ti vengano rivolte le frasi?", "How would you like phrases to address you?"], ["Non specificare (forma neutra)", "Unspecified (neutral)"], ["Maschile", "Male"], ["Femminile", "Female"], ["Sezioni opzionali (modificabili quando vuoi):", "Optional sections (editable anytime):"], ["🍷 Includi tracciamento alcolici", "🍷 Include alcohol tracking"], ["🚫 Includi tracciamento sostanze", "🚫 Include substance tracking"], ["Inizia il mio percorso ✨", "Start my journey ✨"], ["Ciao! 🌿", "Hi! 🌿"], ["Giornate con traguardo raggiunto: 0", "Days with goal reached: 0"], ["Obiettivi oggi: 0%", "Today's goals: 0%"], ["Piccoli passi: 30 · 50 · 70 · 100%", "Small steps: 30 · 50 · 70 · 100%"], ["Non esistono giornate buttate. Ogni giornata merita rispetto, anche quando il risultato è 0%.", "There are no wasted days. Every day deserves respect, even when the result is 0%."], ["Oggi è giornata di riposo. Non c'è nulla da dimostrare: i tuoi progressi restano al sicuro.", "Today is a rest day. There is nothing to prove: your progress stays safe."], ["🌿 Oggi mi concedo riposo", "🌿 Today I allow myself to rest"], ["💌 Una parola per te", "💌 A word for you"], ["🔄 Leggi un altro pensiero", "🔄 Read another thought"], ["➕ Aggiungi", "➕ Add"], ["Salva pensiero", "Save thought"], ["✉️ Hai una lettera dal tuo passato!", "✉️ You have a letter from your past!"], ["È arrivata la data che avevi scelto per rileggerla.", "The date you chose to read it again has arrived."], ["Apri la tua lettera 💌", "Open your letter 💌"], ["🎥 Il tuo messaggio", "🎥 Your message"], ["Hai raggiunto un traguardo speciale!", "You reached a special milestone!"], ["Apri il tuo videomessaggio", "Open your video message"], ["⏰ Sveglia Buongiorno", "⏰ Good Morning Alarm"], ["Spenta", "Off"], ["Cura quotidiana e pasti", "Daily care and meals"], ["💊 Medicine", "💊 Medicines"], ["Prese", "Taken"], ["No", "No"], ["🥐 Colazione", "🥐 Breakfast"], ["Fatta", "Done"], ["🍝 Pranzo", "🍝 Lunch"], ["Fatto", "Done"], ["🍎 Merenda", "🍎 Snack"], ["(extra)", "(extra)"], ["🍲 Cena", "🍲 Dinner"], ["➕ Aggiungi un tuo obiettivo personale", "➕ Add a personal goal"], ["Aggiungi alla lista di oggi", "Add to today's list"], ["Protezione e benessere", "Protection and wellbeing"], ["🍷 Alcolici", "🍷 Alcohol"], ["🚫 Sostanze", "🚫 Substances"], ["Sì", "Yes"], ["Come ti senti oggi?", "How are you feeling today?"], ["🔔 Promemoria: Off", "🔔 Reminders: Off"], ["🌅 Mattino", "🌅 Morning"], ["☀️ Pomeriggio", "☀️ Afternoon"], ["🌙 Sera (prima di dormire)", "🌙 Evening (before bed)"], ["Giù", "Low"], ["Così così", "So-so"], ["Bene", "Good"], ["Ottimo", "Great"], ["😴 Sonno e riposino", "😴 Sleep and nap"], ["Ore dormite stanotte", "Hours slept last night"], ["Riposino pomeridiano", "Afternoon nap"], ["✨ Una cosa bella di oggi", "✨ One good thing today"], ["Anche un piccolo dettaglio: un sorriso, un messaggio, un attimo di calma.", "Even a small detail: a smile, a message, a moment of calm."], ["Salva questo momento ✨", "Save this moment ✨"], ["⚓ Le mie ancore (cose belle che mi aspettano)", "⚓ My anchors (good things waiting for me)"], ["🧱 I miei mattoncini —", "🧱 My little bricks —"], ["🏅 La mia bacheca dei traguardi", "🏅 My milestones board"], ["Apri la bacheca completa 🏅", "Open the full board 🏅"], ["📝 Appunti psicologo", "📝 Therapist notes"], ["📅 Storico giorni", "📅 Day history"], ["🧭 Il tuo percorso e strumenti", "🧭 Your journey and tools"], ["🗓️ Calendario", "🗓️ Calendar"], ["📊 Statistiche", "📊 Statistics"], ["🌿 Riepilogo 7 gg", "🌿 7-day summary"], ["📔 Diario libero", "📔 Free diary"], ["✉️ Lettera al futuro", "✉️ Letter to the future"], ["🌬️ Respiro e calma", "🌬️ Breathe and calm"], ["💾 Esporta, backup e condivisione", "💾 Export, backup and sharing"], ["☕ Sostieni il progetto (Google Play)", "☕ Support the project (Google Play)"], ["L'app resta gratuita e senza pubblicità. Se ti è utile e ti va, puoi lasciare un piccolo contributo tramite Google Play.", "The app stays free and ad-free. If it helps you and you feel like it, you can leave a small contribution via Google Play."], ["☕ Caffè", "☕ Coffee"], ["🌿 Pensiero", "🌿 Thought"], ["💛 Cuore", "💛 Heart"], ["Nota: l'app non sostituisce il parere o il supporto di medici o professionisti della salute mentale.", "Note: the app does not replace medical or mental health professional advice or support."], ["Oggi", "Today"], ["Cura", "Care"], ["Risorse", "Resources"], ["Percorso", "Journey"], ["Hai bisogno di supporto subito?", "Need support right now?"], ["🆘 Chiama aiuto", "🆘 Call for help"], ["💬 Invia SMS", "💬 Send SMS"], ["🚑 Chiama il 112 (emergenza)", "🚑 Call 112 (emergency)"], ["⚙️ Imposta numero persona fidata / psicologo", "⚙️ Set trusted person / therapist number"], ["Salva numero SOS", "Save SOS number"], ["🍁 Impostazioni", "🍁 Settings"], ["Sfondo, profilo, lingua, protezione e sezioni opzionali", "Background, profile, language, protection and optional sections"], ["Colori pastello della serenità (fanno anche da cornice alla tua foto):", "Calming pastel colours (they also frame your photo):"], ["🖼️ Foto sfondo", "🖼️ Background photo"], ["🧹 Solo colore", "🧹 Colour only"], ["✏️ Modifica nome o giorno del compleanno", "✏️ Edit name or birthday"], ["Genere delle frasi nell'app:", "Gender of the phrases in the app:"], ["🔒 Gestisci PIN / Password di accesso", "🔒 Manage PIN / access password"], ["Sezioni opzionali nel calcolo obiettivi:", "Optional sections in the goal calculation:"], ["🍷 Mostra e calcola Alcolici", "🍷 Show and count Alcohol"], ["🚫 Mostra e calcola Sostanze", "🚫 Show and count Substances"], ["💊 Mostra e calcola Medicine", "💊 Show and count Medicines"], ["🌍 Lingua / Language", "🌍 Language"], ["⬅️ Torna alla home", "⬅️ Back to home"], ["⚓ Le mie ancore", "⚓ My anchors"], ["Scrivi i luoghi in cui vuoi tornare, le persone, i desideri e le cose belle che ti aspettano fuori da qui.", "Write down the places you want to return to, the people, wishes, and good things waiting for you."], ["Aggiungi alle mie ancore ⚓", "Add to my anchors ⚓"], ["I miei mattoncini", "My little bricks"], ["Ogni gesto, ogni scelta e ogni piccolo passo può diventare un mattoncino per costruire una vita più stabile.", "Every gesture, every choice, and every small step can become a little brick to build a steadier life."], ["🏡 La mia costruzione", "🏡 My building"], ["Non serve aggiungerne uno ogni giorno. Anche un piccolo passo conta.", "You don't need to add one every day. Even a small step counts."], ["0 mattoncini posati", "0 bricks placed"], ["➕ Aggiungi un mattoncino", "➕ Add a brick"], ["Posa il mio mattoncino 🧱", "Place my brick 🧱"], ["📚 I mattoncini che ho posato", "📚 The bricks I have placed"], ["Puoi rileggerli quando ti sembra di non aver fatto progressi.", "You can read them again whenever it feels like you haven't made progress."], ["La mia bacheca dei traguardi", "My milestones board"], ["Ogni giorno a mezzanotte i traguardi tornano ad aspettarti, ma il conteggio di quante volte li hai conquistati resta tuo per sempre.", "Every day at midnight the milestones come back for you, but the count of how many times you earned them is yours forever."], ["I tuoi premi collezionati", "Your collected awards"], ["0 su 4 conquistati", "0 of 4 earned"], ["Mese Anno", "Month Year"], ["Lun", "Mon"], ["Mar", "Tue"], ["Mer", "Wed"], ["Gio", "Thu"], ["Ven", "Fri"], ["Sab", "Sat"], ["Dom", "Sun"], ["Attività / Obiettivi", "Activities / Goals"], ["Diario / Cosa bella", "Diary / Good thing"], ["Mattoncini", "Bricks"], ["📍 Torna a oggi", "📍 Back to today"], ["⬅️ Home", "⬅️ Home"], ["📊 Statistiche personali", "📊 Personal statistics"], ["Uno sguardo gentile sul tuo cammino nel tempo, senza giudizi né confronti.", "A gentle look at your journey over time, without judgment or comparisons."], ["7 giorni", "7 days"], ["30 giorni", "30 days"], ["90 giorni", "90 days"], ["Tutto", "All"], ["💛 Andamento dell'umore nel tempo", "💛 Mood trend over time"], ["Media giornaliera dei momenti registrati (Mattino, Pomeriggio, Sera).", "Daily average of recorded moments (Morning, Afternoon, Evening)."], ["🌱 Andamento degli obiettivi completati", "🌱 Completed goals trend"], ["Percentuale dei piccoli passi quotidiani scelti da te.", "Percentage of the daily small steps you chose."], ["◀ Prec.", "◀ Prev."], ["Settimana corrente", "Current week"], ["Succ. ▶", "Next ▶"], ["📍 Questa settimana", "📍 This week"], ["Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.", "A private space just for you to write thoughts, emotions, and experiences freely."], ["Salva pagina di diario 📔", "Save diary page 📔"], ["Annulla", "Cancel"], ["⬇️ Recenti", "⬇️ Recent"], ["Chiudi lettera", "Close letter"], ["✉️ Scrivi una lettera al tuo io futuro", "✉️ Write a letter to your future self"], ["Scegli una data futura: la lettera resterà custodita fino a quel giorno.", "Choose a future date: the letter will stay sealed until that day."], ["Quando vuoi poterla rileggere?", "When would you like to read it?"], ["Custodisci la lettera ✉️", "Keep the letter ✉️"], ["📬 Le tue lettere custodite", "📬 Your saved letters"], ["🌬️ Respirazione guidata", "🌬️ Guided breathing"], ["Segui il movimento del cerchio al tuo ritmo naturale, senza mai trattenere il fiato o forzarti.", "Follow the circle at your natural pace, without ever holding your breath or forcing it."], ["Ritmo del respiro", "Breathing rhythm"], ["Respiro Calmo (4s Inspira · 6s Espira)", "Calm Breath (4s Inhale · 6s Exhale)"], ["Respiro Naturale (4s Inspira · 4s Espira)", "Natural Breath (4s Inhale · 4s Exhale)"], ["Respiro Morbido (3s Inspira · 5s Espira)", "Soft Breath (3s Inhale · 5s Exhale)"], ["Durata della pausa", "Pause duration"], ["Pronta", "Ready"], ["Premi Avvia quando sei a tuo agio. Puoi fermarti in qualunque momento.", "Press Start whenever you feel comfortable. You can stop at any time."], ["▶️ Avvia", "▶️ Start"], ["⏹️ Interrompi", "⏹️ Stop"], ["🍃 Brevi esercizi di rilassamento", "🍃 Short relaxation exercises"], ["1. Rilassamento di spalle e viso (2 min)", "1. Shoulders and face relaxation (2 min)"], ["Appoggia comodamente la schiena. Lascia scendere le spalle lontano dalle orecchie, socchiudi leggermente le labbra e lascia morbida la fronte mentre espiri lentamente.", "Rest your back comfortably. Let your shoulders drop away from your ears, gently unclench your jaw, and soften your forehead as you exhale slowly."], ["2. Ancoraggio ai 5 sensi — Qui e ora (3 min)", "2. 5-senses grounding — Here and now (3 min)"], ["Guardati intorno con calma e nota: 3 cose che puoi vedere nella stanza, 2 suoni leggeri che puoi ascoltare e 1 punto di contatto comodo del corpo sulla sedia o sul letto.", "Look around calmly and notice: 3 things you can see in the room, 2 gentle sounds you can hear, and 1 comfortable point of contact between your body and the chair or bed."], ["3. Mano sul cuore (1 min)", "3. Hand on your heart (1 min)"], ["Appoggia una mano aperta sul petto o sull'addome e senti il calore del tuo stesso contatto per qualche respiro naturale, senza cambiare nulla.", "Place an open hand on your chest or belly and feel the warmth of your own touch for a few natural breaths, without changing anything."], ["Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.", "Note: these exercises are simple tools for personal calm and wellbeing and do not replace medical or psychological care."], ["💾 Esportazione e backup personale", "💾 Export and personal backup"], ["I tuoi dati restano sempre sul tuo dispositivo e non vengono mai inviati a server esterni. Scegli cosa includere:", "Your data always stays on your device and is never sent to external servers. Choose what to include:"], ["👤 Profilo e impostazioni", "👤 Profile and settings"], ["📅 Giorni, obiettivi, pasti e umore", "📅 Days, goals, meals and mood"], ["🧱 I miei mattoncini", "🧱 My little bricks"], ["🏅 Bacheca dei traguardi", "🏅 Milestones board"], ["🌿 Riepiloghi settimanali", "🌿 Weekly summaries"], ["✉️ Lettere a sé stessi", "✉️ Letters to yourself"], ["📝 Appunti per lo psicologo", "📝 Notes for therapist"], ["⚓ Le mie ancore e pensieri", "⚓ My anchors and thoughts"], ["Scegli il formato di salvataggio", "Choose save format"], ["📦 Scarica Backup JSON (.json)", "📦 Download JSON Backup (.json)"], ["📄 Scarica Versione Leggibile (.html)", "📄 Download Readable Version (.html)"], ["🖨️ Stampa / Salva come PDF", "🖨️ Print / Save as PDF"], ["📤 Condividi riepilogo testuale", "📤 Share text summary"], ["Traguardo raggiunto!", "Milestone reached!"], ["🎥 Vai al tuo videomessaggio", "🎥 Go to your video message"], ["Continua così", "Keep going"], ["Il tuo messaggio", "Your message"], ["📹 Registra il nuovo video per i prossimi 10 giorni", "📹 Record a new video for the next 10 days"], ["📹 Apri fotocamera e registra il video", "📹 Open camera and record video"], ["Torna alla home", "Back to home"], ["Nessun giudizio, siamo qui", "No judgment, we are here"], ["Grazie, torno alla home", "Thanks, back to home"], ["Buongiorno!", "Good morning!"], ["Spegni sveglia e inizia la giornata", "Stop alarm and start the day"], ["Salva appunto con data e ora", "Save note with date and time"], ["📤 Invia allo psicologo", "📤 Send to therapist"], ["⬅️ Indietro", "⬅️ Back"], ["📅 Riepilogo giornate", "📅 Daily summary"], ["Mostra gli obiettivi, i pasti, l'astensione, l'umore e le cose belle salvate.", "Shows your goals, meals, sleep, mood, and good moments saved."], ["📤 Condividi riepilogo", "📤 Share summary"], ["Se non rispondi, chiamo tra", "If you don't answer, calling in"], ["Sì, chiama ora", "Yes, call now"], ["No, l'ho premuto per errore", "No, I pressed it by mistake"], ["💊 Conferma", "💊 Confirm"], ["Continua", "Continue"], ["Spazio protetto", "Protected space"], ["Inserisci il tuo PIN (4-6 numeri) o usa impronta / volto per entrare.", "Enter your PIN (4-6 digits) or use fingerprint / face to unlock."], ["Sblocca 🌿", "Unlock 🌿"], ["☝️😊 Sblocca con impronta o volto", "☝️😊 Unlock with fingerprint or face"], ["PIN numerico (obbligatorio, da 4 a 6 numeri)", "Numeric PIN (required, 4 to 6 digits)"], ["Testo aggiuntivo (opzionale)", "Additional text (optional)"], ["☝️😊 Abilita sblocco con impronta digitale o volto (se supportato dal dispositivo)", "☝️😊 Enable fingerprint or face unlock (if supported by your device)"], ["Ricordalo bene: essendo un'app 100% offline, il codice resta salvato solo sul tuo dispositivo.", "Remember it well: since this app is 100% offline, the code is stored only on your device."], ["Salva e proteggi 🔒", "Save and protect 🔒"], ["Continua senza PIN per ora", "Continue without PIN for now"], ["Nuovo PIN numerico (4-6 numeri)", "New numeric PIN (4-6 digits)"], ["☝️😊 Sblocco con impronta digitale o volto", "☝️😊 Fingerprint or face unlock"], ["Aggiorna PIN / Impostazioni", "Update PIN / Settings"], ["Disattiva protezione PIN", "Disable PIN protection"], ["🔒 Blocca app adesso", "🔒 Lock app now"], ["Chiudi", "Close"], ["Chiudi ✨", "Close ✨"], ["📂 Ripristina da un backup precedente", "📂 Restore from a previous backup"], ["Seleziona un file .json salvato in precedenza (anche da Google Drive) per recuperare i tuoi dati.", "Select a previously saved .json file (including from Google Drive) to recover your data."], ["📂 Ripristina da Backup (.json)", "📂 Restore from Backup (.json)"], ["Hai dimenticato il PIN? Chiave di recupero personale", "Forgot your PIN? Personal recovery key"], ["Inserisci la tua chiave di recupero personale monouso (generata alla creazione del PIN). Dopo la verifica dovrai impostare subito un nuovo PIN.", "Enter your one-time personal recovery key (generated when you created the PIN). After verification you will need to set a new PIN right away."], ["Verifica chiave personale 🔑", "Verify personal key 🔑"], ["Nota tecnica: l'archiviazione locale (localStorage) non è cifrata a livello di sistema; il PIN protegge l'accesso dall'interfaccia dell'app. Al salvataggio riceverai una chiave di recupero personale monouso.", "Technical note: local storage (localStorage) is not encrypted at system level; the PIN protects access from the app interface. When you save, you will receive a one-time personal recovery key."], ["Conserva questa", "Keep this"], ["chiave di recupero personale monouso", "one-time personal recovery key"], ["in un luogo sicuro (fuori dall'app). Non è salvata in chiaro e non potrà essere mostrata di nuovo:", "in a safe place (outside the app). It is not stored in plain text and cannot be shown again:"], ["📋 Copia chiave di recupero", "📋 Copy recovery key"], ["L'ho annotata, continua ✓", "I've written it down, continue ✓"], ["🔑 Genera nuova chiave di recupero personale", "🔑 Generate new personal recovery key"], ["Vuoi davvero chiamare il", "Do you really want to call"], ["Numero di emergenza del tuo paese", "Emergency number for your country"], ["Il pulsante rosso in alto chiamerà questo numero. In Europa è il 112: se vivi altrove, scrivi quello del tuo paese e controlla che sia giusto.", "The red button at the top will call this number. In Europe it is 112: if you live elsewhere, enter your country's number and make sure it is correct."], ["🚑 Numero di emergenza", "🚑 Emergency number"], ["Salva", "Save"], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, cambialo con quello del paese in cui ti trovi (in Europa è il 112).", "The red button at the top calls this number. If you are travelling, change it to the one for the country you are in (in Europe it is 112)."], ["Il pulsante rosso in alto chiamerà questo numero. Controlla che corrisponda a quello del paese in cui ti trovi.", "The red button at the top will call this number. Make sure it matches the country you are in."], ["Il pulsante rosso in alto chiama questo numero. Se sei in viaggio, seleziona o inserisci quello del paese in cui ti trovi.", "The red button at the top calls this number. If you are travelling, select or enter the one for the country you are in."], ["📖 Come funziona l'app (guida semplice)", "📖 How the app works (simple guide)"], ["📖 Guida rapida e calma (se ti serve orientarti)", "📖 Quick calm guide (if you need bearings)"], ["📖 Come funziona l'applicazione", "📖 How the application works"], ["📖 Come funziona l'app", "📖 How the app works"], ["Spiegazione essenziale, senza fretta", "Essential explanation, no rush"], ["🌬️ Se hai ansia o agitazione in questo momento", "🌬️ If you feel anxious or restless right now"], ["Non devi capire o compilare nulla. Puoi fare solo una di queste due cose:", "You don't have to understand or fill anything in. You can just do one of these two things:"], ["🌬️ Respira 1 minuto", "🌬️ Breathe for 1 minute"], ["🌿 Torna indietro", "🌿 Go back"], ["Le 4 schede in basso", "The 4 bottom tabs"], ["Pulsanti in alto e impostazioni", "Top buttons and settings"], ["⬅️ Torna dov'eri", "⬅️ Back where you were"], ["Schema di assunzione medicine", "Medicine schedule"], ["Ogni giorno", "Every day"], ["Giorni scelti / No weekend", "Selected days / No weekend"], ["A giorni alterni", "Every other day"], ["Più volte al giorno", "Multiple times a day"], ["Giorni in cui le prendi:", "Days you take them:"], ["Data di riferimento per i giorni alterni:", "Reference date for every other day:"], ["Assunzioni giornaliere previste:", "Scheduled daily doses:"], ["2 volte al giorno", "2 times a day"], ["3 volte al giorno", "3 times a day"], ["4 volte al giorno", "4 times a day"], ['Orari promemoria "Come ti senti":', '"How are you feeling" reminder times:'], ["🌙 Sera", "🌙 Evening"], ["Orario promemoria medicina:", "Medicine reminder time:"], ["⏱️ Blocco automatico app:", "⏱️ Automatic app lock:"], ["Immediato al ritorno nell'app", "Immediate on return to app"], ["Dopo 30 secondi di inattività", "After 30 seconds of inactivity"], ["Dopo 1 minuto (consigliato)", "After 1 minute (recommended)"], ["Dopo 5 minuti di inattività", "After 5 minutes of inactivity"], ["Dopo 15 minuti di inattività", "After 15 minutes of inactivity"], ["🔒 Richiedi PIN/biometria sempre allo spegnimento schermo", "🔒 Always require PIN/biometrics when screen turns off"], ["Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.", "Protects your data even if the app stays open in the background when the screen locks."], ["La Radice", "The Root"], ["Il Faro", "The Lighthouse"], ["Tema classico pastello con 6 colori e foto sfondo.", "Classic pastel theme with 6 colours and background photo."], ["Paesaggio costiero con Alba, Giorno, Tramonto e Notte.", "Coastal landscape with Dawn, Day, Dusk, and Night."], ["👁️ Anteprima", "👁️ Preview"], ["Usa", "Use"]]);
   const I18N_PH_EN = new Map([["Scrivi il tuo nome...", "Write your name..."], ["Scrivi un pensiero da conservare...", "Write a thought to keep..."], ["Es. Bere acqua, Uscire 10 minuti, Leggere...", "E.g. Drink water, Walk 10 minutes, Read..."], ["Scrivi qui se ti va...", "Write here if you feel like it..."], ["Es. +393331234567", "E.g. +393331234567"], ["Es. Bere un caffè al sole, fare una passeggiata, rivedere chi voglio bene...", "E.g. Drinking coffee in the sun, going for a walk, seeing loved ones..."], ["Titolo o parola chiave (facoltativo)...", "Title or keyword (optional)..."], ["Scrivi qui tutto quello che senti...", "Write everything you feel here..."], ["🔍 Cerca nel diario...", "🔍 Search diary..."], ["Cara me del futuro, oggi vorrei ricordarti che...", "Dear future me, today I would like to remind you that..."], ["Scrivi o detta con il microfono cosa è successo, come ti sei sentito o cosa vorresti raccontare...", "Write or dictate what happened, how you felt, or what you'd like to share..."], ["Testo aggiuntivo (se impostato)", "Additional text (if set)"], ["Es. 1234 o 123456", "E.g. 1234 or 123456"], ["Ripeti PIN (4-6 numeri)", "Repeat PIN (4-6 digits)"], ["Es. parola o frase extra (opzionale)", "E.g. extra word or phrase (optional)"], ["PIN (4-6 numeri) attuale", "Current PIN (4-6 digits)"], ["Testo aggiuntivo attuale (se impostato)", "Current additional text (if set)"], ["Nuovo PIN (4-6 numeri)", "New PIN (4-6 digits)"], ["Conferma nuovo PIN (4-6 numeri)", "Confirm new PIN (4-6 digits)"], ["Testo aggiuntivo (opzionale, lascia vuoto per rimuoverlo)", "Additional text (optional, leave empty to remove)"], ["Chiave personale (XXXX-XXXX-XXXX-XXXX)", "Personal key (XXXX-XXXX-XXXX-XXXX)"], ["Es. 112", "E.g. 112"]]);
   const TROPHY_EN = {"Primo Germoglio": "First Sprout", "Metà Strada": "Halfway There", "Cuore Saldo": "Steady Heart", "Giornata Piena": "Full Day"};
   const TROPHY_DESC_EN = {
@@ -5061,6 +5292,7 @@
     renderAppearanceModeUI();
     renderMedicineScheduleSettings();
     if (typeof renderAutoLockSettingsUI === 'function') renderAutoLockSettingsUI();
+    if (window.FaroTheme && typeof window.FaroTheme.renderSettingsUI === 'function') window.FaroTheme.renderSettingsUI();
     syncNativeMorningPhrasesMeta();
     await renderHome();
     renderTrophiesFull();
@@ -6115,9 +6347,10 @@
     if (key === 'future_video') {
       if (typeof a !== 'object' || typeof b !== 'object') return false;
       if (!areBlobsMetadataEquivalent(a.blob, b.blob)) return false;
-      return Number(a.recordedAtStreak) === Number(b.recordedAtStreak) &&
-        Number(a.recordedAtMilestone) === Number(b.recordedAtMilestone) &&
-        Number(a.targetMilestone) === Number(b.targetMilestone);
+      return (a.recordedAtDate || '') === (b.recordedAtDate || '') &&
+        (a.recordedAtStreak ?? null) === (b.recordedAtStreak ?? null) &&
+        (a.recordedAtMilestone ?? null) === (b.recordedAtMilestone ?? null) &&
+        (a.targetMilestone ?? null) === (b.targetMilestone ?? null);
     }
     if (isBlobLike(a) && isBlobLike(b)) {
       return areBlobsMetadataEquivalent(a, b);
@@ -6614,8 +6847,12 @@
     const helpEl = document.getElementById('lbl-appearance-help');
     const grpLook = document.getElementById('lbl-settings-group-look');
     const grpProf = document.getElementById('lbl-settings-group-profile');
+    const grpCare = document.getElementById('lbl-settings-group-care');
+    const grpData = document.getElementById('lbl-settings-group-data');
     if (grpLook) grpLook.textContent = en ? 'Appearance & Evening Mode' : 'Aspetto e Modalità Sera';
     if (grpProf) grpProf.textContent = en ? 'Profile & security' : 'Profilo e sicurezza';
+    if (grpCare) grpCare.textContent = en ? 'Therapies, medicines & optional sections' : 'Terapie, medicinali e sezioni opzionali';
+    if (grpData) grpData.textContent = en ? 'Backup, sharing & language' : 'Backup, condivisione e lingua';
     if (titleEl) titleEl.textContent = en ? '🌙 Evening Mode / Theme' : '🌙 Modalità Sera / Tema';
 
     const labels = en
@@ -6658,6 +6895,12 @@
     }
     if (hasNativeMethod('setAppearanceMode')) {
       try { window.AndroidBridge.setAppearanceMode(cleanMode); } catch (e) {}
+    }
+
+    if (options.fromFaro !== true && window.FaroTheme && typeof window.FaroTheme.isFaroRendered === 'function' && window.FaroTheme.isFaroRendered()) {
+      const st = window.FaroTheme.syncFromHost();
+      renderAppearanceModeUI();
+      return Boolean(st && st.isDarkUi);
     }
 
     const isDark = resolveEffectiveDarkMode(cleanMode);
@@ -6798,14 +7041,145 @@
     }
   }
 
-  // --- CAPSULA VIDEO OGNI 10 GIORNI (SOGLIA NON PERSA ALL'APERTURA SUCCESSIVA) ---
-  function getCurrentTenDayMilestone(streak) {
-    return streak >= 10 ? Math.floor(streak / 10) * 10 : 0;
+  // --- CAPSULA VIDEO: INVITO OGNI 10 GIORNI DI CALENDARIO (date locali YYYY-MM-DD) ---
+  // Primo invito: 10 giorni dopo il primo utilizzo originale (ricostruito dallo storico).
+  // Inviti successivi: 10 giorni dopo l'ultima registrazione. Nessuno streak o percentuale.
+  const CAPSULE_INTERVAL_DAYS = 10;
+  const FIRST_USE_KEY = 'first_use_date_v1';
+
+  function capsuleDayNumber(dateKey) {
+    if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const t = Date.UTC(y, m - 1, d);
+    if (!Number.isFinite(t)) return null;
+    const chk = new Date(t);
+    if (chk.getUTCFullYear() !== y || chk.getUTCMonth() !== m - 1 || chk.getUTCDate() !== d) return null;
+    return Math.round(t / 86400000);
+  }
+
+  // Differenza in giorni di calendario (indipendente da fuso e ora legale).
+  function capsuleDaysBetween(fromKey, toKey) {
+    const a = capsuleDayNumber(fromKey);
+    const b = capsuleDayNumber(toKey);
+    return (a === null || b === null) ? null : b - a;
+  }
+
+  function getEarliestHistoryDateKey() {
+    let earliest = null;
+    const consider = (dk) => {
+      if (typeof dk !== 'string') return;
+      const trimmed = dk.trim();
+      if (capsuleDayNumber(trimmed) === null) return;
+      if (earliest === null || trimmed < earliest) earliest = trimmed;
+    };
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (key.startsWith('day_v3_')) consider(key.slice(7));
+        else if (key.startsWith('day_v2_')) consider(key.slice(7));
+        else if (key.startsWith('day_milestones_v1_')) consider(key.slice(18));
+        else if (key.startsWith('zero_progress_message_v1_')) consider(key.slice(25));
+      }
+      const dates = safeReadStorageJSON('all_dates_v3', [], Array.isArray);
+      dates.forEach(consider);
+      consider(localStorage.getItem('last_success_date_v3'));
+
+      const trophies = safeReadStorageJSON('unlocked_trophies_v1', null, v => v && typeof v === 'object' && !Array.isArray(v));
+      if (trophies) {
+        Object.values(trophies).forEach(entry => {
+          if (entry && typeof entry === 'object') consider(entry.unlockedAt);
+        });
+      }
+
+      const therapies = safeReadStorageJSON('medicine_therapies_v2', null, v => v && typeof v === 'object' && !Array.isArray(v));
+      if (therapies && Array.isArray(therapies.medicines)) {
+        therapies.medicines.forEach(med => {
+          if (!med || typeof med !== 'object') return;
+          consider(med.createdAt);
+          if (Array.isArray(med.activeRanges)) {
+            med.activeRanges.forEach(r => { if (r && typeof r === 'object') consider(r.from); });
+          }
+        });
+      }
+
+      const diary = safeReadStorageJSON('free_diary_v1', [], Array.isArray);
+      diary.forEach(e => {
+        if (!e || typeof e !== 'object') return;
+        consider(e.dateKey);
+        consider(e.date);
+      });
+
+      const letters = safeReadStorageJSON('future_letters_v1', [], Array.isArray);
+      letters.forEach(l => {
+        if (!l || typeof l !== 'object') return;
+        consider(l.dateKey);
+        consider(l.createdAt);
+      });
+
+      const bricks = safeReadStorageJSON('my_bricks_v1', [], Array.isArray);
+      bricks.forEach(b => {
+        if (!b || typeof b !== 'object') return;
+        consider(b.dateKey);
+        consider(b.date);
+      });
+    } catch (e) {}
+    return earliest;
+  }
+
+  // Data del primo utilizzo originale: mai spostata in avanti da aggiornamenti o ripristini,
+  // e mai abbassata artificialmente se l'orologio viene spostato indietro.
+  function resolveFirstUseDate() {
+    const today = getDateKey(0);
+    const rawStored = localStorage.getItem(FIRST_USE_KEY);
+    const storedValid = capsuleDayNumber(rawStored) !== null ? rawStored : null;
+    const hist = getEarliestHistoryDateKey();
+    const validHist = (hist && hist <= today) ? hist : null;
+
+    let first;
+    if (storedValid) {
+      // Aggiorna solo se esiste una data storica reale strettamente precedente (es. ripristino backup più antico)
+      first = (validHist && validHist < storedValid) ? validHist : storedValid;
+    } else {
+      first = validHist || today;
+    }
+
+    if (first !== rawStored) safeSetStorageItem(FIRST_USE_KEY, first);
+    return first;
+  }
+
+  // true se l'invito è dovuto. Una vecchia capsula senza data affidabile non genera inviti automatici.
+  function isCapsuleInviteDue(rec) {
+    const today = getDateKey(0);
+    let base;
+    if (rec) {
+      base = capsuleDayNumber(rec.recordedAtDate) !== null ? rec.recordedAtDate : null;
+      if (!base) return false;
+    } else {
+      base = resolveFirstUseDate();
+    }
+    const diff = capsuleDaysBetween(base, today);
+    return diff !== null && diff >= CAPSULE_INTERVAL_DAYS;
+  }
+
+  function clearCapsulePlayerResources() {
+    if (currentVideoObjectUrl) {
+      URL.revokeObjectURL(currentVideoObjectUrl);
+      currentVideoObjectUrl = null;
+    }
+    const player = document.getElementById('capsule-video-player');
+    if (player) {
+      try { player.pause(); } catch (e) {}
+      if (typeof player.removeAttribute === 'function') player.removeAttribute('src');
+      player.src = '';
+      if (typeof player.load === 'function') {
+        try { player.load(); } catch (e) {}
+      }
+    }
   }
 
   async function refreshVideoCapsuleState() {
-    const streak = checkStreakOnLoad();
-    const milestone = getCurrentTenDayMilestone(streak);
+    resolveFirstUseDate();
     try {
       currentSavedVideoRecord = await dbGet('future_video') || null;
     } catch (e) {
@@ -6818,77 +7192,63 @@
     if (!banner || !title || !desc || !btn) return;
 
     const en = getLang() === 'en';
-    if (milestone >= 10) {
+    const rec = currentSavedVideoRecord;
+    if (isCapsuleInviteDue(rec)) {
       banner.classList.add('visible');
-      const rec = currentSavedVideoRecord;
-      const recordedAt = rec && Number.isFinite(Number(rec.recordedAtStreak)) ? Number(rec.recordedAtStreak) : -1;
-      const recordedMilestone = rec && Number.isFinite(Number(rec.recordedAtMilestone))
-        ? Number(rec.recordedAtMilestone)
-        : (recordedAt >= 0 ? Math.floor(recordedAt / 10) * 10 : -1);
-
-      if (rec && recordedMilestone >= 0 && recordedMilestone < milestone) {
-        title.textContent = en ? "🎥 Your message" : "🎥 Il tuo messaggio";
+      if (rec) {
+        title.textContent = en ? '🎥 Your message is ready' : '🎥 Il tuo messaggio è pronto';
         desc.textContent = en
-          ? `You have a video message recorded at your ${recordedAt}-day milestone!`
-          : `Hai un videomessaggio registrato al tuo ${recordedAt}° giorno di traguardo!`;
-        btn.textContent = en ? "Watch your message" : "Guarda il tuo messaggio";
-      } else if (rec && recordedMilestone === milestone) {
-        title.textContent = en ? "✅ Message for the future saved" : "✅ Messaggio per il futuro salvato";
-        desc.textContent = en
-          ? `You will watch it again when you reach ${milestone + 10} milestone days!`
-          : `Lo rivedrai quando raggiungerai i ${milestone + 10} giorni di successi!`;
-        btn.textContent = en ? "Rewatch or replace video" : "Rivedi o sostituisci il video";
+          ? 'At least 10 days have passed since your last recording. Watch it and record a new video message.'
+          : 'Sono passati almeno 10 giorni dalla tua ultima registrazione. Rivedilo e registra un nuovo videomessaggio.';
+        btn.textContent = en ? 'Watch & record new video' : 'Guarda e registra il nuovo video';
       } else {
-        title.textContent = en ? `🎥 ${milestone}-day milestone!` : `🎥 Traguardo ${milestone} giorni!`;
+        title.textContent = en ? '🎥 A message for your future self' : '🎥 Un messaggio per il tuo io futuro';
         desc.textContent = en
-          ? `Record a video message for your future self on day ${milestone + 10}.`
-          : `Registra un videomessaggio per il tuo io futuro del ${milestone + 10}° giorno.`;
-        btn.textContent = en ? "Record your video message" : "Registra il tuo videomessaggio";
+          ? 'At least 10 days have passed since you started. Whenever you like, record a short video for your future self.'
+          : 'Sono passati almeno 10 giorni dal tuo inizio. Quando vuoi, registra un breve video per il tuo io futuro.';
+        btn.textContent = en ? 'Record your video message' : 'Registra il tuo videomessaggio';
       }
     } else {
+      // Nei 9 giorni successivi alla registrazione (o prima dei 10 giorni iniziali, o vecchia capsula senza data affidabile):
+      // capsula completamente nascosta e inaccessibile, senza eliminare il video salvato.
       banner.classList.remove('visible');
+      clearCapsulePlayerResources();
+      const capView = document.getElementById('view-video-capsule');
+      if (capView && capView.classList && capView.classList.contains('active')) {
+        showView('view-home');
+      }
     }
   }
 
   function openVideoMilestone() {
+    const rec = currentSavedVideoRecord;
+    if (!isCapsuleInviteDue(rec)) {
+      clearCapsulePlayerResources();
+      return;
+    }
     const en = getLang() === 'en';
-    const streak = checkStreakOnLoad();
-    const milestone = getCurrentTenDayMilestone(streak) || 10;
     const playbackSec = document.getElementById('video-playback-section');
     const recordSec = document.getElementById('video-record-section');
     const title = document.getElementById('lbl-video-title');
     const subtitle = document.getElementById('lbl-video-subtitle');
     const player = document.getElementById('capsule-video-player');
 
-    if (currentVideoObjectUrl) {
-      URL.revokeObjectURL(currentVideoObjectUrl);
-      currentVideoObjectUrl = null;
-    }
+    clearCapsulePlayerResources();
 
-    const rec = currentSavedVideoRecord;
-    const recordedAt = rec && Number.isFinite(Number(rec.recordedAtStreak)) ? Number(rec.recordedAtStreak) : -1;
-    const recordedMilestone = rec && Number.isFinite(Number(rec.recordedAtMilestone))
-      ? Number(rec.recordedAtMilestone)
-      : (recordedAt >= 0 ? Math.floor(recordedAt / 10) * 10 : -1);
-
-    if (rec && rec.blob && recordedMilestone >= 0 && recordedMilestone <= milestone) {
-      title.textContent = en ? "Your message" : "Il tuo messaggio";
-      subtitle.textContent = recordedMilestone < milestone
-        ? (en
-          ? `Here is what you recorded on day ${recordedAt} of your journey:`
-          : `Ecco cosa ti eri detto/a al tuo ${recordedAt}° giorno di percorso:`)
-        : (en
-          ? `Here is the message you saved for day ${milestone + 10}:`
-          : `Ecco il videomessaggio che hai salvato per il ${milestone + 10}° giorno:`);
+    if (rec && rec.blob) {
+      title.textContent = en ? 'Your message' : 'Il tuo messaggio';
+      subtitle.textContent = en
+        ? 'Here is the message you recorded for yourself:'
+        : 'Ecco il videomessaggio che avevi registrato per te:';
       currentVideoObjectUrl = URL.createObjectURL(rec.blob);
       player.src = currentVideoObjectUrl;
       playbackSec.style.display = 'block';
       recordSec.style.display = 'none';
     } else {
-      title.textContent = en ? `Message for day ${milestone + 10}` : `Messaggio per il ${milestone + 10}° giorno`;
+      title.textContent = en ? 'A message for your future self' : 'Un messaggio per il tuo io futuro';
       subtitle.textContent = en
-        ? `Record a short video of encouragement for your future self: you will watch it at ${milestone + 10} milestone days!`
-        : `Registra un breve video di incoraggiamento per il tuo io futuro: lo rivedrai al ${milestone + 10}° giorno di traguardi!`;
+        ? 'Record a short video of encouragement for your future self.'
+        : 'Registra un breve video di incoraggiamento per il tuo io futuro.';
       playbackSec.style.display = 'none';
       recordSec.style.display = 'block';
     }
@@ -6897,13 +7257,15 @@
   }
 
   function promptRecordNextVideo() {
+    if (!isCapsuleInviteDue(currentSavedVideoRecord)) {
+      clearCapsulePlayerResources();
+      return;
+    }
     const en = getLang() === 'en';
-    const streak = checkStreakOnLoad();
-    const milestone = getCurrentTenDayMilestone(streak) || 10;
-    document.getElementById('lbl-video-title').textContent = en ? `Message for day ${milestone + 10}` : `Messaggio per il ${milestone + 10}° giorno`;
+    document.getElementById('lbl-video-title').textContent = en ? 'A new message for your future self' : 'Un nuovo messaggio per il tuo io futuro';
     document.getElementById('lbl-video-subtitle').textContent = en
-      ? `Now record a new video for your future self: it will wait for you on day ${milestone + 10}!`
-      : `Ora registra un nuovo video per il tuo io futuro: ti aspetterà al ${milestone + 10}° giorno!`;
+      ? 'Now record a new video for your future self.'
+      : 'Ora registra un nuovo video per il tuo io futuro.';
     document.getElementById('video-playback-section').style.display = 'none';
     document.getElementById('video-record-section').style.display = 'block';
   }
@@ -6911,17 +7273,14 @@
   async function handleVideoSelected(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    const streak = checkStreakOnLoad();
-    const milestone = getCurrentTenDayMilestone(streak) || 10;
     try {
       await dbPut('future_video', {
         blob: file,
-        recordedAtStreak: streak,
-        recordedAtMilestone: milestone,
-        targetMilestone: milestone + 10
+        recordedAtDate: getDateKey(0)
       });
+      clearCapsulePlayerResources();
       await refreshVideoCapsuleState();
-      showToast(getLang() === 'en' ? `Video message saved for day ${milestone + 10}!` : `Videomessaggio salvato per il ${milestone + 10}° giorno!`);
+      showToast(getLang() === 'en' ? 'Video message saved!' : 'Videomessaggio salvato!');
       showView('view-home');
     } catch (e) {
       const en = getLang() === 'en';
@@ -6961,9 +7320,17 @@
   }
 
   function showView(viewId) {
+    if (viewId === 'view-video-capsule' && !isCapsuleInviteDue(currentSavedVideoRecord)) {
+      clearCapsulePlayerResources();
+      viewId = 'view-home';
+    }
     if (viewId !== 'view-video-capsule') {
-      const player = document.getElementById('capsule-video-player');
-      if (player) player.pause();
+      clearCapsulePlayerResources();
+    }
+    if (viewId === 'view-settings') {
+      document.querySelectorAll('#view-settings details.settings-accordion').forEach(d => {
+        d.open = false;
+      });
     }
     if (viewId !== 'view-breathing' && typeof breathRunning !== 'undefined' && breathRunning) {
       stopBreathingExercise(true);
@@ -6975,6 +7342,9 @@
     if (viewId === 'view-home') {
       syncHomeTabUI();
     } else {
+      if (window.FaroTheme && typeof window.FaroTheme.onHostScreenChanged === 'function') {
+        try { window.FaroTheme.onHostScreenChanged(); } catch (e) {}
+      }
       requestAnimationFrame(updatePageScrollIndicator);
     }
     if (typeof applyLanguage === 'function') applyLanguage();
@@ -10104,6 +10474,14 @@
     const timeGreeting = hour < 13 ? (en ? 'Good morning' : 'Buongiorno') : (hour < 19 ? (en ? 'Good afternoon' : 'Buon pomeriggio') : (en ? 'Good evening' : 'Buonasera'));
 
     document.getElementById('lbl-greeting').textContent = `${timeGreeting}, ${userName} 🌿`;
+    const faroGreetingEl = document.getElementById('faro-welcome-greeting');
+    if (faroGreetingEl) {
+      faroGreetingEl.textContent = prof && prof.name ? `${timeGreeting}, ${userName}` : timeGreeting;
+    }
+    const faroTabLbl = document.getElementById('lbl-tab-faro');
+    if (faroTabLbl) faroTabLbl.textContent = en ? 'Home' : 'Faro';
+    const faroSettingsBtn = document.getElementById('faro-welcome-settings-btn');
+    if (faroSettingsBtn) faroSettingsBtn.setAttribute('aria-label', en ? 'Settings' : 'Impostazioni');
 
     const bdayBanner = document.getElementById('birthday-banner');
     if (prof) {
@@ -11363,10 +11741,16 @@
 
   function applyEmergencyNumberUI() {
     const n = getEmergencyNumber();
+    const callLabel = (getLang() === 'en' ? 'Call ' : 'Chiama ') + n;
     const btn = document.getElementById('sos112-top-btn');
     if (btn) {
       btn.textContent = n;
-      btn.setAttribute('aria-label', (getLang() === 'en' ? 'Call ' : 'Chiama ') + n);
+      btn.setAttribute('aria-label', callLabel);
+    }
+    const faroBtn = document.getElementById('faro-welcome-112-btn');
+    if (faroBtn) {
+      faroBtn.textContent = n;
+      faroBtn.setAttribute('aria-label', callLabel);
     }
     const title = document.getElementById('sos112-title-num');
     if (title) title.textContent = n;
@@ -13016,7 +13400,10 @@
         trackSostanze: isTrackSostanzeEnabled(),
         language: getLang(),
         autoLockTimeoutSec: getAutoLockTimeoutSec(),
-        autoLockOnScreenOff: isAutoLockOnScreenOffEnabled()
+        autoLockOnScreenOff: isAutoLockOnScreenOffEnabled(),
+        ...(window.FaroTheme && typeof window.FaroTheme.getBackupExportFields === 'function'
+          ? window.FaroTheme.getBackupExportFields()
+          : {})
       };
     }
 
@@ -13401,6 +13788,9 @@
           setAutoLockOnScreenOffEnabled(p.autoLockOnScreenOff);
         }
         if (typeof syncNativeAutoLockConfig === 'function') syncNativeAutoLockConfig();
+        if (window.FaroTheme && typeof window.FaroTheme.applyBackupImportFields === 'function') {
+          window.FaroTheme.applyBackupImportFields(p);
+        }
         restoredParts++;
       }
 
@@ -14751,8 +15141,13 @@
     document.getElementById('pin-overlay').classList.add('show');
     if (typeof applyLanguage === 'function') applyLanguage();
 
-    if (isBlockingLockMode && hasNativeMethod('notifyLockOverlayReady')) {
-      try { window.AndroidBridge.notifyLockOverlayReady(); } catch (e) {}
+    if (isBlockingLockMode) {
+      if (window.FaroTheme && typeof window.FaroTheme.onHostLocked === 'function') {
+        try { window.FaroTheme.onHostLocked(); } catch (e) {}
+      }
+      if (hasNativeMethod('notifyLockOverlayReady')) {
+        try { window.AndroidBridge.notifyLockOverlayReady(); } catch (e) {}
+      }
     }
     if (mode === 'unlock' && wantAutoBio) {
       maybeAutoTriggerBiometricUnlock(isInitialLaunch ? 300 : 180);
@@ -14771,6 +15166,9 @@
     setAppContainerVisibility(true);
     if (hasNativeMethod('notifyAppUnlocked')) {
       try { window.AndroidBridge.notifyAppUnlocked(); } catch (e) {}
+    }
+    if (window.FaroTheme && typeof window.FaroTheme.onHostUnlocked === 'function') {
+      try { window.FaroTheme.onHostUnlocked(); } catch (e) {}
     }
     if (pendingPostUnlockAction === 'open_medicine_tab') {
       pendingPostUnlockAction = null;
@@ -14981,6 +15379,10 @@
     const revealEl = document.getElementById('pin-generated-recovery-key');
     if (revealEl) revealEl.textContent = '';
 
+    if (window.FaroTheme && typeof window.FaroTheme.onHostLocked === 'function') {
+      try { window.FaroTheme.onHostLocked(); } catch (e) {}
+    }
+
     if (localStorage.getItem('app_pin_reset_pending_v1') === 'true') {
       forcePinResetAfterRecovery = true;
       openPinOverlay('setup', true, { autoBiometric: false });
@@ -15101,6 +15503,9 @@
     renderPaletteGrid();
     renderAppearanceModeUI();
     renderAutoLockSettingsUI();
+    if (window.FaroTheme && typeof window.FaroTheme.renderSettingsUI === 'function') {
+      try { window.FaroTheme.renderSettingsUI(); } catch (e) {}
+    }
     const chk = document.getElementById('toggle-track-medicine');
     if (chk) chk.checked = isTrackMedicineEnabled();
     renderMedicineScheduleSettings();
@@ -15570,6 +15975,9 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       webHiddenAtMs = Date.now();
+      if (window.FaroTheme && typeof window.FaroTheme.onHostVisibilityChange === 'function') {
+        try { window.FaroTheme.onHostVisibilityChange(true); } catch (e) {}
+      }
     } else {
       const hiddenElapsedMs = webHiddenAtMs !== null ? (Date.now() - webHiddenAtMs) : 0;
       webHiddenAtMs = null;
@@ -15578,6 +15986,9 @@
         if (timeoutSec <= 0 || hiddenElapsedMs >= timeoutSec * 1000) {
           lockAppNow({ autoBiometric: false, reason: 'web_visibility' });
         }
+      }
+      if (window.FaroTheme && typeof window.FaroTheme.onHostVisibilityChange === 'function') {
+        try { window.FaroTheme.onHostVisibilityChange(false); } catch (e) {}
       }
       checkMidnightRollover();
       if (typeof window.syncNativeMedicineConfirmations === 'function') {
@@ -15590,7 +16001,26 @@
   let currentHomeTab = 1;
   let homeTabHistory = [];
 
+  function isFaroWelcomeAvailable() {
+    return Boolean(window.FaroTheme && typeof window.FaroTheme.isFaroRendered === 'function' && window.FaroTheme.isFaroRendered());
+  }
+
+  function syncDedicationCardPlacement() {
+    const card = document.getElementById('dedication-card-main');
+    const welcomeSlot = document.getElementById('faro-welcome-dedication-slot');
+    const originSlot = document.getElementById('home-dedication-origin');
+    if (!card || !welcomeSlot || !originSlot) return;
+    const target = (isFaroWelcomeAvailable() && currentHomeTab === 0) ? welcomeSlot : originSlot;
+    if (card.parentNode !== target && typeof target.appendChild === 'function') {
+      target.appendChild(card);
+    }
+  }
+
   function syncHomeTabUI() {
+    const faroActive = isFaroWelcomeAvailable();
+    if (!faroActive && currentHomeTab === 0) {
+      currentHomeTab = 1;
+    }
     document.querySelectorAll('.home-tab-panel').forEach(panel => {
       panel.classList.toggle('active', panel.id === 'home-tab-' + currentHomeTab);
     });
@@ -15600,11 +16030,23 @@
     document.querySelectorAll('.tab-dot-pip').forEach(pip => {
       pip.classList.toggle('active', Number(pip.dataset.pip) === currentHomeTab);
     });
+    if (faroActive && currentHomeTab === 0) {
+      document.documentElement.setAttribute('data-faro-welcome', 'true');
+    } else if (typeof document.documentElement.removeAttribute === 'function') {
+      document.documentElement.removeAttribute('data-faro-welcome');
+    }
+    syncDedicationCardPlacement();
+    if (window.FaroTheme && typeof window.FaroTheme.onHostScreenChanged === 'function') {
+      try { window.FaroTheme.onHostScreenChanged(); } catch (e) {}
+    }
     requestAnimationFrame(updatePageScrollIndicator);
   }
 
   function switchHomeTab(tabNum, pushHistory = true) {
-    const num = Math.max(1, Math.min(4, Number(tabNum) || 1));
+    const minTab = isFaroWelcomeAvailable() ? 0 : 1;
+    const parsed = Number(tabNum);
+    const raw = Number.isFinite(parsed) ? parsed : minTab;
+    const num = Math.max(minTab, Math.min(4, raw));
     if (pushHistory && num !== currentHomeTab) {
       homeTabHistory.push(currentHomeTab);
       if (homeTabHistory.length > 20) homeTabHistory.shift();
@@ -15634,7 +16076,7 @@
   window.addEventListener('scroll', updatePageScrollIndicator, { passive: true });
   window.addEventListener('resize', updatePageScrollIndicator, { passive: true });
 
-  // Gesture swipe orizzontale tra le 4 schede della Home (evita conflitto con gesto Indietro sui bordi)
+  // Gesture swipe orizzontale tra le schede della Home (evita conflitto con gesto Indietro sui bordi)
   (function initHomeSwipeGestures() {
     let touchStartX = 0;
     let touchStartY = 0;
@@ -15690,9 +16132,10 @@
 
       // Swipe orizzontale deciso (> 55px) e prevalentemente orizzontale entro 650ms
       if (dt < 650 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+        const minTab = isFaroWelcomeAvailable() ? 0 : 1;
         if (dx < 0 && currentHomeTab < 4) {
           switchHomeTab(currentHomeTab + 1, true);
-        } else if (dx > 0 && currentHomeTab > 1) {
+        } else if (dx > 0 && currentHomeTab > minTab) {
           switchHomeTab(currentHomeTab - 1, true);
         }
       }
@@ -15755,6 +16198,44 @@
   applyGenderTextsToDOM();
   buildSleepSelects();
   applyTheme(localStorage.getItem('selected_theme_id') || 'salvia');
+  if (window.FaroTheme && typeof window.FaroTheme.init === 'function') {
+    try {
+      window.FaroTheme.init({
+        getLang,
+        isSystemDark: isSystemNightModeActive,
+        isLocked: isAppCurrentlyLocked,
+        applyRadiceAppearance: () => applyAppearanceMode(getAppearanceMode(), { persist: false, fromFaro: true }),
+        syncSystemBars: (bgHex, isDark) => {
+          if (hasNativeMethod('setSystemBarAppearance')) {
+            try { window.AndroidBridge.setSystemBarAppearance(bgHex, Boolean(isDark)); } catch (e) {}
+          }
+        },
+        onVisualThemeChanged: (effectiveThemeId, meta) => {
+          if (effectiveThemeId === 'faro') {
+            if (meta && meta.changed) {
+              homeTabHistory = [];
+              switchHomeTab(0, false);
+            } else {
+              syncHomeTabUI();
+            }
+          } else {
+            if (currentHomeTab === 0) {
+              homeTabHistory = [];
+              switchHomeTab(1, false);
+            } else {
+              syncHomeTabUI();
+            }
+          }
+        },
+        showToast,
+        safeSetStorage: safeSetStorageItem,
+        safeRemoveStorage: safeRemoveStorageItem
+      });
+    } catch (e) {
+      document.documentElement.setAttribute('data-visual-theme', 'radice');
+      document.documentElement.removeAttribute('data-sky-phase');
+    }
+  }
   loadSavedBgPhoto();
 
   // =========================================================================
@@ -15977,6 +16458,10 @@
     if (document.getElementById('pin-overlay')?.classList.contains('show') || isAppCurrentlyLocked()) {
       return 'handled';
     }
+    if (window.FaroTheme && typeof window.FaroTheme.isPreviewActive === 'function' && window.FaroTheme.isPreviewActive()) {
+      window.FaroTheme.cancelPreview();
+      return 'handled';
+    }
     if (isCoachActive()) {
       skipCoachTour();
       return 'handled';
@@ -16012,8 +16497,9 @@
         switchHomeTab(prevTab, false);
         return 'handled';
       }
-      if (currentHomeTab !== 1) {
-        switchHomeTab(1, false);
+      const defaultTab = isFaroWelcomeAvailable() ? 0 : 1;
+      if (currentHomeTab !== defaultTab) {
+        switchHomeTab(defaultTab, false);
         return 'handled';
       }
     }

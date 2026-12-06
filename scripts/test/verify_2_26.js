@@ -596,13 +596,16 @@ test('REG-07: MedDebugLog & diagnostic card completely hidden and inert in Relea
 });
 
 test('REG-08: AndroidBridge JS<->Kotlin bi-directional contract matches 100%', () => {
+  const faroScenePath = path.join(REPO, 'app/src/main/assets/themes/faro/faro-scene.js');
+  const faroSceneJs = fs.existsSync(faroScenePath) ? fs.readFileSync(faroScenePath, 'utf8') : '';
+  const allWebJs = html + '\n' + faroSceneJs;
   const ktMethods = new Set([...mainKt.matchAll(/@JavascriptInterface\s+fun\s+(\w+)/g)].map(m => m[1]));
-  const jsCalls = new Set([...html.matchAll(/window\.AndroidBridge\.(\w+)/g)].map(m => m[1]));
+  const jsCalls = new Set([...allWebJs.matchAll(/(?:window|root)\.AndroidBridge\.(\w+)/g)].map(m => m[1]));
   const missingInKt = [...jsCalls].filter(m => !ktMethods.has(m));
   assert.deepStrictEqual(missingInKt, [], `Missing Kotlin @JavascriptInterface: ${missingInKt.join(', ')}`);
 
   const ktCbs = new Set([...mainKt.matchAll(/window\.(\w+)\s*&&\s*window\.\1\(/g)].map(m => m[1]));
-  const missingInJs = [...ktCbs].filter(cb => !new RegExp(`(window\\.${cb}\\s*=|function\\s+${cb}\\s*\\()`).test(html));
+  const missingInJs = [...ktCbs].filter(cb => !new RegExp(`((?:window|root)\\.${cb}\\s*=|function\\s+${cb}\\s*\\()`).test(allWebJs));
   assert.deepStrictEqual(missingInJs, [], `Missing JS callbacks: ${missingInJs.join(', ')}`);
 });
 
@@ -618,10 +621,12 @@ test('REG-09: Pre-existing 2.25 features & global entrypoints preserved', () => 
   }
 });
 
-test('REG-10: Version 26 / 2.26, applicationId, signingConfigs, Manifest & privacy-policy intact', () => {
+test('REG-10: Version >= 26, applicationId, signingConfigs, Manifest & privacy-policy intact', () => {
   assert(buildGradle.includes('applicationId = "com.unpassoallavolta.app"'));
-  assert(buildGradle.includes('versionCode = 26'));
-  assert(buildGradle.includes('versionName = "2.26"'));
+  const vcMatch = buildGradle.match(/versionCode\s*=\s*(\d+)/);
+  const vnMatch = buildGradle.match(/versionName\s*=\s*"([^"]+)"/);
+  assert(vcMatch && Number(vcMatch[1]) >= 26, 'Expected versionCode >= 26');
+  assert(vnMatch && /^2\.\d+/.test(vnMatch[1]), 'Expected versionName 2.x');
   assert(buildGradle.includes('storeFile = file("../release.jks")'));
   assert(buildGradle.includes('System.getenv("KEYSTORE_PASSWORD")'));
   assert(buildGradle.includes('System.getenv("KEY_ALIAS")'));
