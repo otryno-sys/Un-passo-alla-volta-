@@ -68,6 +68,7 @@ class MorningAlarmActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         activeRef = WeakReference(this)
+        applyScreenshotProtectionFlag()
         enableLockScreenPresentation()
         AlarmWakeLock.release()
 
@@ -83,13 +84,30 @@ class MorningAlarmActivity : AppCompatActivity() {
         })
     }
 
+    override fun onResume() {
+        super.onResume()
+        applyScreenshotProtectionFlag()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        applyScreenshotProtectionFlag()
         enableLockScreenPresentation()
         AlarmWakeLock.release()
         applyIntentExtras(intent)
         renderAlarmUi()
+    }
+
+    private fun applyScreenshotProtectionFlag() {
+        try {
+            if (AppLockPolicy.shouldApplyScreenshotProtection(AppLockPolicy.isScreenshotProtectionEnabled(this))) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        } catch (_: Throwable) {
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

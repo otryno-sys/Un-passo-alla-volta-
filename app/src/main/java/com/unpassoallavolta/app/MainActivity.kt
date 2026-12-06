@@ -79,6 +79,8 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
     private var lastKnownExactAlarmsGranted: Boolean? = null
 
     private var appLockConfig: AppLockConfig = AppLockConfig()
+    @Volatile
+    private var screenshotProtectionEnabled: Boolean = AppLockPolicy.DEFAULT_SCREENSHOT_PROTECTION
     private var isSessionUnlocked: Boolean = false
     private var lockPending: Boolean = false
     private var lockOverlayReadyInJs: Boolean = false
@@ -289,13 +291,12 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         NotificationHelper.ensureChannels(this)
         MedicineReminderManager.onConfirmationsUpdated = confirmationsCallback
         appLockConfig = AppLockPolicy.loadConfig(this)
+        screenshotProtectionEnabled = AppLockPolicy.isScreenshotProtectionEnabled(this)
         isSessionUnlocked = !appLockConfig.pinConfigured
         lockPending = appLockConfig.pinConfigured
         lockOverlayReadyInJs = false
 
-        if (appLockConfig.pinConfigured) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        applyScreenshotProtectionFlag(screenshotProtectionEnabled)
 
         try {
             val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
@@ -554,6 +555,8 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
             }
             return
         }
+        screenshotProtectionEnabled = AppLockPolicy.isScreenshotProtectionEnabled(this)
+        applyScreenshotProtectionFlag(screenshotProtectionEnabled)
         if (pendingAutoBiometricOnFocus && lockPending && pageLoaded && !isDeviceScreenOffOrLocked()) {
             pendingAutoBiometricOnFocus = false
             triggerAppLockInJs(autoBiometric = true, reason = "focus_after_keyguard")
@@ -562,6 +565,8 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
 
     override fun onResume() {
         super.onResume()
+        screenshotProtectionEnabled = AppLockPolicy.isScreenshotProtectionEnabled(this)
+        applyScreenshotProtectionFlag(screenshotProtectionEnabled)
         val exactNow = isExactAlarmPermissionGranted()
         if (lastKnownExactAlarmsGranted == false && exactNow) {
             MedDebugLog.d(this, "ON_RESUME_EXACT_PERM_GAINED rescheduling all")
@@ -907,12 +912,25 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        screenshotProtectionEnabled = AppLockPolicy.isScreenshotProtectionEnabled(this)
+        applyScreenshotProtectionFlag(screenshotProtectionEnabled)
         if (intent.getBooleanExtra(AlarmReceiver.EXTRA_OPEN_MEDICINE_TAB, false)) {
             // Defer tab switch until onResume verifies auto-lock (or until notifyAppUnlocked after auth)
             pendingOpenMedicineTab = true
         }
         if (pageLoaded) {
             triggerMedicineSyncInJs()
+        }
+    }
+
+    private fun applyScreenshotProtectionFlag(enabled: Boolean = screenshotProtectionEnabled) {
+        try {
+            if (AppLockPolicy.shouldApplyScreenshotProtection(enabled)) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        } catch (_: Exception) {
         }
     }
 
@@ -1367,16 +1385,14 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
                     lockOnScreenOff = lockOnScreenOff
                 )
                 try {
-                    if (pinConfigured) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    if (!pinConfigured) {
                         lockPending = false
                         isSessionUnlocked = true
                         lockOverlayReadyInJs = false
                         pendingAutoBiometricOnFocus = false
                         hidePrivacyCurtain()
                     }
+                    applyScreenshotProtectionFlag(screenshotProtectionEnabled)
                 } catch (_: Exception) {
                 }
             }
@@ -1424,14 +1440,21 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
             AppLockPolicy.savePinConfigured(this@MainActivity, enabled)
             runOnUiThread {
                 appLockConfig = appLockConfig.copy(pinConfigured = enabled)
-                try {
-                    if (enabled) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
-                } catch (_: Exception) {
-                }
+                applyScreenshotProtectionFlag(screenshotProtectionEnabled)
+            }
+        }
+
+        @JavascriptInterface
+        fun isScreenshotProtectionEnabled(): Boolean {
+            return AppLockPolicy.isScreenshotProtectionEnabled(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun setScreenshotProtectionEnabled(enabled: Boolean) {
+            AppLockPolicy.saveScreenshotProtectionEnabled(this@MainActivity, enabled)
+            runOnUiThread {
+                screenshotProtectionEnabled = enabled
+                applyScreenshotProtectionFlag(enabled)
             }
         }
 

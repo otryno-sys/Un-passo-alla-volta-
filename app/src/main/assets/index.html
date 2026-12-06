@@ -3433,6 +3433,118 @@
       color: var(--accent-dark);
       border: 1px solid var(--border-soft);
     }
+
+    .screenshot-protect-box {
+      background: rgba(92, 131, 116, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .screenshot-protect-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .screenshot-protect-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      line-height: 1.3;
+    }
+
+    .screenshot-protect-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 6px 0 0;
+      line-height: 1.42;
+    }
+
+    .screenshot-switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .screenshot-switch-state {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      min-width: 28px;
+      text-align: right;
+      color: var(--accent-dark);
+    }
+
+    .screenshot-switch-state.is-off {
+      color: var(--muted);
+    }
+
+    .screenshot-switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .screenshot-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .screenshot-switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(95, 103, 115, 0.32);
+      border: 1px solid var(--border-soft, rgba(0, 0, 0, 0.12));
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .screenshot-switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s ease;
+    }
+
+    .screenshot-switch input:checked + .screenshot-switch-slider {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .screenshot-switch input:checked + .screenshot-switch-slider::before {
+      transform: translateX(20px);
+    }
+
+    .screenshot-switch input:focus-visible + .screenshot-switch-slider {
+      outline: 2px solid var(--accent-dark);
+      outline-offset: 2px;
+    }
+
+    html[data-theme="dark"] .screenshot-protect-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-soft);
+    }
+
+    html[data-theme="dark"] .screenshot-switch-slider {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: var(--border-soft);
+    }
 </style>
   <link rel="stylesheet" href="themes/faro/faro-theme.css" />
 </head>
@@ -4136,6 +4248,19 @@
             <span id="lbl-settings-autolock-screen-off">🔒 Richiedi PIN/biometria sempre allo spegnimento schermo</span>
           </label>
           <p id="lbl-settings-autolock-help" style="font-size: 0.76rem; color: var(--muted); margin: 4px 0 0; line-height: 1.4;">Protegge i tuoi dati anche se l'app resta aperta in background quando lo schermo si blocca.</p>
+        </div>
+        <div id="settings-screenshot-protection-box" class="screenshot-protect-box">
+          <div class="screenshot-protect-header">
+            <label for="settings-screenshot-protection-toggle" id="lbl-settings-screenshot-title" class="screenshot-protect-title">🛡️ Protezione delle schermate</label>
+            <label class="screenshot-switch-wrap" for="settings-screenshot-protection-toggle">
+              <span id="settings-screenshot-protection-state" class="screenshot-switch-state">ON</span>
+              <span class="screenshot-switch">
+                <input type="checkbox" id="settings-screenshot-protection-toggle" role="switch" aria-checked="true" aria-labelledby="lbl-settings-screenshot-title" aria-describedby="lbl-settings-screenshot-desc" checked onchange="onScreenshotProtectionToggleChanged(this)" />
+                <span class="screenshot-switch-slider" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
+          <p id="lbl-settings-screenshot-desc" class="screenshot-protect-desc">Impedisce screenshot e registrazioni dello schermo per proteggere i tuoi contenuti personali.</p>
         </div>
         <button type="button" class="btn-nav" style="width: 100%; margin-bottom: 0;" onclick="replayCoachTourFromSettings()">
           ✨ Rivedi guida rapida sullo schermo
@@ -4848,6 +4973,14 @@
     <p id="import-confirm-warning" style="font-size: 0.82rem; color: #7F5539; background: #FFF8E7; border: 1px solid #F5CBA7; border-radius: 10px; padding: 8px 10px; margin-bottom: 12px;"></p>
     <button id="import-confirm-yes" class="sos-btn" style="background: var(--accent); color: #fff;" onclick="confirmPendingImport()">Sì, ripristina i dati selezionati</button>
     <button id="import-confirm-no" class="sos-btn sos-no" onclick="cancelPendingImport()">Annulla, mantieni i dati attuali</button>
+  </div>
+</div>
+<div id="screenshot-protect-confirm-overlay" class="sos-overlay" role="dialog" aria-modal="true" aria-labelledby="screenshot-protect-confirm-title">
+  <div class="sos-box" style="text-align: left;">
+    <h3 id="screenshot-protect-confirm-title" style="color: var(--accent-dark); text-align: center;">🛡️ Protezione delle schermate</h3>
+    <p id="screenshot-protect-confirm-text" style="font-size: 0.9rem; line-height: 1.5; margin: 0 0 16px;">Disattivando questa protezione, potrai acquisire e registrare le schermate dell'app. Anche informazioni personali potrebbero essere fotografate o condivise. Vuoi continuare?</p>
+    <button type="button" id="btn-screenshot-protect-cancel" class="sos-btn sos-no" onclick="cancelDisableScreenshotProtection()">Annulla</button>
+    <button type="button" id="btn-screenshot-protect-confirm" class="sos-btn sos-yes" onclick="confirmDisableScreenshotProtection()">Disattiva protezione</button>
   </div>
 </div>
 
@@ -14906,6 +15039,7 @@
     'sos112-overlay',
     'med-confirm-overlay',
     'import-confirm-overlay',
+    'screenshot-protect-confirm-overlay',
     'easter-egg-overlay',
     'coach-overlay'
   ];
@@ -15530,11 +15664,90 @@
   }
 
 
+  const SCREENSHOT_PROTECTION_STORAGE_KEY = 'screenshot_protection_enabled_v1';
+
+  function isScreenshotProtectionEnabled() {
+    if (hasNativeMethod('isScreenshotProtectionEnabled')) {
+      try {
+        const nativeVal = Boolean(window.AndroidBridge.isScreenshotProtectionEnabled());
+        try { localStorage.setItem(SCREENSHOT_PROTECTION_STORAGE_KEY, nativeVal ? 'true' : 'false'); } catch (_) {}
+        return nativeVal;
+      } catch (e) {}
+    }
+    try {
+      const raw = localStorage.getItem(SCREENSHOT_PROTECTION_STORAGE_KEY);
+      if (raw === 'false') return false;
+      if (raw === 'true') return true;
+    } catch (e) {}
+    return true;
+  }
+
+  function setScreenshotProtectionEnabled(enabled) {
+    const clean = Boolean(enabled);
+    try {
+      localStorage.setItem(SCREENSHOT_PROTECTION_STORAGE_KEY, clean ? 'true' : 'false');
+    } catch (e) {}
+    if (hasNativeMethod('setScreenshotProtectionEnabled')) {
+      try {
+        window.AndroidBridge.setScreenshotProtectionEnabled(clean);
+      } catch (e) {}
+    }
+    renderScreenshotProtectionUI();
+    return clean;
+  }
+
+  function renderScreenshotProtectionUI() {
+    const enabled = isScreenshotProtectionEnabled();
+    const toggle = document.getElementById('settings-screenshot-protection-toggle');
+    const stateLbl = document.getElementById('settings-screenshot-protection-state');
+    if (toggle) {
+      toggle.checked = enabled;
+      toggle.setAttribute('aria-checked', enabled ? 'true' : 'false');
+    }
+    if (stateLbl) {
+      stateLbl.textContent = enabled ? 'ON' : 'OFF';
+      stateLbl.classList.toggle('is-off', !enabled);
+    }
+  }
+
+  function onScreenshotProtectionToggleChanged(checkbox) {
+    const wantsEnabled = Boolean(checkbox && checkbox.checked);
+    if (!wantsEnabled) {
+      // Non disattivare il flag prima della conferma esplicita
+      if (checkbox) {
+        checkbox.checked = true;
+        checkbox.setAttribute('aria-checked', 'true');
+      }
+      renderScreenshotProtectionUI();
+      openDisableScreenshotProtectionConfirm();
+      return;
+    }
+    setScreenshotProtectionEnabled(true);
+  }
+
+  function openDisableScreenshotProtectionConfirm() {
+    const ov = document.getElementById('screenshot-protect-confirm-overlay');
+    if (ov) ov.classList.add('show');
+  }
+
+  function cancelDisableScreenshotProtection() {
+    const ov = document.getElementById('screenshot-protect-confirm-overlay');
+    if (ov) ov.classList.remove('show');
+    renderScreenshotProtectionUI();
+  }
+
+  function confirmDisableScreenshotProtection() {
+    const ov = document.getElementById('screenshot-protect-confirm-overlay');
+    if (ov) ov.classList.remove('show');
+    setScreenshotProtectionEnabled(false);
+  }
+
   // --- IMPOSTAZIONI, RIPOSO, SONNO, MERENDA, MEDICINE ---
   function openSettings() {
     renderPaletteGrid();
     renderAppearanceModeUI();
     renderAutoLockSettingsUI();
+    renderScreenshotProtectionUI();
     if (window.FaroTheme && typeof window.FaroTheme.renderSettingsUI === 'function') {
       try { window.FaroTheme.renderSettingsUI(); } catch (e) {}
     }
@@ -16131,6 +16344,7 @@
         document.getElementById('sos112-overlay')?.classList.contains('show') ||
         document.getElementById('med-confirm-overlay')?.classList.contains('show') ||
         document.getElementById('import-confirm-overlay')?.classList.contains('show') ||
+        document.getElementById('screenshot-protect-confirm-overlay')?.classList.contains('show') ||
         document.getElementById('easter-egg-overlay')?.classList.contains('show')
       ) {
         swipeValid = false;
@@ -16504,6 +16718,10 @@
     }
     if (document.getElementById('import-confirm-overlay')?.classList.contains('show')) {
       cancelPendingImport();
+      return 'handled';
+    }
+    if (document.getElementById('screenshot-protect-confirm-overlay')?.classList.contains('show')) {
+      cancelDisableScreenshotProtection();
       return 'handled';
     }
     if (document.getElementById('sos112-overlay')?.classList.contains('show')) {
