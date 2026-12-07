@@ -922,12 +922,13 @@ html[data-visual-theme="faro"] .pin-overlay {
    ============================================================================ */
 .visual-theme-picker {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 12px;
 }
 
 .visual-theme-card {
+  min-width: 0;
   border-radius: 16px;
   border: 1.5px solid var(--border-soft);
   background: var(--surface-elevated);
@@ -967,7 +968,8 @@ html[data-visual-theme="faro"] .pin-overlay {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 .visual-theme-card-title {
@@ -1003,6 +1005,7 @@ html[data-theme="dark"] .visual-theme-card.active .visual-theme-badge {
 
 .visual-theme-card-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: auto;
 }
@@ -1027,6 +1030,12 @@ html[data-theme="dark"] .visual-theme-card.active .visual-theme-badge {
 
 html[data-theme="dark"] .visual-theme-mini-btn.primary {
   color: #131B26;
+}
+
+@media (max-width: 380px) {
+  .visual-theme-picker {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Pannello configurazione Tema Faro */
