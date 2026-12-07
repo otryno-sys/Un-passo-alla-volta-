@@ -2,6 +2,9 @@ name: Temporary PEPK Encrypted Key Export
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - temp/pepk-export
 
 permissions:
   contents: read
