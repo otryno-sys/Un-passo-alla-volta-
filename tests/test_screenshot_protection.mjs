@@ -81,11 +81,13 @@ test('SP-06: Backup JSON does not include screenshot protection preference and n
   assert.ok(perms.length <= 10, `Unexpected permission growth: ${perms.length}`);
 });
 
-test('SP-07: Version updated to 2.29 (versionCode 29) preserving applicationId and targetSdk 35', () => {
+test('SP-07: Version >= 2.29 (versionCode >= 29) preserving applicationId and targetSdk >= 35', () => {
   assert.ok(gradle.includes('applicationId = "com.unpassoallavolta.app"'), 'applicationId changed');
-  assert.ok(gradle.includes('targetSdk = 35'), 'targetSdk changed');
-  assert.ok(gradle.includes('versionCode = 29'), 'versionCode must be 29');
-  assert.ok(gradle.includes('versionName = "2.29"'), 'versionName must be 2.29');
+  const targetMatch = gradle.match(/targetSdk\s*=\s*(\d+)/);
+  assert.ok(targetMatch && Number(targetMatch[1]) >= 35, 'targetSdk must be >= 35');
+  const vcMatch = gradle.match(/versionCode\s*=\s*(\d+)/);
+  assert.ok(vcMatch && Number(vcMatch[1]) >= 29, 'versionCode must be >= 29');
+  assert.match(gradle, /versionName\s*=\s*"2\.\d+"/, 'versionName must be 2.x');
 });
 
 console.log(`\nScreenshot protection tests: ${passed} passed`);

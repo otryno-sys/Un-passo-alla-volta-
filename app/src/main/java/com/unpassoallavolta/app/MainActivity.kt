@@ -733,10 +733,10 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
             .setProductList(productList)
             .build()
 
-        client.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+        client.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 productDetailsMap.clear()
-                productDetailsList.forEach { details ->
+                queryProductDetailsResult.productDetailsList.forEach { details ->
                     productDetailsMap[details.productId] = details
                 }
                 pushTipPricesToJs()
