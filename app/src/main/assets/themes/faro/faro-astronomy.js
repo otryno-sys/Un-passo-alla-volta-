@@ -807,14 +807,14 @@
   // Completamente indipendenti dalla fase del cielo!
   // ---------------------------------------------------------------------------
   const LUNAR_PHASE_NAMES = [
-    { key: 'new_moon', it: 'Luna nuova', en: 'New Moon' },
-    { key: 'waxing_crescent', it: 'Luna crescente', en: 'Waxing Crescent' },
-    { key: 'first_quarter', it: 'Primo quarto', en: 'First Quarter' },
-    { key: 'waxing_gibbous', it: 'Gibbosa crescente', en: 'Waxing Gibbous' },
-    { key: 'full_moon', it: 'Luna piena', en: 'Full Moon' },
-    { key: 'waning_gibbous', it: 'Gibbosa calante', en: 'Waning Gibbous' },
-    { key: 'last_quarter', it: 'Ultimo quarto', en: 'Last Quarter' },
-    { key: 'waning_crescent', it: 'Luna calante', en: 'Waning Crescent' }
+    { key: 'new_moon', it: 'Luna nuova', en: 'New Moon', es: 'Luna nueva', fr: 'Nouvelle lune', de: 'Neumond' },
+    { key: 'waxing_crescent', it: 'Luna crescente', en: 'Waxing Crescent', es: 'Luna creciente', fr: 'Premier croissant', de: 'Zunehmende Sichel' },
+    { key: 'first_quarter', it: 'Primo quarto', en: 'First Quarter', es: 'Cuarto creciente', fr: 'Premier quartier', de: 'Erstes Viertel' },
+    { key: 'waxing_gibbous', it: 'Gibbosa crescente', en: 'Waxing Gibbous', es: 'Gibosa creciente', fr: 'Gibbeuse croissante', de: 'Zunehmender Mond' },
+    { key: 'full_moon', it: 'Luna piena', en: 'Full Moon', es: 'Luna llena', fr: 'Pleine lune', de: 'Vollmond' },
+    { key: 'waning_gibbous', it: 'Gibbosa calante', en: 'Waning Gibbous', es: 'Gibosa menguante', fr: 'Gibbeuse décroissante', de: 'Abnehmender Mond' },
+    { key: 'last_quarter', it: 'Ultimo quarto', en: 'Last Quarter', es: 'Cuarto menguante', fr: 'Dernier quartier', de: 'Letztes Viertel' },
+    { key: 'waning_crescent', it: 'Luna calante', en: 'Waning Crescent', es: 'Luna menguante', fr: 'Dernier croissant', de: 'Abnehmende Sichel' }
   ];
 
   function computeLunarEphemeris(jdTT) {
@@ -1621,14 +1621,26 @@
     const normalized = normalizeDeg(raw);
     const idx = Math.floor(((normalized + 22.5) % 360) / 45) % 8;
     const sector = CARDINAL_DIRECTIONS_8[idx];
-    const en = lang === 'en';
+    const rawLang = typeof lang === 'string' ? lang.trim().toLowerCase().split(/[-_]/)[0] : '';
+    const normCode = (globalThis.AppI18n && typeof globalThis.AppI18n.normalizeCode === 'function')
+      ? globalThis.AppI18n.normalizeCode(rawLang)
+      : (['it', 'en', 'es', 'fr', 'de'].includes(rawLang) ? rawLang : '');
+    const effLang = (normCode && normCode !== 'auto') ? normCode : 'it';
+    const langDict = (effLang !== 'it' && globalThis.AppI18n && globalThis.AppI18n.dicts && globalThis.AppI18n.dicts[effLang])
+      ? globalThis.AppI18n.dicts[effLang]
+      : null;
+    const resolveDirText = (itVal, enVal) => {
+      if (effLang === 'it') return itVal;
+      if (langDict && Object.prototype.hasOwnProperty.call(langDict, itVal)) return langDict[itVal];
+      return effLang === 'en' ? enVal : itVal;
+    };
     return {
       key: sector.key,
       azimuthDeg: normalized,
-      label: en ? sector.labelEn : sector.labelIt,
+      label: resolveDirText(sector.labelIt, sector.labelEn),
       labelIt: sector.labelIt,
       labelEn: sector.labelEn,
-      phrase: en ? sector.phraseEn : sector.phraseIt,
+      phrase: resolveDirText(sector.phraseIt, sector.phraseEn),
       phraseIt: sector.phraseIt,
       phraseEn: sector.phraseEn
     };

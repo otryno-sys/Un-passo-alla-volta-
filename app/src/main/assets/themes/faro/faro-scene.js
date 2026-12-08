@@ -94,6 +94,33 @@
   let gpsLastAttemptMs = 0;
   let gpsLastFailureMs = 0;
   let gpsLastError = null; // { error, permission, locationEnabled } solo in memoria
+  function _faroLang() {
+    if (globalThis.AppI18n && typeof globalThis.AppI18n.getEffectiveLang === 'function') {
+      return globalThis.AppI18n.getEffectiveLang();
+    }
+    return hostHooks.getLang ? hostHooks.getLang() : 'it';
+  }
+  function _tr(itText, enFallback) {
+    if (globalThis.AppI18n && typeof globalThis.AppI18n.t === 'function') {
+      return globalThis.AppI18n.t(itText, enFallback);
+    }
+    return _faroLang() === 'en' ? (enFallback || itText) : itText;
+  }
+  function _tf(itTpl, enTpl, args) {
+    if (globalThis.AppI18n && typeof globalThis.AppI18n.tf === 'function') {
+      return globalThis.AppI18n.tf(itTpl, enTpl, args);
+    }
+    const raw = _faroLang() === 'en' ? (enTpl || itTpl) : itTpl;
+    if (!Array.isArray(args)) return raw;
+    return raw.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < args.length ? String(args[Number(i)]) : m));
+  }
+  function _locale() {
+    if (globalThis.AppI18n && typeof globalThis.AppI18n.getLocaleTag === 'function') {
+      return globalThis.AppI18n.getLocaleTag(_faroLang());
+    }
+    return _faroLang() === 'en' ? 'en-GB' : 'it-IT';
+  }
+
   let hostHooks = {
     getLang: () => 'it',
     isSystemDark: () => false,
@@ -305,10 +332,12 @@
     renderSettingsUI();
     renderPreviewBar();
     if (opts.silent !== true) {
-      const en = hostHooks.getLang() === 'en';
-      const labels = en
-        ? { always_day: 'Sky: Always Day', always_night: 'Sky: Always Night', follow_phone: 'Sky: Follow Phone', follow_day: 'Sky: Follow the Day' }
-        : { always_day: 'Cielo: Sempre giorno', always_night: 'Cielo: Sempre notte', follow_phone: 'Cielo: Segui il telefono', follow_day: 'Cielo: Segui la giornata' };
+      const labels = {
+        always_day: _tr("Cielo: Sempre giorno", "Sky: Always Day"),
+        always_night: _tr("Cielo: Sempre notte", "Sky: Always Night"),
+        follow_phone: _tr("Cielo: Segui il telefono", "Sky: Follow Phone"),
+        follow_day: _tr("Cielo: Segui la giornata", "Sky: Follow the Day")
+      };
       hostHooks.showToast(labels[clean]);
     }
     return clean;
@@ -419,13 +448,12 @@
     if (isGpsMode(locMode)) {
       const gps = getGpsSnapshot();
       if (gps) {
-        const enG = hostHooks.getLang() === 'en';
         const approx = gps.precision !== 'fine';
         return {
           source: 'gps',
-          label: enG
-            ? (approx ? 'GPS location (approximate)' : 'GPS location (precise)')
-            : (approx ? 'Posizione GPS (approssimativa)' : 'Posizione GPS (precisa)'),
+          label: approx
+            ? _tr("Posizione GPS (approssimativa)", "GPS location (approximate)")
+            : _tr("Posizione GPS (precisa)", "GPS location (precise)"),
           lat: gps.lat,
           lon: gps.lon,
           tz: getDeviceTimeZone(),
@@ -435,7 +463,7 @@
       if (savedCity) {
         return {
           source: 'city',
-          label: getCities() ? getCities().formatCityLabel(savedCity, hostHooks.getLang()) : savedCity.name,
+          label: getCities() ? getCities().formatCityLabel(savedCity, _faroLang()) : savedCity.name,
           lat: savedCity.lat,
           lon: savedCity.lon,
           tz: savedCity.tz,
@@ -446,7 +474,7 @@
     const fallbackTz = getDeviceTimeZone();
     return {
       source: 'default',
-      label: hostHooks.getLang() === 'en' ? 'Default solar curve (no location set)' : 'Curva solare predefinita (nessuna località)',
+      label: _tr("Curva solare predefinita (nessuna località)", "Default solar curve (no location set)"),
       lat: DEFAULT_FALLBACK_COORDS.lat,
       lon: DEFAULT_FALLBACK_COORDS.lon,
       tz: fallbackTz,
@@ -473,8 +501,7 @@
     }
     refreshNow();
     renderSettingsUI();
-    const en = hostHooks.getLang() === 'en';
-    hostHooks.showToast(en ? `City set: ${clean.name}` : `Città impostata: ${clean.name}`);
+    hostHooks.showToast(_tf("Città impostata: {0}", "City set: {0}", [clean.name]));
     return clean;
   }
 
@@ -485,8 +512,7 @@
     }
     refreshNow();
     renderSettingsUI();
-    const en = hostHooks.getLang() === 'en';
-    hostHooks.showToast(en ? 'City removed (using default curve)' : 'Città rimossa (curva predefinita attiva)');
+    hostHooks.showToast(_tr("Città rimossa (curva predefinita attiva)", "City removed (using default curve)"));
   }
 
   // ---------------------------------------------------------------------------
@@ -562,7 +588,13 @@
   function maybeRefreshAutoGps24h(nowInput) {
     const nowMs = Number.isFinite(nowInput) ? nowInput : Date.now();
     if (getLocationMode() !== 'gps_auto_24h') return false;
-    if (getSavedVisualThemeId() !== 'faro' || getSkyMode() !== 'follow_day') return false;
+    const isFaroAuto = getSavedVisualThemeId() === 'faro' && getSkyMode() === 'follow_day';
+    const isStagioniAuto = Boolean(
+      root && root.StagioniTheme &&
+      typeof root.StagioniTheme.isStagioniSaved === 'function' && root.StagioniTheme.isStagioniSaved() &&
+      typeof root.StagioniTheme.getSkyMode === 'function' && root.StagioniTheme.getSkyMode() === 'follow_day'
+    );
+    if (!isFaroAuto && !isStagioniAuto) return false;
     const doc = getDoc();
     if (doc && doc.hidden) return false;
     if (hostHooks.isLocked()) return false;
@@ -655,8 +687,7 @@
     }
     refreshNow();
     renderSettingsUI();
-    const en = hostHooks.getLang() === 'en';
-    hostHooks.showToast(en ? 'GPS consent revoked and coordinates deleted' : 'Consenso GPS revocato e coordinate cancellate');
+    hostHooks.showToast(_tr("Consenso GPS revocato e coordinate cancellate", "GPS consent revoked and coordinates deleted"));
     return true;
   }
 
@@ -676,51 +707,52 @@
 
   function formatGpsDate(ms) {
     try {
-      const lang = hostHooks.getLang() === 'en' ? 'en-GB' : 'it-IT';
+      const lang = _locale();
       return new Date(ms).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
     } catch (_) {
       return new Date(ms).toISOString();
     }
   }
 
-  function describeGpsError(err, en) {
+  function describeGpsError(err) {
     switch (err.error) {
       case 'permission_denied':
-        return en ? 'Location permission denied.' : 'Permesso di posizione negato.';
+        return _tr("Permesso di posizione negato.", "Location permission denied.");
       case 'permission_permanently_denied':
-        return en ? 'Location permission blocked: enable it in app settings.' : 'Permesso di posizione bloccato: abilitalo dalle impostazioni dell\'app.';
+        return _tr("Permesso di posizione bloccato: abilitalo dalle impostazioni dell'app.", "Location permission blocked: enable it in app settings.");
       case 'gps_disabled':
-        return en ? 'Device location services are turned off.' : 'I servizi di localizzazione del dispositivo sono disattivati.';
+        return _tr("I servizi di localizzazione del dispositivo sono disattivati.", "Device location services are turned off.");
       case 'provider_unavailable':
-        return en ? 'No location provider available.' : 'Nessun sistema di localizzazione disponibile.';
+        return _tr("Nessun sistema di localizzazione disponibile.", "No location provider available.");
       case 'timeout':
-        return en ? 'Location not available right now (timeout).' : 'Posizione non disponibile al momento (timeout).';
+        return _tr("Posizione non disponibile al momento (timeout).", "Location not available right now (timeout).");
       case 'app_locked':
-        return en ? 'Unlock the app to detect your location.' : 'Sblocca l\'app per rilevare la posizione.';
+        return _tr("Sblocca l'app per rilevare la posizione.", "Unlock the app to detect your location.");
       case 'unavailable':
-        return en ? 'GPS is not available in this environment.' : 'GPS non disponibile in questo ambiente.';
+        return _tr("GPS non disponibile in questo ambiente.", "GPS is not available in this environment.");
       case 'cancelled':
-        return en ? 'Detection cancelled.' : 'Rilevamento annullato.';
+        return _tr("Rilevamento annullato.", "Detection cancelled.");
       default:
-        return en ? 'Unable to detect location.' : 'Impossibile rilevare la posizione.';
+        return _tr("Impossibile rilevare la posizione.", "Unable to detect location.");
     }
   }
 
   function renderLocationUI() {
     const doc = getDoc();
     if (!doc) return;
-    const en = hostHooks.getLang() === 'en';
     const mode = getLocationMode();
     const gpsOn = isGpsMode(mode);
     const snap = getGpsSnapshot();
     const err = gpsLastError;
 
     const title = doc.getElementById('lbl-faro-loc-title');
-    if (title) title.textContent = en ? '📍 Location for the solar cycle' : '📍 Posizione per il ciclo solare';
+    if (title) title.textContent = _tr("📍 Posizione per il ciclo solare", "📍 Location for the solar cycle");
 
-    const labels = en
-      ? { gps_once: '📡 GPS once', gps_auto_24h: '🔄 GPS every 24 hours', city: '🏙️ Manual city' }
-      : { gps_once: '📡 GPS una tantum', gps_auto_24h: '🔄 GPS ogni 24 ore', city: '🏙️ Città manuale' };
+    const labels = {
+      gps_once: _tr("📡 GPS una tantum", "📡 GPS once"),
+      gps_auto_24h: _tr("🔄 GPS ogni 24 ore", "🔄 GPS every 24 hours"),
+      city: _tr("🏙️ Città manuale", "🏙️ Manual city")
+    };
     const activeMode = gpsOn ? mode : 'city';
     const grid = doc.getElementById('faro-loc-mode-grid');
     if (grid && typeof grid.querySelectorAll === 'function') {
@@ -738,24 +770,18 @@
       const lines = [];
       if (gpsOn) {
         if (snap) {
-          const kind = snap.precision === 'fine' ? (en ? 'precise' : 'precisa') : (en ? 'approximate' : 'approssimativa');
-          lines.push(en
-            ? `GPS location (${kind}) updated on ${formatGpsDate(snap.updatedAtMs)}.`
-            : `Posizione GPS (${kind}) aggiornata il ${formatGpsDate(snap.updatedAtMs)}.`);
+          const kind = snap.precision === 'fine' ? (_tr("precisa", "precise")) : (_tr("approssimativa", "approximate"));
+          lines.push(_tf("Posizione GPS ({0}) aggiornata il {1}.", "GPS location ({0}) updated on {1}.", [kind, formatGpsDate(snap.updatedAtMs)]));
         } else {
-          lines.push(en ? 'No GPS position yet — using the default curve.' : 'Nessuna posizione GPS ancora — curva predefinita attiva.');
+          lines.push(_tr("Nessuna posizione GPS ancora — curva predefinita attiva.", "No GPS position yet — using the default curve."));
         }
         if (mode === 'gps_auto_24h') {
-          lines.push(en
-            ? 'Refreshes when you open the app, at most once every 24 hours. Never in background.'
-            : 'Si aggiorna quando apri l\'app, al massimo una volta ogni 24 ore. Mai in background.');
+          lines.push(_tr("Si aggiorna quando apri l'app, al massimo una volta ogni 24 ore. Mai in background.", "Refreshes when you open the app, at most once every 24 hours. Never in background."));
         }
-        if (isGpsInFlight()) lines.push(en ? 'Detecting location…' : 'Rilevamento in corso…');
-        if (err) lines.push(describeGpsError(err, en) + (snap ? (en ? ' Last valid position kept.' : ' Mantenuta l\'ultima posizione valida.') : ''));
+        if (isGpsInFlight()) lines.push(_tr("Rilevamento in corso…", "Detecting location…"));
+        if (err) lines.push(describeGpsError(err) + (snap ? (_tr(" Mantenuta l'ultima posizione valida.", " Last valid position kept.")) : ''));
       } else {
-        lines.push(en
-          ? 'GPS is off. Choose a GPS mode only if you want to use your position (no request is made until then).'
-          : 'GPS non attivo. Scegli una modalità GPS solo se vuoi usare la tua posizione (nessuna richiesta finché non lo fai).');
+        lines.push(_tr("GPS non attivo. Scegli una modalità GPS solo se vuoi usare la tua posizione (nessuna richiesta finché non lo fai).", "GPS is off. Choose a GPS mode only if you want to use your position (no request is made until then)."));
       }
       st.textContent = lines.join(' ');
     }
@@ -767,10 +793,10 @@
       if (text) b.textContent = text;
     };
     const permProblem = Boolean(err && (err.error === 'permission_denied' || err.error === 'permission_permanently_denied'));
-    showBtn('btn-faro-loc-detect', gpsOn, en ? 'Detect location now' : 'Rileva posizione ora');
-    showBtn('btn-faro-loc-settings', gpsOn && Boolean(err && err.error === 'gps_disabled'), en ? 'Open location settings' : 'Apri impostazioni posizione');
-    showBtn('btn-faro-loc-app-settings', gpsOn && permProblem, en ? 'Open app permissions' : 'Apri permessi app');
-    showBtn('btn-faro-loc-revoke', gpsOn || Boolean(snap), en ? 'Revoke consent and delete coordinates' : 'Revoca consenso e cancella coordinate');
+    showBtn('btn-faro-loc-detect', gpsOn, _tr("Rileva posizione ora", "Detect location now"));
+    showBtn('btn-faro-loc-settings', gpsOn && Boolean(err && err.error === 'gps_disabled'), _tr("Apri impostazioni posizione", "Open location settings"));
+    showBtn('btn-faro-loc-app-settings', gpsOn && permProblem, _tr("Apri permessi app", "Open app permissions"));
+    showBtn('btn-faro-loc-revoke', gpsOn || Boolean(snap), _tr("Revoca consenso e cancella coordinate", "Revoke consent and delete coordinates"));
   }
 
   // ---------------------------------------------------------------------------
@@ -785,11 +811,10 @@
     renderSettingsUI();
     renderPreviewBar();
     if (opts.silent !== true) {
-      const en = hostHooks.getLang() === 'en';
       hostHooks.showToast(
         clean === 'faro'
-          ? (en ? 'Theme active: The Lighthouse 🗼' : 'Tema attivo: Il Faro 🗼')
-          : (en ? 'Theme active: The Root 🌿' : 'Tema attivo: La Radice 🌿')
+          ? (_tr("Tema attivo: Il Faro 🗼", "Theme active: The Lighthouse 🗼"))
+          : (_tr("Tema attivo: La Radice 🌿", "Theme active: The Root 🌿"))
       );
     }
     return clean;
@@ -833,8 +858,7 @@
     renderSettingsUI();
     renderPreviewBar();
     if (opts.silent !== true) {
-      const en = hostHooks.getLang() === 'en';
-      hostHooks.showToast(en ? 'Preview canceled — saved theme restored' : 'Anteprima annullata — tema salvato ripristinato');
+      hostHooks.showToast(_tr("Anteprima annullata — tema salvato ripristinato", "Preview canceled — saved theme restored"));
     }
     return true;
   }
@@ -1352,11 +1376,10 @@
     syncNavBarDOM();
     renderSettingsUI();
     if (opts.silent !== true) {
-      const en = hostHooks.getLang() === 'en';
       hostHooks.showToast(
         clean === 'hide'
-          ? (en ? 'Navigation bar hidden — swipe or tap bottom-right to show' : 'Barra nascosta — scorri tra le schede o tocca in basso a destra')
-          : (en ? 'Navigation bar visible' : 'Barra di navigazione visibile')
+          ? (_tr("Barra nascosta — scorri tra le schede o tocca in basso a destra", "Navigation bar hidden — swipe or tap bottom-right to show"))
+          : (_tr("Barra di navigazione visibile", "Navigation bar visible"))
       );
     }
     return clean;
@@ -1504,35 +1527,38 @@
     const pill = doc.getElementById('faro-status-pill');
     if (!pill) return;
     const st = state || lastComputedSnapshot || computeEffectiveVisualState();
-    const en = hostHooks.getLang() === 'en';
+    const effLang = _faroLang();
 
-    const phaseLabels = en
-      ? { dawn: '🌅 Dawn', day: '☀️ Day', dusk: '🌇 Dusk', night: '🌌 Night' }
-      : { dawn: '🌅 Alba', day: '☀️ Giorno', dusk: '🌇 Tramonto', night: '🌌 Notte' };
+    const phaseLabels = {
+      dawn: _tr("🌅 Alba", "🌅 Dawn"),
+      day: _tr("☀️ Giorno", "☀️ Day"),
+      dusk: _tr("🌇 Tramonto", "🌇 Dusk"),
+      night: _tr("🌌 Notte", "🌌 Night")
+    };
 
     const ev = st.realAstro && st.realAstro.solarEvents;
     let sunText = '';
     if (ev && ev.polarState === 'polar_day') {
-      sunText = en ? 'Polar day (24h sun)' : 'Giorno polare (sole 24h)';
+      sunText = _tr("Giorno polare (sole 24h)", "Polar day (24h sun)");
     } else if (ev && ev.polarState === 'polar_night') {
-      sunText = en ? 'Polar night' : 'Notte polare';
+      sunText = _tr("Notte polare", "Polar night");
     } else if (ev && ev.sunrise && ev.sunset) {
-      sunText = en
-        ? `Sunrise ${ev.sunrise.localHM} · Sunset ${ev.sunset.localHM}`
-        : `Alba ${ev.sunrise.localHM} · Tramonto ${ev.sunset.localHM}`;
+      sunText = _tf("Alba {0} · Tramonto {1}", "Sunrise {0} · Sunset {1}", [ev.sunrise.localHM, ev.sunset.localHM]);
     }
 
     const lp = st.moon.phase;
-    const moonName = lp ? (en ? lp.nameEn : lp.nameIt) : '';
+    const moonName = lp
+      ? ((globalThis.AppI18n && lp.key && globalThis.AppI18n.getLunarPhaseLabel(lp.key, effLang)) || (effLang === 'en' ? lp.nameEn : lp.nameIt))
+      : '';
     const moonPct = lp ? Math.round(lp.illumination * 100) : 0;
     const moonHorizonTxt = st.moon.isAboveHorizon
-      ? (en ? 'above horizon' : "sopra l'orizzonte")
-      : (en ? 'below horizon' : "sotto l'orizzonte");
+      ? (_tr("sopra l'orizzonte", "above horizon"))
+      : (_tr("sotto l'orizzonte", "below horizon"));
 
     const parts = [
-      `${en ? 'Atmosphere' : 'Ambientazione'}: ${phaseLabels[st.skyPhase] || st.skyPhase}`,
+      `${_tr("Ambientazione", "Atmosphere")}: ${phaseLabels[st.skyPhase] || st.skyPhase}`,
       sunText,
-      moonName ? `${en ? 'Moon' : 'Luna'}: ${moonName} (${moonPct}%, ${moonHorizonTxt})` : ''
+      moonName ? `${_tr("Luna", "Moon")}: ${moonName} (${moonPct}%, ${moonHorizonTxt})` : ''
     ].filter(Boolean);
     pill.textContent = parts.join(' · ');
   }
@@ -1546,30 +1572,30 @@
       bar.classList.remove('show');
       return;
     }
-    const en = hostHooks.getLang() === 'en';
     const titleEl = doc.getElementById('faro-preview-title');
     const phasesRow = doc.getElementById('faro-preview-phases');
     const applyBtn = doc.getElementById('btn-faro-preview-apply');
     const cancelBtn = doc.getElementById('btn-faro-preview-cancel');
 
     const themeName = previewState.themeId === 'faro'
-      ? (en ? 'The Lighthouse' : 'Il Faro')
-      : (en ? 'The Root' : 'La Radice');
+      ? (_tr("Il Faro", "The Lighthouse"))
+      : (_tr("La Radice", "The Root"));
     if (titleEl) {
-      titleEl.textContent = en
-        ? `👁️ Preview: ${themeName} (unsaved)`
-        : `👁️ Anteprima: ${themeName} (non salvato)`;
+      titleEl.textContent = _tf("👁️ Anteprima: {0} (non salvato)", "👁️ Preview: {0} (unsaved)", [themeName]);
     }
-    if (applyBtn) applyBtn.textContent = en ? '✓ Apply theme' : '✓ Applica tema';
-    if (cancelBtn) cancelBtn.textContent = en ? '✕ Cancel' : '✕ Annulla';
+    if (applyBtn) applyBtn.textContent = _tr("✓ Applica tema", "✓ Apply theme");
+    if (cancelBtn) cancelBtn.textContent = _tr("✕ Annulla", "✕ Cancel");
 
     if (phasesRow) {
       const showPhases = previewState.themeId === 'faro';
       phasesRow.style.display = showPhases ? 'grid' : 'none';
       const activePhase = previewState.phaseOverride || (lastComputedSnapshot ? lastComputedSnapshot.skyPhase : 'day');
-      const labels = en
-        ? { dawn: '🌅 Dawn', day: '☀️ Day', dusk: '🌇 Dusk', night: '🌌 Night' }
-        : { dawn: '🌅 Alba', day: '☀️ Giorno', dusk: '🌇 Tramonto', night: '🌌 Notte' };
+      const labels = {
+        dawn: _tr("🌅 Alba", "🌅 Dawn"),
+        day: _tr("☀️ Giorno", "☀️ Day"),
+        dusk: _tr("🌇 Tramonto", "🌇 Dusk"),
+        night: _tr("🌌 Notte", "🌌 Night")
+      };
       phasesRow.querySelectorAll('.faro-preview-phase-btn').forEach((btn) => {
         const ph = btn.dataset.phase;
         if (labels[ph]) btn.textContent = labels[ph];
@@ -1584,7 +1610,6 @@
   function renderSettingsUI() {
     const doc = getDoc();
     if (!doc) return;
-    const en = hostHooks.getLang() === 'en';
     const savedTheme = getSavedVisualThemeId();
     const effectiveTheme = getEffectiveVisualThemeId();
     const skyMode = getSkyMode();
@@ -1598,13 +1623,13 @@
     if (cardFaro) cardFaro.classList.toggle('active', effectiveTheme === 'faro');
     if (badgeRadice) {
       badgeRadice.textContent = savedTheme === 'radice'
-        ? (en ? 'Active' : 'Attivo')
-        : (en ? 'Default' : 'Predefinito');
+        ? (_tr("Attivo", "Active"))
+        : (_tr("Predefinito", "Default"));
     }
     if (badgeFaro) {
       badgeFaro.textContent = savedTheme === 'faro'
-        ? (en ? 'Active' : 'Attivo')
-        : (en ? 'Alternative' : 'Alternativo');
+        ? (_tr("Attivo", "Active"))
+        : (_tr("Alternativo", "Alternative"));
     }
 
     const radiceBox = doc.getElementById('settings-radice-box');
@@ -1613,11 +1638,14 @@
     if (faroBox) faroBox.style.display = effectiveTheme === 'faro' ? 'flex' : 'none';
 
     const skyTitle = doc.getElementById('lbl-faro-sky-title');
-    if (skyTitle) skyTitle.textContent = en ? '🗼 Sky & Atmosphere Mode' : '🗼 Modalità cielo e atmosfera';
+    if (skyTitle) skyTitle.textContent = _tr("🗼 Modalità cielo e atmosfera", "🗼 Sky & Atmosphere Mode");
 
-    const skyLabels = en
-      ? { always_day: '☀️ Always day', always_night: '🌌 Always night', follow_phone: '📱 Follow phone', follow_day: '🌅 Follow the day' }
-      : { always_day: '☀️ Sempre giorno', always_night: '🌌 Sempre notte', follow_phone: '📱 Segui il telefono', follow_day: '🌅 Segui la giornata' };
+    const skyLabels = {
+      always_day: _tr("☀️ Sempre giorno", "☀️ Always day"),
+      always_night: _tr("🌌 Sempre notte", "🌌 Always night"),
+      follow_phone: _tr("📱 Segui il telefono", "📱 Follow phone"),
+      follow_day: _tr("🌅 Segui la giornata", "🌅 Follow the day")
+    };
 
     const skyGrid = doc.getElementById('faro-sky-grid');
     if (skyGrid) {
@@ -1640,7 +1668,7 @@
     }
 
     const cityTitle = doc.getElementById('lbl-faro-city-title');
-    if (cityTitle) cityTitle.textContent = en ? '📍 City for solar cycle (optional, offline)' : '📍 Città per il ciclo solare (facoltativa, offline)';
+    if (cityTitle) cityTitle.textContent = _tr("📍 Città per il ciclo solare (facoltativa, offline)", "📍 City for solar cycle (optional, offline)");
 
     const cityCurrent = doc.getElementById('faro-city-current');
     const clearBtn = doc.getElementById('btn-faro-city-clear');
@@ -1648,33 +1676,30 @@
     const locMode = getLocationMode();
     if (cityCurrent) {
       if (locMode === 'city' && savedCity) {
-        const label = getCities() ? getCities().formatCityLabel(savedCity, hostHooks.getLang()) : savedCity.name;
-        cityCurrent.textContent = en
-          ? `Selected city: ${label} (${savedCity.tz})`
-          : `Città selezionata: ${label} (${savedCity.tz})`;
+        const label = getCities() ? getCities().formatCityLabel(savedCity, _faroLang()) : savedCity.name;
+        cityCurrent.textContent = _tf("Città selezionata: {0} ({1})", "Selected city: {0} ({1})", [label, savedCity.tz]);
       } else {
-        cityCurrent.textContent = en
-          ? 'No city selected — using default local solar curve.'
-          : 'Nessuna città selezionata — curva solare predefinita attiva.';
+        cityCurrent.textContent = _tr("Nessuna città selezionata — curva solare predefinita attiva.", "No city selected — using default local solar curve.");
       }
     }
     if (clearBtn) {
       clearBtn.style.display = (locMode === 'city' && savedCity) ? 'inline-block' : 'none';
-      clearBtn.textContent = en ? 'Remove city' : 'Rimuovi città';
+      clearBtn.textContent = _tr("Rimuovi città", "Remove city");
     }
 
     const searchInp = doc.getElementById('faro-city-search');
     if (searchInp) {
-      searchInp.placeholder = en ? 'Search city (e.g. Rome, London, Tokyo...)' : 'Cerca città (es. Roma, Milano, Córdoba, Tokyo...)';
+      searchInp.placeholder = _tr("Cerca città (es. Roma, Milano, Córdoba, Tokyo...)", "Search city (e.g. Rome, London, Tokyo...)");
     }
 
     const navTitle = doc.getElementById('lbl-faro-nav-title');
-    if (navTitle) navTitle.textContent = en ? '🧭 Navigation bar' : '🧭 Barra di navigazione';
+    if (navTitle) navTitle.textContent = _tr("🧭 Barra di navigazione", "🧭 Navigation bar");
 
     const navMode = getNavBarMode();
-    const navLabels = en
-      ? { show: '👁️ Show bar', hide: '🙈 Hide bar' }
-      : { show: '👁️ Mostra barra', hide: '🙈 Nascondi barra' };
+    const navLabels = {
+      show: _tr("👁️ Mostra barra", "👁️ Show bar"),
+      hide: _tr("🙈 Nascondi barra", "🙈 Hide bar")
+    };
     const navGrid = doc.getElementById('faro-nav-mode-grid');
     if (navGrid && typeof navGrid.querySelectorAll === 'function') {
       navGrid.querySelectorAll('.faro-sky-btn').forEach((btn) => {
@@ -1688,12 +1713,13 @@
 
     const recallBtn = doc.getElementById('faro-nav-recall-btn');
     if (recallBtn) {
-      recallBtn.setAttribute('aria-label', en ? 'Show navigation bar' : 'Mostra barra di navigazione');
+      recallBtn.setAttribute('aria-label', _tr("Mostra barra di navigazione", "Show navigation bar"));
     }
 
     renderLocationUI();
     renderAstroStatusPill(lastComputedSnapshot);
     renderPreviewBar();
+    if (moonInfoPanelOpen) renderMoonInfoPanel(computeInteractiveMoonInfo());
   }
 
   function handleCitySearchInput(query) {
@@ -1708,14 +1734,14 @@
       resBox.style.display = 'none';
       return;
     }
-    const lang = hostHooks.getLang();
+    const lang = _faroLang();
     const matches = cities.searchCities(q, { lang, limit: 12 });
     resBox.replaceChildren();
     if (matches.length === 0) {
       const empty = doc.createElement('div');
       empty.style.fontSize = '0.78rem';
       empty.style.color = 'var(--muted)';
-      empty.textContent = lang === 'en' ? 'No matching city found in offline catalog.' : 'Nessuna città trovata nel catalogo offline.';
+      empty.textContent = _tr("Nessuna città trovata nel catalogo offline.", "No matching city found in offline catalog.");
       resBox.appendChild(empty);
       resBox.style.display = 'flex';
       return;
@@ -1799,7 +1825,6 @@
   }
 
   function computeInteractiveMoonInfo(nowInput) {
-    const en = hostHooks.getLang() === 'en';
     const astro = getAstro();
     const nowMs = nowInput instanceof Date
       ? nowInput.getTime()
@@ -1808,10 +1833,8 @@
       return {
         ok: false,
         status: 'invalid',
-        title: en ? 'Moon position' : 'Posizione della Luna',
-        message: en
-          ? 'Unable to calculate the Moon position right now.'
-          : 'Impossibile calcolare la posizione della Luna in questo momento.'
+        title: _tr("Posizione della Luna", "Moon position"),
+        message: _tr("Impossibile calcolare la posizione della Luna in questo momento.", "Unable to calculate the Moon position right now.")
       };
     }
 
@@ -1820,10 +1843,8 @@
       return {
         ok: false,
         status: 'no_location',
-        title: en ? 'Moon position' : 'Posizione della Luna',
-        message: en
-          ? 'Set a city or enable GPS location in Settings to know the real position of the Moon in the sky.'
-          : 'Imposta una città o attiva il GPS nelle Impostazioni per conoscere la posizione reale della Luna nel cielo.'
+        title: _tr("Posizione della Luna", "Moon position"),
+        message: _tr("Imposta una città o attiva il GPS nelle Impostazioni per conoscere la posizione reale della Luna nel cielo.", "Set a city or enable GPS location in Settings to know the real position of the Moon in the sky.")
       };
     }
 
@@ -1833,10 +1854,8 @@
       return {
         ok: false,
         status: 'invalid',
-        title: en ? 'Moon position' : 'Posizione della Luna',
-        message: en
-          ? 'Location data is not valid. Please update your location in Settings.'
-          : 'I dati della posizione non sono validi. Aggiorna la località nelle Impostazioni.'
+        title: _tr("Posizione della Luna", "Moon position"),
+        message: _tr("I dati della posizione non sono validi. Aggiorna la località nelle Impostazioni.", "Location data is not valid. Please update your location in Settings.")
       };
     }
 
@@ -1847,20 +1866,16 @@
         return {
           ok: false,
           status: 'stale_or_invalid',
-          title: en ? 'Moon position' : 'Posizione della Luna',
-          message: en
-            ? 'GPS data is out of date or unavailable. Update your location in Settings.'
-            : 'I dati GPS sono obsoleti o non attendibili. Aggiorna la posizione nelle Impostazioni.'
+          title: _tr("Posizione della Luna", "Moon position"),
+          message: _tr("I dati GPS sono obsoleti o non attendibili. Aggiorna la posizione nelle Impostazioni.", "GPS data is out of date or unavailable. Update your location in Settings.")
         };
       }
       if (locMode === 'gps_auto_24h' && (nowMs - gps.updatedAtMs) > MOON_GPS_STALE_MAX_AGE_MS) {
         return {
           ok: false,
           status: 'stale_or_invalid',
-          title: en ? 'Moon position' : 'Posizione della Luna',
-          message: en
-            ? 'Your saved GPS location is outdated. Update your location in Settings for reliable sky guidance.'
-            : 'La posizione GPS salvata è datata. Aggiorna la posizione nelle Impostazioni per indicazioni attendibili.'
+          title: _tr("Posizione della Luna", "Moon position"),
+          message: _tr("La posizione GPS salvata è datata. Aggiorna la posizione nelle Impostazioni per indicazioni attendibili.", "Your saved GPS location is outdated. Update your location in Settings for reliable sky guidance.")
         };
       }
     }
@@ -1870,24 +1885,20 @@
       return {
         ok: false,
         status: 'invalid',
-        title: en ? 'Moon position' : 'Posizione della Luna',
-        message: en
-          ? 'Astronomical calculation unavailable.'
-          : 'Calcolo astronomico non disponibile.'
+        title: _tr("Posizione della Luna", "Moon position"),
+        message: _tr("Calcolo astronomico non disponibile.", "Astronomical calculation unavailable.")
       };
     }
 
     const dir = typeof astro.azimuthToCardinalDirection === 'function'
-      ? astro.azimuthToCardinalDirection(moonPos.azimuthDeg, en ? 'en' : 'it')
+      ? astro.azimuthToCardinalDirection(moonPos.azimuthDeg, _faroLang())
       : null;
     if (!dir) {
       return {
         ok: false,
         status: 'invalid',
-        title: en ? 'Moon position' : 'Posizione della Luna',
-        message: en
-          ? 'Astronomical calculation unavailable.'
-          : 'Calcolo astronomico non disponibile.'
+        title: _tr("Posizione della Luna", "Moon position"),
+        message: _tr("Calcolo astronomico non disponibile.", "Astronomical calculation unavailable.")
       };
     }
 
@@ -1900,18 +1911,14 @@
         ok: true,
         status: 'below_horizon',
         isAboveHorizon: false,
-        title: en ? 'Moon position' : 'Posizione della Luna',
+        title: _tr("Posizione della Luna", "Moon position"),
         directionKey: dir.key,
         directionLabel: dir.label,
-        directionPhrase: en
-          ? 'The Moon is currently below the horizon.'
-          : 'La Luna è attualmente sotto l\'orizzonte.',
+        directionPhrase: _tr("La Luna è attualmente sotto l'orizzonte.", "The Moon is currently below the horizon."),
         azimuthDeg: azRounded,
         altitudeDeg: altRounded,
-        azimuthText: en ? `Azimuth: ${azRounded}° (${dir.label})` : `Azimut: ${azRounded}° (${dir.label})`,
-        altitudeText: en
-          ? `Altitude: ${Math.abs(altRounded)}° below the horizon.`
-          : `Altezza: ${Math.abs(altRounded)}° sotto l'orizzonte.`,
+        azimuthText: _tf("Azimut: {0}° ({1})", "Azimuth: {0}° ({1})", [azRounded, dir.label]),
+        altitudeText: _tf("Altezza: {0}° sotto l'orizzonte.", "Altitude: {0}° below the horizon.", [Math.abs(altRounded)]),
         locationSource: loc.source,
         locationLabel: loc.label,
         timestampUtcMs: nowMs
@@ -1923,16 +1930,14 @@
       ok: true,
       status: 'above_horizon',
       isAboveHorizon: true,
-      title: en ? 'Moon position' : 'Posizione della Luna',
+      title: _tr("Posizione della Luna", "Moon position"),
       directionKey: dir.key,
       directionLabel: dir.label,
       directionPhrase: dir.phrase,
       azimuthDeg: azRounded,
       altitudeDeg: altDisplay,
-      azimuthText: en ? `Azimuth: ${azRounded}° (${dir.label})` : `Azimut: ${azRounded}° (${dir.label})`,
-      altitudeText: en
-        ? `Altitude: ${altDisplay}° above the horizon.`
-        : `Altezza: ${altDisplay}° sopra l'orizzonte.`,
+      azimuthText: _tf("Azimut: {0}° ({1})", "Azimuth: {0}° ({1})", [azRounded, dir.label]),
+      altitudeText: _tf("Altezza: {0}° sopra l'orizzonte.", "Altitude: {0}° above the horizon.", [altDisplay]),
       locationSource: loc.source,
       locationLabel: loc.label,
       timestampUtcMs: nowMs
@@ -1954,14 +1959,13 @@
       if (moonInfoPanelOpen) closeMoonInfoPanel();
       return;
     }
-    const en = hostHooks.getLang() === 'en';
     btn.hidden = false;
     btn.removeAttribute('hidden');
     btn.removeAttribute('aria-hidden');
     btn.removeAttribute('tabindex');
     btn.setAttribute(
       'aria-label',
-      en ? 'Moon: tap for its real position in the sky' : 'Luna: tocca per conoscere la sua posizione nel cielo'
+      _tr("Luna: tocca per conoscere la sua posizione nel cielo", "Moon: tap for its real position in the sky")
     );
     btn.setAttribute('aria-expanded', moonInfoPanelOpen ? 'true' : 'false');
   }
@@ -1976,10 +1980,9 @@
     const detailsEl = doc.getElementById('faro-moon-info-details');
     const locEl = doc.getElementById('faro-moon-info-loc');
     const closeBtn = doc.getElementById('faro-moon-info-close');
-    const en = hostHooks.getLang() === 'en';
 
-    if (titleEl) titleEl.textContent = info.title || (en ? 'Moon position' : 'Posizione della Luna');
-    if (closeBtn) closeBtn.setAttribute('aria-label', en ? 'Close' : 'Chiudi');
+    if (titleEl) titleEl.textContent = info.title || (_tr("Posizione della Luna", "Moon position"));
+    if (closeBtn) closeBtn.setAttribute('aria-label', _tr("Chiudi", "Close"));
 
     if (!info.ok) {
       if (dirEl) dirEl.textContent = info.message || '';

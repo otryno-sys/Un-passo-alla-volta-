@@ -514,8 +514,20 @@
    */
   function formatCityLabel(city, lang) {
     if (!city) return '';
-    const isEn = String(lang || 'it').toLowerCase() === 'en';
-    const country = isEn ? (city.countryEn || city.countryCode) : (city.countryIt || city.countryCode);
+    const code = String(lang || 'it').toLowerCase().split(/[-_]/)[0];
+    let country = '';
+    if (code === 'it') {
+      country = city.countryIt || city.countryCode;
+    } else if (code === 'en') {
+      country = city.countryEn || city.countryCode;
+    } else {
+      try {
+        if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function' && city.countryCode) {
+          country = new Intl.DisplayNames([code], { type: 'region' }).of(city.countryCode) || '';
+        }
+      } catch (_) {}
+      if (!country) country = city.countryEn || city.countryIt || city.countryCode;
+    }
     const showRegion = Boolean(city.region && (isHomonymName(city.name) || normalizeSearchText(city.region) !== normalizeSearchText(city.name)));
     if (showRegion) {
       return `${city.name} (${city.region}, ${country})`;
@@ -549,7 +561,11 @@
    */
   function searchCities(query, options) {
     const opts = (options && typeof options === 'object') ? options : {};
-    const lang = opts.lang === 'en' ? 'en' : 'it';
+    const rawLang = typeof opts.lang === 'string' ? opts.lang.trim().toLowerCase().split(/[-_]/)[0] : '';
+    const normCode = (globalThis.AppI18n && typeof globalThis.AppI18n.normalizeCode === 'function')
+      ? globalThis.AppI18n.normalizeCode(rawLang)
+      : (['it', 'en', 'es', 'fr', 'de'].includes(rawLang) ? rawLang : '');
+    const lang = (normCode && normCode !== 'auto') ? normCode : 'it';
     const limit = Math.max(1, Math.min(100, Number(opts.limit) || 20));
     const countryFilter = typeof opts.countryCode === 'string' && opts.countryCode.trim()
       ? opts.countryCode.trim().toUpperCase()
