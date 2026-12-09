@@ -194,7 +194,7 @@ test('M8: Phase 1 static strings, #view-export strong note, placeholders, aria-l
   const phDicts = AppI18n.phDicts;
   const phase1Strings = [
     'I tuoi dati restano sul tuo dispositivo in formato non cifrato (localStorage/IndexedDB) e non vengono mai inviati a server esterni. Scegli cosa includere:',
-    '👤 Profilo, impostazioni, SOS e promemoria',
+    '👤 Profilo, impostazioni, contatto fidato e promemoria',
     'ℹ️ Nota sulla completezza del backup: per limiti tecnici e sicurezza, il file JSON **non include** la foto di sfondo, i videomessaggi salvati in IndexedDB e il PIN/chiave di recupero.',
     'Seleziona un file .json salvato in precedenza: ti verrà chiesta conferma prima di sovrascrivere i dati attuali.',
     '🛡️ Protezione delle schermate',
