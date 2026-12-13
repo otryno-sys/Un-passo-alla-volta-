@@ -9,14 +9,17 @@ import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowInsetsCompat
 import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
@@ -70,6 +73,7 @@ class MorningAlarmActivity : AppCompatActivity() {
         activeRef = WeakReference(this)
         applyScreenshotProtectionFlag()
         enableLockScreenPresentation()
+        AppAppearanceHelper.enableAppEdgeToEdge(this, AppAppearanceHelper.resolveCurrentIsDark(this))
         AlarmWakeLock.release()
 
         applyIntentExtras(intent)
@@ -159,9 +163,8 @@ class MorningAlarmActivity : AppCompatActivity() {
 
     private fun renderAlarmUi() {
         val isDark = AppAppearanceHelper.resolveCurrentIsDark(this)
-        val en = lang == "en"
 
-        val bgColor = Color.parseColor(if (isDark) "#171F1C" else "#E6F0EC")
+        val bgColor = Color.parseColor(AppAppearanceHelper.resolveDefaultBackgroundHex(isDark))
         val cardBgColor = Color.parseColor(if (isDark) "#202B27" else "#F7F5EF")
         val cardStrokeColor = Color.parseColor(if (isDark) "#32423C" else "#D8CFC0")
         val badgeBgColor = Color.parseColor(if (isDark) "#2A3A34" else "#E6F0EC")
@@ -174,9 +177,21 @@ class MorningAlarmActivity : AppCompatActivity() {
 
         AppAppearanceHelper.applySystemBars(this, bgColor, isDark)
 
+        val rootWrapper = FrameLayout(this).apply {
+            setBackgroundColor(bgColor)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
         val scrollView = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(bgColor)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
         }
 
         val baseHoriz = dp(22)
@@ -185,18 +200,6 @@ class MorningAlarmActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(baseHoriz, baseVert, baseHoriz, baseVert)
-        }
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            v.setPadding(
-                baseHoriz + bars.left,
-                baseVert + bars.top,
-                baseHoriz + bars.right,
-                baseVert + bars.bottom
-            )
-            insets
         }
 
         val card = LinearLayout(this).apply {
@@ -360,7 +363,18 @@ class MorningAlarmActivity : AppCompatActivity() {
 
         root.addView(card)
         scrollView.addView(root)
-        setContentView(scrollView)
+        rootWrapper.addView(scrollView)
+        setContentView(rootWrapper)
+
+        ViewGroupCompat.installCompatInsetsDispatch(rootWrapper)
+        ViewCompat.setOnApplyWindowInsetsListener(rootWrapper) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        ViewCompat.requestApplyInsets(rootWrapper)
     }
 
     private fun stopAlarmAndFinish() {

@@ -3,6 +3,12 @@ package com.unpassoallavolta.app
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowInsetsControllerCompat
 
 enum class AppearanceMode(val wireValue: String) {
@@ -20,6 +26,10 @@ enum class AppearanceMode(val wireValue: String) {
 object AppAppearanceHelper {
     private const val PREFS_NAME = "un_passo_native_prefs"
     private const val KEY_APPEARANCE_MODE = "appearance_mode_v1"
+    private const val API26_NAV_DARK_SCRIM = 0x801B1B1B.toInt()
+
+    const val DEFAULT_LIGHT_BG_HEX = "#E6F0EC"
+    const val DEFAULT_DARK_BG_HEX = "#171F1C"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -37,6 +47,15 @@ object AppAppearanceHelper {
             AppearanceMode.AUTO -> systemNightModeActive
         }
     }
+
+    /**
+     * Pure helper (JVM unit-testable): light system bar backgrounds require dark icons
+     * (WindowInsetsControllerCompat.isAppearanceLight* = true), and dark backgrounds require light icons.
+     */
+    fun shouldUseLightSystemBarAppearance(isDark: Boolean): Boolean = !isDark
+
+    fun resolveDefaultBackgroundHex(isDark: Boolean): String =
+        if (isDark) DEFAULT_DARK_BG_HEX else DEFAULT_LIGHT_BG_HEX
 
     fun isSystemNightMode(context: Context): Boolean {
         val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
@@ -56,15 +75,51 @@ object AppAppearanceHelper {
         return resolveIsDarkTheme(loadAppearanceMode(context), isSystemNightMode(context))
     }
 
-    @Suppress("DEPRECATION")
+    /**
+     * Enables backward-compatible Edge-to-Edge display across API 26-36 with transparent system bars.
+     * The native root container paints the theme-coordinated background behind system bar insets
+     * (Single-Owner Native Insets strategy), preserving the exact visual look of all app themes.
+     */
+    fun enableAppEdgeToEdge(activity: ComponentActivity, isDark: Boolean) {
+        try {
+            val statusBarStyle = if (isDark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
+            val navigationBarStyle = if (isDark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                // On API 26 (no light nav icons support), API26_NAV_DARK_SCRIM keeps white icons legible;
+                // on API 27+ transparent bar + dark icons seamlessly reveal rootContainer background.
+                SystemBarStyle.light(Color.TRANSPARENT, API26_NAV_DARK_SCRIM)
+            }
+            activity.enableEdgeToEdge(
+                statusBarStyle = statusBarStyle,
+                navigationBarStyle = navigationBarStyle
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                activity.window.isNavigationBarContrastEnforced = false
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Updates window backing color and light/dark system bar icons without calling deprecated
+     * Window.setStatusBarColor / Window.setNavigationBarColor APIs.
+     */
     fun applySystemBars(activity: Activity, colorInt: Int, isDark: Boolean) {
         try {
             val window = activity.window
-            window.statusBarColor = colorInt
-            window.navigationBarColor = colorInt
+            window.setBackgroundDrawable(ColorDrawable(colorInt))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
+            val lightBars = shouldUseLightSystemBarAppearance(isDark)
             val controller = WindowInsetsControllerCompat(window, window.decorView)
-            controller.isAppearanceLightStatusBars = !isDark
-            controller.isAppearanceLightNavigationBars = !isDark
+            controller.isAppearanceLightStatusBars = lightBars
+            controller.isAppearanceLightNavigationBars = lightBars
         } catch (_: Exception) {
         }
     }

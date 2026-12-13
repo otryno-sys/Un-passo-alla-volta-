@@ -42,6 +42,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.ViewGroupCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.webkit.WebViewAssetLoader
@@ -285,7 +286,8 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         }
 
         val initialDark = AppAppearanceHelper.resolveCurrentIsDark(this)
-        val initialBgColor = Color.parseColor(if (initialDark) "#171F1C" else "#E6F0EC")
+        val initialBgColor = Color.parseColor(AppAppearanceHelper.resolveDefaultBackgroundHex(initialDark))
+        AppAppearanceHelper.enableAppEdgeToEdge(this, initialDark)
 
         rootContainer = FrameLayout(this).apply {
             setBackgroundColor(initialBgColor)
@@ -315,6 +317,7 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         rootContainer.addView(privacyCurtain)
         setContentView(rootContainer)
 
+        ViewGroupCompat.installCompatInsetsDispatch(rootContainer)
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or
@@ -473,6 +476,17 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (!pageLoaded) {
+            val isDark = AppAppearanceHelper.resolveCurrentIsDark(this)
+            val bgColor = Color.parseColor(AppAppearanceHelper.resolveDefaultBackgroundHex(isDark))
+            if (::rootContainer.isInitialized) rootContainer.setBackgroundColor(bgColor)
+            if (::webView.isInitialized) webView.setBackgroundColor(bgColor)
+            if (::privacyCurtain.isInitialized) privacyCurtain.setBackgroundColor(bgColor)
+            AppAppearanceHelper.applySystemBars(this, bgColor, isDark)
+        }
+        if (::rootContainer.isInitialized) {
+            ViewCompat.requestApplyInsets(rootContainer)
+        }
         pushSystemNightModeToJs()
     }
 

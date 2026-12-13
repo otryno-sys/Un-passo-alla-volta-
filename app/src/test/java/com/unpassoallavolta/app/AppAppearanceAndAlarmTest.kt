@@ -33,6 +33,17 @@ class AppAppearanceAndAlarmTest {
     }
 
     @Test
+    fun edgeToEdgeAppearance_resolvesBarIconContrastAndDefaultBackgrounds() {
+        // Light UI -> dark icons on light bars (isAppearanceLight* = true)
+        assertTrue(AppAppearanceHelper.shouldUseLightSystemBarAppearance(isDark = false))
+        assertEquals("#E6F0EC", AppAppearanceHelper.resolveDefaultBackgroundHex(isDark = false))
+
+        // Dark UI -> light icons on dark bars (isAppearanceLight* = false)
+        assertFalse(AppAppearanceHelper.shouldUseLightSystemBarAppearance(isDark = true))
+        assertEquals("#171F1C", AppAppearanceHelper.resolveDefaultBackgroundHex(isDark = true))
+    }
+
+    @Test
     fun morningPhraseRotation_cyclesThroughPhrasesAndHandlesEmptyPool() {
         val phrases = listOf("Frase 1", "Frase 2", "Frase 3")
         val (p0, i0) = AlarmScheduler.selectNextMorningPhrase(phrases, -1)
