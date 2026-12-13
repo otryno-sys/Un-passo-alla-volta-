@@ -943,5 +943,240 @@ class AppAppearanceAndAlarmTest {
             AlarmScheduler.evaluateScheduledAlarmTrigger(true, scheduledRome, nowNy, null, 8, 0, ny)
         )
     }
+
+    @Test
+    fun weeklyAlarm_parseDaysAndMigrationFromLegacyDefaults() {
+        // Legacy missing/blank/malformed -> ALL 7 days (backward-compatible v2.34 migration)
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), AlarmScheduler.parseAlarmDaysJson(null))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), AlarmScheduler.parseAlarmDaysJson(""))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), AlarmScheduler.parseAlarmDaysJson("not-json"))
+
+        // Explicit empty JSON array respects allowEmpty flag
+        assertEquals(emptyList<Int>(), AlarmScheduler.parseAlarmDaysJson("[]", allowEmpty = true))
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), AlarmScheduler.parseAlarmDaysJson("[]", allowEmpty = false))
+
+        // Normalization: deduplicates, sorts, strips out-of-range values
+        assertEquals(listOf(1, 2, 5), AlarmScheduler.parseAlarmDaysJson("[5,2,5,0,8,-1,1]", allowEmpty = true))
+        assertEquals(emptyList<Int>(), AlarmScheduler.parseAlarmDaysJson("[0,8,-3]", allowEmpty = true))
+        assertEquals("[1,3,7]", AlarmScheduler.serializeAlarmDaysJson(listOf(7, 1, 3, 1, 9)))
+    }
+
+    @Test
+    fun weeklyAlarm_computeNextTriggerHandlesPresetsCustomDaysRolloverAndEarlyFire() {
+        val rome = java.time.ZoneId.of("Europe/Rome")
+        fun zdtMs(y: Int, mo: Int, d: Int, h: Int, m: Int, s: Int = 0): Long {
+            return java.time.ZonedDateTime.of(y, mo, d, h, m, s, 0, rome).toInstant().toEpochMilli()
+        }
+
+        // Empty days -> null (cannot schedule)
+        assertEquals(
+            null,
+            AlarmScheduler.computeNextMorningTriggerMillis(8, 0, emptyList(), zdtMs(2026, 12, 14, 7, 0), rome)
+        )
+
+        // Weekdays (Mon..Fri): Fri 2026-12-18 07:30 -> same Fri 08:00
+        assertEquals(
+            zdtMs(2026, 12, 18, 8, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                8, 0, AlarmScheduler.WEEKDAY_ALARM_DAYS_ISO, zdtMs(2026, 12, 18, 7, 30), rome
+            )
+        )
+
+        // Weekdays: Fri 2026-12-18 08:00:05 after firing -> skips Sat/Sun -> Mon 2026-12-21 08:00
+        assertEquals(
+            zdtMs(2026, 12, 21, 8, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                8, 0, AlarmScheduler.WEEKDAY_ALARM_DAYS_ISO,
+                nowMillis = zdtMs(2026, 12, 18, 8, 0, 5),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 18, 8, 0)
+            )
+        )
+
+        // Weekend (Sat..Sun): Wed 2026-12-16 10:00 -> Sat 2026-12-19 09:00
+        assertEquals(
+            zdtMs(2026, 12, 19, 9, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                9, 0, AlarmScheduler.WEEKEND_ALARM_DAYS_ISO, zdtMs(2026, 12, 16, 10, 0), rome
+            )
+        )
+
+        // Weekend: Sun 2026-12-20 09:00:05 after firing -> next Sat 2026-12-26 09:00
+        assertEquals(
+            zdtMs(2026, 12, 26, 9, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                9, 0, AlarmScheduler.WEEKEND_ALARM_DAYS_ISO,
+                nowMillis = zdtMs(2026, 12, 20, 9, 0, 5),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 20, 9, 0)
+            )
+        )
+
+        // Single custom day (Tuesday only): Tue 2026-12-15 08:00:05 -> next Tue 2026-12-22 08:00 (+7d)
+        assertEquals(
+            zdtMs(2026, 12, 22, 8, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                8, 0, listOf(2),
+                nowMillis = zdtMs(2026, 12, 15, 8, 0, 5),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 15, 8, 0)
+            )
+        )
+
+        // Slight early fire (5s early): Mon 2026-12-14 07:59:55 on [Mon,Wed,Fri] -> Wed 2026-12-16 08:00 (no double fire)
+        assertEquals(
+            zdtMs(2026, 12, 16, 8, 0),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                8, 0, listOf(1, 3, 5),
+                nowMillis = zdtMs(2026, 12, 14, 7, 59, 55),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 14, 8, 0)
+            )
+        )
+
+        // Midnight rollover (Tue 23:55 firing late at Wed 00:02) on [Tue, Wed] -> Wed 23:55 (no 48h skip)
+        assertEquals(
+            zdtMs(2026, 12, 16, 23, 55),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                23, 55, listOf(2, 3),
+                nowMillis = zdtMs(2026, 12, 16, 0, 2),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 15, 23, 55)
+            )
+        )
+
+        // Midnight rollover on [Tue] only -> skips Wed, picks next Tue 2026-12-22 23:55
+        assertEquals(
+            zdtMs(2026, 12, 22, 23, 55),
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                23, 55, listOf(2),
+                nowMillis = zdtMs(2026, 12, 16, 0, 2),
+                zoneId = rome,
+                forceNextOccurrence = true,
+                firedScheduledMillis = zdtMs(2026, 12, 15, 23, 55)
+            )
+        )
+    }
+
+    @Test
+    fun weeklyAlarm_handlesDstTransitionsTimezoneAndDayGate() {
+        val romeZone = java.time.ZoneId.of("Europe/Rome")
+        val nyZone = java.time.ZoneId.of("America/New_York")
+
+        // 1) Spring-forward DST gap in Europe/Rome: Sun 2026-03-29 jumps 02:00 -> 03:00
+        //    02:30 alarm on Sunday resolves forward to 03:30 CEST (never skipped)
+        val satBeforeSpringDst = java.time.ZonedDateTime.of(2026, 3, 28, 22, 0, 0, 0, romeZone).toInstant().toEpochMilli()
+        val expectedSpringDst = java.time.ZonedDateTime.of(2026, 3, 29, 3, 30, 0, 0, romeZone).toInstant().toEpochMilli()
+        assertEquals(
+            expectedSpringDst,
+            AlarmScheduler.computeNextMorningTriggerMillis(2, 30, listOf(7), satBeforeSpringDst, romeZone)
+        )
+
+        // 2) Autumn fall-back DST overlap in Europe/Rome: Sun 2026-10-25 repeats 02:00..03:00 (CEST -> CET)
+        //    After firing at 02:30 CEST (+02:00), must schedule Sun 2026-11-01 02:30 CET (NO double ring at 02:30 CET!)
+        val firedAutumnCest = java.time.ZonedDateTime.of(
+            java.time.LocalDateTime.of(2026, 10, 25, 2, 30, 0),
+            romeZone
+        ).withEarlierOffsetAtOverlap().toInstant().toEpochMilli()
+        val nowAutumnCest = firedAutumnCest + 5_000L
+        val expectedNextSundayCet = java.time.ZonedDateTime.of(2026, 11, 1, 2, 30, 0, 0, romeZone).toInstant().toEpochMilli()
+        assertEquals(
+            expectedNextSundayCet,
+            AlarmScheduler.computeNextMorningTriggerMillis(
+                2, 30, listOf(7),
+                nowMillis = nowAutumnCest,
+                zoneId = romeZone,
+                forceNextOccurrence = true,
+                firedScheduledMillis = firedAutumnCest
+            )
+        )
+
+        // 3) Timezone switch to America/New_York respects local weekday and hour
+        val friNightNy = java.time.ZonedDateTime.of(2026, 12, 18, 20, 0, 0, 0, nyZone).toInstant().toEpochMilli()
+        val expectedMonNy = java.time.ZonedDateTime.of(2026, 12, 21, 7, 30, 0, 0, nyZone).toInstant().toEpochMilli()
+        assertEquals(
+            expectedMonNy,
+            AlarmScheduler.computeNextMorningTriggerMillis(7, 30, AlarmScheduler.WEEKDAY_ALARM_DAYS_ISO, friNightNy, nyZone)
+        )
+
+        // 4) Trigger gate blocks unselected weekday with SKIP_DAY_NOT_SELECTED and empty list with SKIP_DISABLED
+        val romeTz = java.util.TimeZone.getTimeZone("Europe/Rome")
+        val satMorning = java.time.ZonedDateTime.of(2026, 12, 19, 8, 0, 0, 0, romeZone).toInstant().toEpochMilli()
+        val monMorning = java.time.ZonedDateTime.of(2026, 12, 21, 8, 0, 0, 0, romeZone).toInstant().toEpochMilli()
+
+        assertEquals(
+            ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED,
+            AlarmScheduler.evaluateScheduledAlarmTrigger(
+                enabled = true,
+                scheduledAtMillis = satMorning,
+                nowMillis = satMorning,
+                lastDeliveredOccurrenceMillis = null,
+                slotHour = 8,
+                slotMinute = 0,
+                timeZone = romeTz,
+                allowedDaysIso = AlarmScheduler.WEEKDAY_ALARM_DAYS_ISO
+            )
+        )
+        assertEquals(
+            ScheduledTriggerDecision.DELIVER,
+            AlarmScheduler.evaluateScheduledAlarmTrigger(
+                enabled = true,
+                scheduledAtMillis = monMorning,
+                nowMillis = monMorning,
+                lastDeliveredOccurrenceMillis = null,
+                slotHour = 8,
+                slotMinute = 0,
+                timeZone = romeTz,
+                allowedDaysIso = AlarmScheduler.WEEKDAY_ALARM_DAYS_ISO
+            )
+        )
+        assertEquals(
+            ScheduledTriggerDecision.SKIP_DISABLED,
+            AlarmScheduler.evaluateScheduledAlarmTrigger(
+                enabled = true,
+                scheduledAtMillis = monMorning,
+                nowMillis = monMorning,
+                lastDeliveredOccurrenceMillis = null,
+                slotHour = 8,
+                slotMinute = 0,
+                timeZone = romeTz,
+                allowedDaysIso = emptyList()
+            )
+        )
+
+        // Legacy PendingIntent (scheduledAtMillis = null) midnight rollover checks occurrence's weekday (Tuesday)
+        val wedAfterMidnight = java.time.ZonedDateTime.of(2026, 12, 16, 0, 10, 0, 0, romeZone).toInstant().toEpochMilli()
+        assertEquals(
+            ScheduledTriggerDecision.DELIVER,
+            AlarmScheduler.evaluateScheduledAlarmTrigger(
+                enabled = true,
+                scheduledAtMillis = null,
+                nowMillis = wedAfterMidnight,
+                lastDeliveredOccurrenceMillis = null,
+                slotHour = 23,
+                slotMinute = 55,
+                timeZone = romeTz,
+                allowedDaysIso = listOf(2)
+            )
+        )
+        assertEquals(
+            ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED,
+            AlarmScheduler.evaluateScheduledAlarmTrigger(
+                enabled = true,
+                scheduledAtMillis = null,
+                nowMillis = wedAfterMidnight,
+                lastDeliveredOccurrenceMillis = null,
+                slotHour = 23,
+                slotMinute = 55,
+                timeZone = romeTz,
+                allowedDaysIso = listOf(3)
+            )
+        )
+    }
 }
 

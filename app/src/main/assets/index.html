@@ -1428,6 +1428,45 @@
     html[data-theme="dark"] .rem-weekday-pill.active {
       color: #0F171A;
     }
+    .alarm-schedule-wrap {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .alarm-presets-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .alarm-preset-btn {
+      border: 1.5px solid var(--border-soft);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.2;
+      transition: all 0.14s ease;
+      min-width: 0;
+    }
+    .alarm-preset-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    html[data-theme="dark"] .alarm-preset-btn.active {
+      color: #0F171A;
+    }
+    .alarm-schedule-summary {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 0;
+    }
     .rem-card-switch-wrap {
       display: inline-flex;
       align-items: center;
@@ -3541,6 +3580,23 @@
         <button id="btn-alarm-toggle" class="btn-choice btn-green" style="min-width: 120px;" onclick="toggleAlarm()">
           Spenta
         </button>
+      </div>
+      <div class="alarm-schedule-wrap">
+        <div id="alarm-presets-row" class="alarm-presets-row" role="group" aria-label="Frequenza sveglia">
+          <button type="button" class="alarm-preset-btn" data-alarm-preset="weekdays" onclick="applyAlarmPreset('weekdays')">Giorni feriali</button>
+          <button type="button" class="alarm-preset-btn" data-alarm-preset="weekend" onclick="applyAlarmPreset('weekend')">Weekend</button>
+          <button type="button" class="alarm-preset-btn" data-alarm-preset="everyday" onclick="applyAlarmPreset('everyday')">Tutti i giorni</button>
+        </div>
+        <div id="alarm-weekdays-grid" class="rem-weekdays-grid" role="group" aria-label="Giorni della settimana">
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="1" onclick="toggleAlarmDay(1)">Lun</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="2" onclick="toggleAlarmDay(2)">Mar</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="3" onclick="toggleAlarmDay(3)">Mer</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="4" onclick="toggleAlarmDay(4)">Gio</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="5" onclick="toggleAlarmDay(5)">Ven</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="6" onclick="toggleAlarmDay(6)">Sab</button>
+          <button type="button" class="rem-weekday-pill" data-alarm-dow="7" onclick="toggleAlarmDay(7)">Dom</button>
+        </div>
+        <p id="alarm-schedule-summary" class="alarm-schedule-summary"></p>
       </div>
       <div id="alarm-notif-banner" class="med-perm-banner" style="margin-top: 10px;">
         <div id="alarm-notif-text"></div>
@@ -8456,24 +8512,91 @@
     return hasNativeBridge() && typeof window.AndroidBridge[methodName] === 'function';
   }
 
-  function syncNativeAlarmIfEnabled() {
+  const ALARM_DAYS_KEY = 'alarm_days_v1';
+  const ALARM_ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
+  const ALARM_WEEKDAYS = [1, 2, 3, 4, 5];
+  const ALARM_WEEKEND = [6, 7];
+
+  function sanitizeAlarmDaysArray(arr) {
+    if (!Array.isArray(arr)) return [];
+    return Array.from(
+      new Set(arr.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 7))
+    ).sort((a, b) => a - b);
+  }
+
+  function getAlarmDays() {
+    const raw = localStorage.getItem(ALARM_DAYS_KEY);
+    // Retrocompatibilità migrazione da versioni precedenti (<= 2.34): chiave assente = tutti i giorni
+    if (raw === null) return ALARM_ALL_DAYS.slice();
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return ALARM_ALL_DAYS.slice();
+      return sanitizeAlarmDaysArray(parsed);
+    } catch (e) {
+      return ALARM_ALL_DAYS.slice();
+    }
+  }
+
+  function saveAlarmDays(days) {
+    const clean = sanitizeAlarmDaysArray(days);
+    safeSetStorageItem(ALARM_DAYS_KEY, JSON.stringify(clean));
+    return clean;
+  }
+
+  function detectAlarmPreset(days) {
+    const clean = sanitizeAlarmDaysArray(days);
+    if (clean.length === 7) return 'everyday';
+    if (clean.length === 5 && ALARM_WEEKDAYS.every((d, i) => clean[i] === d)) return 'weekdays';
+    if (clean.length === 2 && clean[0] === 6 && clean[1] === 7) return 'weekend';
+    return 'custom';
+  }
+
+  function formatAlarmDaysSummary(days) {
+    const clean = sanitizeAlarmDaysArray(days);
+    if (clean.length === 0) return _tr("Nessun giorno selezionato", "No days selected");
+    const preset = detectAlarmPreset(clean);
+    if (preset === 'everyday') return _tr("Tutti i giorni", "Every day");
+    if (preset === 'weekdays') return _tr("Giorni feriali", "Weekdays");
+    if (preset === 'weekend') return _tr("Weekend", "Weekend");
+    const shortMon0 = (window.AppI18n && typeof window.AppI18n.getWeekdayShortMon0 === 'function')
+      ? window.AppI18n.getWeekdayShortMon0(getLang())
+      : ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    return clean.map(d => shortMon0[d - 1] || String(d)).join(', ');
+  }
+
+  function syncNativeAlarmIfEnabled(options = {}) {
+    const requestPermissions = Boolean(options && options.requestPermissions === true);
     const enabled = localStorage.getItem('alarm_enabled') === 'true';
     const time = localStorage.getItem('alarm_time') || '08:00';
+    const days = getAlarmDays();
+    const daysJson = JSON.stringify(days);
     const prof = getUserProfile();
     const userName = prof ? (prof.name || '') : '';
     try {
-      if (enabled && (hasNativeMethod('syncAlarmSchedule') || hasNativeMethod('scheduleAlarm'))) {
+      if (enabled && days.length > 0) {
         const parts = time.split(':');
         const hh = parseInt(parts[0], 10);
         const mm = parseInt(parts[1], 10);
         if (Number.isFinite(hh) && Number.isFinite(mm)) {
-          if (hasNativeMethod('syncAlarmSchedule')) {
-            window.AndroidBridge.syncAlarmSchedule(hh, mm, userName);
+          if (requestPermissions) {
+            if (hasNativeMethod('scheduleAlarmWithDays')) {
+              window.AndroidBridge.scheduleAlarmWithDays(hh, mm, userName, daysJson);
+            } else if (hasNativeMethod('scheduleAlarm')) {
+              window.AndroidBridge.scheduleAlarm(hh, mm, userName);
+            }
           } else {
-            window.AndroidBridge.scheduleAlarm(hh, mm, userName);
+            if (hasNativeMethod('syncAlarmScheduleWithDays')) {
+              window.AndroidBridge.syncAlarmScheduleWithDays(hh, mm, userName, daysJson);
+            } else if (hasNativeMethod('syncAlarmSchedule')) {
+              window.AndroidBridge.syncAlarmSchedule(hh, mm, userName);
+            } else if (hasNativeMethod('scheduleAlarmWithDays')) {
+              window.AndroidBridge.scheduleAlarmWithDays(hh, mm, userName, daysJson);
+            } else if (hasNativeMethod('scheduleAlarm')) {
+              window.AndroidBridge.scheduleAlarm(hh, mm, userName);
+            }
           }
         }
-      } else if (!enabled && hasNativeMethod('cancelAlarm')) {
+      } else if (hasNativeMethod('cancelAlarm')) {
         window.AndroidBridge.cancelAlarm();
       }
     } catch (e) {}
@@ -8712,18 +8835,100 @@
   function renderAlarmUI() {
     const enabled = localStorage.getItem('alarm_enabled') === 'true';
     const time = localStorage.getItem('alarm_time') || '08:00';
-    document.getElementById('alarm-time').value = time;
+    const days = getAlarmDays();
+    const activePreset = detectAlarmPreset(days);
+
+    const timeInp = document.getElementById('alarm-time');
+    if (timeInp) timeInp.value = time;
     const btn = document.getElementById('btn-alarm-toggle');
-    btn.textContent = enabled ? _tr("Attiva ✓", "On ✓") : _tr("Spenta", "Off");
-    btn.classList.toggle('active', enabled);
+    if (btn) {
+      btn.textContent = enabled ? _tr("Attiva ✓", "On ✓") : _tr("Spenta", "Off");
+      btn.classList.toggle('active', enabled);
+    }
+
+    document.querySelectorAll('#alarm-presets-row .alarm-preset-btn').forEach(pBtn => {
+      const pKey = pBtn.getAttribute('data-alarm-preset');
+      const isAct = pKey === activePreset;
+      pBtn.classList.toggle('active', isAct);
+      pBtn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('#alarm-weekdays-grid .rem-weekday-pill').forEach(dBtn => {
+      const dow = Number(dBtn.getAttribute('data-alarm-dow'));
+      const isAct = days.includes(dow);
+      dBtn.classList.toggle('active', isAct);
+      dBtn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+
+    const summaryEl = document.getElementById('alarm-schedule-summary');
+    if (summaryEl) {
+      summaryEl.textContent = days.length === 0
+        ? _tr("Nessun giorno selezionato", "No days selected")
+        : `${formatAlarmDaysSummary(days)} · ${time}`;
+    }
+
     renderAlarmPermissionBanner();
+  }
+
+  function applyAlarmPreset(preset) {
+    let targetDays;
+    if (preset === 'weekdays') {
+      targetDays = ALARM_WEEKDAYS.slice();
+    } else if (preset === 'weekend') {
+      targetDays = ALARM_WEEKEND.slice();
+    } else if (preset === 'everyday') {
+      targetDays = ALARM_ALL_DAYS.slice();
+    } else {
+      return;
+    }
+    const clean = saveAlarmDays(targetDays);
+    alarmTriggeredToday = "";
+    renderAlarmUI();
+    const enabled = localStorage.getItem('alarm_enabled') === 'true';
+    if (enabled) {
+      syncNativeAlarmIfEnabled({ requestPermissions: false });
+      showToast(_tf("Giorni sveglia aggiornati ({0})", "Alarm days updated ({0})", [formatAlarmDaysSummary(clean)]));
+    } else {
+      showToast(_tf("Giorni sveglia salvati ({0})", "Alarm days saved ({0})", [formatAlarmDaysSummary(clean)]));
+    }
+  }
+
+  function toggleAlarmDay(isoDow) {
+    const d = Number(isoDow);
+    if (!Number.isInteger(d) || d < 1 || d > 7) return;
+    const enabled = localStorage.getItem('alarm_enabled') === 'true';
+    const currentDays = getAlarmDays();
+    const idx = currentDays.indexOf(d);
+    let nextDays;
+
+    if (idx >= 0) {
+      if (enabled && currentDays.length <= 1) {
+        showToast(_tr(
+          "Seleziona almeno un giorno. Per disattivare tutti i giorni, spegni prima la sveglia.",
+          "Keep at least one day selected. To clear all days, turn off the alarm first."
+        ));
+        return;
+      }
+      nextDays = currentDays.filter(x => x !== d);
+    } else {
+      nextDays = currentDays.concat([d]);
+    }
+
+    const clean = saveAlarmDays(nextDays);
+    alarmTriggeredToday = "";
+    renderAlarmUI();
+    if (enabled) {
+      syncNativeAlarmIfEnabled({ requestPermissions: false });
+      showToast(_tf("Giorni sveglia aggiornati ({0})", "Alarm days updated ({0})", [formatAlarmDaysSummary(clean)]));
+    }
   }
 
   function updateAlarmSettings() {
     const time = document.getElementById('alarm-time').value;
     safeSetStorageItem('alarm_time', time);
     alarmTriggeredToday = "";
-    syncNativeAlarmIfEnabled();
+    renderAlarmUI();
+    syncNativeAlarmIfEnabled({ requestPermissions: false });
     if (localStorage.getItem('alarm_enabled') === 'true') {
       const st = getResolvedAlarmPermissionStatus();
       if (isAlarmNotificationBlocked(st)) {
@@ -8737,18 +8942,31 @@
   function toggleAlarm() {
     const current = localStorage.getItem('alarm_enabled') === 'true';
     const next = !current;
-    if (next && !hasNativeMethod('scheduleAlarm')) {
+    const days = getAlarmDays();
+
+    if (next && days.length === 0) {
+      showToast(_tr(
+        "Seleziona almeno un giorno prima di attivare la sveglia.",
+        "Select at least one day before turning on the alarm."
+      ));
+      return;
+    }
+
+    if (next && !hasNativeMethod('scheduleAlarmWithDays') && !hasNativeMethod('scheduleAlarm')) {
       if (hasNativeMethod('requestNotificationPermission')) {
         try { window.AndroidBridge.requestNotificationPermission(); } catch (e) {}
       } else {
         requestNotificationPermissionIfNeeded();
       }
     }
+
     const alarmTimeVal = document.getElementById('alarm-time').value;
     safeSetStorageItem('alarm_enabled', String(next));
     safeSetStorageItem('alarm_time', alarmTimeVal);
+    saveAlarmDays(days);
     alarmTriggeredToday = "";
-    syncNativeAlarmIfEnabled();
+    // Accensione esplicita utente -> requestPermissions: true (usa scheduleAlarmWithDays)
+    syncNativeAlarmIfEnabled({ requestPermissions: next });
     renderAlarmUI();
     if (!next) {
       showToast(_tr("Sveglia disattivata", "Alarm off"));
@@ -8774,7 +8992,7 @@
   };
 
   function checkTimeTriggers() {
-    const nativeHandlesAlarm = hasNativeMethod('scheduleAlarm');
+    const nativeHandlesAlarm = hasNativeMethod('scheduleAlarmWithDays') || hasNativeMethod('scheduleAlarm');
     const nativeHandlesMood = hasNativeMethod('setMoodNotifications');
     if (nativeHandlesAlarm && nativeHandlesMood) return;
 
@@ -8788,7 +9006,9 @@
 
     if (!nativeHandlesAlarm && localStorage.getItem('alarm_enabled') === 'true') {
       const target = localStorage.getItem('alarm_time') || '08:00';
-      if (currentHHMM === target && alarmTriggeredToday !== todayKey) {
+      const isoDow = now.getDay() === 0 ? 7 : now.getDay();
+      const selectedDays = getAlarmDays();
+      if (selectedDays.includes(isoDow) && currentHHMM === target && alarmTriggeredToday !== todayKey) {
         alarmTriggeredToday = todayKey;
         const phrase = pickMorningPhrase();
         document.getElementById('lbl-morning-title').textContent = userName
@@ -10873,6 +11093,7 @@
         appearanceMode: getAppearanceMode(),
         alarmTime: localStorage.getItem('alarm_time') || '08:00',
         alarmEnabled: localStorage.getItem('alarm_enabled') === 'true',
+        alarmDays: getAlarmDays(),
         moodNotifEnabled: localStorage.getItem('mood_notif_enabled') === 'true',
         emergencyNumber: getEmergencyNumber(),
         emergencyPhone: localStorage.getItem('emergency_phone') || '',
@@ -11201,7 +11422,21 @@
         if (typeof p.alarmTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.alarmTime)) {
           trackSet('alarm_time', p.alarmTime);
         }
-        if (typeof p.alarmEnabled === 'boolean') trackSet('alarm_enabled', String(p.alarmEnabled));
+        let importedAlarmDays = null;
+        if (Array.isArray(p.alarmDays)) {
+          importedAlarmDays = sanitizeAlarmDaysArray(p.alarmDays);
+          trackWriteJson(ALARM_DAYS_KEY, importedAlarmDays);
+        } else if (typeof p.alarmEnabled === 'boolean' || typeof p.alarmTime === 'string') {
+          importedAlarmDays = ALARM_ALL_DAYS.slice();
+          trackWriteJson(ALARM_DAYS_KEY, importedAlarmDays);
+        }
+        if (typeof p.alarmEnabled === 'boolean') {
+          const effectiveAlarmDays = importedAlarmDays !== null ? importedAlarmDays : getAlarmDays();
+          const safeAlarmEnabled = p.alarmEnabled && effectiveAlarmDays.length > 0;
+          trackSet('alarm_enabled', String(safeAlarmEnabled));
+        } else if (importedAlarmDays !== null && importedAlarmDays.length === 0 && localStorage.getItem('alarm_enabled') === 'true') {
+          trackSet('alarm_enabled', 'false');
+        }
         if (typeof p.moodNotifEnabled === 'boolean') trackSet('mood_notif_enabled', String(p.moodNotifEnabled));
         if (typeof p.emergencyPhone === 'string' && p.emergencyPhone.trim()) {
           trackSet('emergency_phone', p.emergencyPhone.trim().slice(0, 32));

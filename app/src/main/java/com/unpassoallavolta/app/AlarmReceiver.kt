@@ -66,13 +66,14 @@ class AlarmReceiver : BroadcastReceiver() {
                             },
                             onClearBlocked = { AlarmScheduler.clearMorningAlarmBlocked(context) },
                             onReleaseWakeLock = { AlarmWakeLock.release() },
-                            onRescheduleTomorrow = { AlarmScheduler.rescheduleMorningAlarmForTomorrow(context) }
+                            onRescheduleTomorrow = { AlarmScheduler.rescheduleMorningAlarmAfterTrigger(context, scheduledMs) }
                         )
                     }
                     ScheduledTriggerDecision.SKIP_DISABLED -> {
                         Log.d(TAG, "MORNING_ALARM_IGNORED decision=SKIP_DISABLED")
                         AlarmScheduler.cancelMorningAlarm(context)
                     }
+                    ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED,
                     ScheduledTriggerDecision.SKIP_EXPIRED,
                     ScheduledTriggerDecision.SKIP_TOO_EARLY,
                     ScheduledTriggerDecision.SKIP_ALREADY_DELIVERED -> {
@@ -117,6 +118,7 @@ class AlarmReceiver : BroadcastReceiver() {
                         Log.d(TAG, "MOOD_IGNORED action=$action decision=SKIP_DISABLED")
                         AlarmScheduler.cancelMoodSlotByAction(context, action)
                     }
+                    ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED,
                     ScheduledTriggerDecision.SKIP_EXPIRED,
                     ScheduledTriggerDecision.SKIP_TOO_EARLY,
                     ScheduledTriggerDecision.SKIP_ALREADY_DELIVERED -> {

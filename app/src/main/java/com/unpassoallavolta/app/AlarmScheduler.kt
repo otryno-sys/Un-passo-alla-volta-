@@ -7,6 +7,12 @@ import android.content.Intent
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -19,6 +25,7 @@ data class MoodReminderTimes(
 enum class ScheduledTriggerDecision {
     DELIVER,
     SKIP_DISABLED,
+    SKIP_DAY_NOT_SELECTED,
     SKIP_EXPIRED,
     SKIP_TOO_EARLY,
     SKIP_ALREADY_DELIVERED
@@ -37,6 +44,7 @@ object AlarmScheduler {
     private const val KEY_ALARM_ENABLED = "alarm_enabled"
     private const val KEY_ALARM_HOUR = "alarm_hour"
     private const val KEY_ALARM_MINUTE = "alarm_minute"
+    private const val KEY_ALARM_DAYS = "alarm_days_v1"
     private const val KEY_USER_NAME = "user_name"
     private const val KEY_MOOD_ENABLED = "mood_enabled"
     private const val KEY_MOOD_TIME_MATTINO = "mood_time_mattino"
@@ -54,6 +62,10 @@ object AlarmScheduler {
     private const val KEY_ALARM_LAST_DELIVERED_MILLIS = "alarm_last_delivered_millis"
     private const val KEY_MOOD_SCHEDULED_PREFIX = "mood_scheduled_millis_"
     private const val KEY_MOOD_LAST_DELIVERED_PREFIX = "mood_last_delivered_millis_"
+
+    val ALL_ALARM_DAYS_ISO: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7)
+    val WEEKDAY_ALARM_DAYS_ISO: List<Int> = listOf(1, 2, 3, 4, 5)
+    val WEEKEND_ALARM_DAYS_ISO: List<Int> = listOf(6, 7)
 
     const val EXTRA_SCHEDULED_TRIGGER_MILLIS = "scheduled_trigger_millis"
     const val ALARM_VALIDITY_WINDOW_MILLIS: Long = 30L * 60L * 1000L
@@ -95,14 +107,102 @@ object AlarmScheduler {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /**
+     * Pure JVM-testable normalizer for ISO-8601 days of week (1=Mon .. 7=Sun).
+     */
+    fun normalizeAlarmDays(daysIso: Collection<Int>): List<Int> {
+        return daysIso.filter { it in 1..7 }.distinct().sorted()
+    }
+
+    /**
+     * Pure JVM-testable parser for serialized ISO-8601 alarm days JSON (e.g. "[1,2,3,4,5]").
+     * - Missing/blank/malformed input falls back to ALL_ALARM_DAYS_ISO for seamless v2.34 migration.
+     * - Explicit empty JSON array "[]" returns emptyList() when allowEmpty == true, else ALL_ALARM_DAYS_ISO.
+     */
+    fun parseAlarmDaysJson(rawJson: String?, allowEmpty: Boolean = false): List<Int> {
+        if (rawJson.isNullOrBlank()) return ALL_ALARM_DAYS_ISO
+        return try {
+            val arr = JSONArray(rawJson)
+            if (arr.length() == 0) {
+                return if (allowEmpty) emptyList() else ALL_ALARM_DAYS_ISO
+            }
+            val collected = mutableListOf<Int>()
+            for (i in 0 until arr.length()) {
+                val raw = arr.opt(i)
+                val day = when (raw) {
+                    is Number -> raw.toInt()
+                    is String -> raw.trim().toIntOrNull()
+                    else -> null
+                }
+                if (day != null && day in 1..7) collected.add(day)
+            }
+            val normalized = normalizeAlarmDays(collected)
+            if (normalized.isEmpty()) {
+                if (allowEmpty) emptyList() else ALL_ALARM_DAYS_ISO
+            } else {
+                normalized
+            }
+        } catch (_: Exception) {
+            ALL_ALARM_DAYS_ISO
+        }
+    }
+
+    fun serializeAlarmDaysJson(daysIso: Collection<Int>): String {
+        val arr = JSONArray()
+        normalizeAlarmDays(daysIso).forEach { arr.put(it) }
+        return arr.toString()
+    }
+
+    fun loadSavedAlarmDays(context: Context): List<Int> {
+        val p = prefs(context)
+        if (!p.contains(KEY_ALARM_DAYS)) {
+            // Backward-compatible migration for users upgrading from v2.34 (daily alarm)
+            return ALL_ALARM_DAYS_ISO
+        }
+        return parseAlarmDaysJson(p.getString(KEY_ALARM_DAYS, null), allowEmpty = true)
+    }
+
+    fun saveMorningAlarmDaysWhileDisabled(context: Context, daysIso: Collection<Int>) {
+        val normalized = normalizeAlarmDays(daysIso)
+        prefs(context).edit()
+            .putString(KEY_ALARM_DAYS, serializeAlarmDaysJson(normalized))
+            .apply()
+    }
+
     fun saveAndScheduleMorningAlarm(context: Context, hour: Int, minute: Int, userName: String) {
+        val savedDays = loadSavedAlarmDays(context).ifEmpty { ALL_ALARM_DAYS_ISO }
+        saveAndScheduleMorningAlarm(context, hour, minute, userName, savedDays)
+    }
+
+    fun saveAndScheduleMorningAlarm(
+        context: Context,
+        hour: Int,
+        minute: Int,
+        userName: String,
+        daysIso: Collection<Int>
+    ): Boolean {
+        val safeHour = hour.coerceIn(0, 23)
+        val safeMinute = minute.coerceIn(0, 59)
+        val normalizedDays = normalizeAlarmDays(daysIso)
+        if (normalizedDays.isEmpty()) {
+            prefs(context).edit()
+                .putInt(KEY_ALARM_HOUR, safeHour)
+                .putInt(KEY_ALARM_MINUTE, safeMinute)
+                .putString(KEY_USER_NAME, userName)
+                .putString(KEY_ALARM_DAYS, serializeAlarmDaysJson(emptyList()))
+                .apply()
+            cancelMorningAlarm(context)
+            return false
+        }
         prefs(context).edit()
             .putBoolean(KEY_ALARM_ENABLED, true)
-            .putInt(KEY_ALARM_HOUR, hour)
-            .putInt(KEY_ALARM_MINUTE, minute)
+            .putInt(KEY_ALARM_HOUR, safeHour)
+            .putInt(KEY_ALARM_MINUTE, safeMinute)
             .putString(KEY_USER_NAME, userName)
+            .putString(KEY_ALARM_DAYS, serializeAlarmDaysJson(normalizedDays))
             .apply()
-        scheduleMorningAlarmInternal(context, hour, minute)
+        scheduleMorningAlarmInternal(context, safeHour, safeMinute, normalizedDays)
+        return true
     }
 
     fun cancelMorningAlarm(context: Context) {
@@ -273,30 +373,73 @@ object AlarmScheduler {
         return required
     }
 
-    fun rescheduleMorningAlarmForTomorrow(context: Context) {
+    fun rescheduleMorningAlarmAfterTrigger(context: Context, firedScheduledMillis: Long?) {
         val p = prefs(context)
         if (!p.getBoolean(KEY_ALARM_ENABLED, false)) return
+        val days = loadSavedAlarmDays(context)
+        if (days.isEmpty()) {
+            cancelMorningAlarm(context)
+            return
+        }
         val hour = p.getInt(KEY_ALARM_HOUR, 8)
         val minute = p.getInt(KEY_ALARM_MINUTE, 0)
-        scheduleMorningAlarmInternal(context, hour, minute, forceNextDay = true)
+        scheduleMorningAlarmInternal(
+            context = context,
+            hour = hour,
+            minute = minute,
+            daysIso = days,
+            forceNextOccurrence = true,
+            firedScheduledMillis = firedScheduledMillis
+        )
+    }
+
+    fun rescheduleMorningAlarmForTomorrow(context: Context) {
+        rescheduleMorningAlarmAfterTrigger(context, firedScheduledMillis = null)
     }
 
     fun rescheduleMorningAlarmNextFuture(context: Context) {
         val p = prefs(context)
         if (!p.getBoolean(KEY_ALARM_ENABLED, false)) return
+        val days = loadSavedAlarmDays(context)
+        if (days.isEmpty()) {
+            cancelMorningAlarm(context)
+            return
+        }
         val hour = p.getInt(KEY_ALARM_HOUR, 8)
         val minute = p.getInt(KEY_ALARM_MINUTE, 0)
-        scheduleMorningAlarmInternal(context, hour, minute, forceNextDay = false)
+        scheduleMorningAlarmInternal(
+            context = context,
+            hour = hour,
+            minute = minute,
+            daysIso = days,
+            forceNextOccurrence = false,
+            firedScheduledMillis = null
+        )
     }
 
     private fun scheduleMorningAlarmInternal(
         context: Context,
         hour: Int,
         minute: Int,
-        forceNextDay: Boolean = false
+        daysIso: Collection<Int> = loadSavedAlarmDays(context),
+        forceNextOccurrence: Boolean = false,
+        firedScheduledMillis: Long? = null
     ) {
+        val triggerAtMillis = computeNextMorningTriggerMillis(
+            hour = hour,
+            minute = minute,
+            daysIso = daysIso,
+            nowMillis = System.currentTimeMillis(),
+            zoneId = ZoneId.systemDefault(),
+            forceNextOccurrence = forceNextOccurrence,
+            firedScheduledMillis = firedScheduledMillis
+        )
+        if (triggerAtMillis == null) {
+            cancelMorningAlarm(context)
+            return
+        }
+
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAtMillis = computeNextTriggerMillis(hour, minute, forceNextDay)
         prefs(context).edit().putLong(KEY_ALARM_SCHEDULED_MILLIS, triggerAtMillis).apply()
 
         val broadcastIntent = Intent(context, AlarmReceiver::class.java).apply {
@@ -499,9 +642,9 @@ object AlarmScheduler {
     }
 
     /**
-     * Pure JVM-testable staleness & deduplication gate for morning alarm and mood reminders.
+     * Pure JVM-testable staleness, weekday & deduplication gate for morning alarm and mood reminders.
      * Prevents stale RTC_WAKEUP alarms (e.g. fired immediately after advancing the system clock
-     * by days or hours) and duplicate deliveries from triggering obsolete notifications.
+     * by days or hours), unselected weekdays, and duplicate deliveries from triggering obsolete notifications.
      */
     internal fun evaluateScheduledAlarmTrigger(
         enabled: Boolean,
@@ -512,9 +655,17 @@ object AlarmScheduler {
         slotMinute: Int? = null,
         timeZone: TimeZone = TimeZone.getDefault(),
         validityWindowMillis: Long = ALARM_VALIDITY_WINDOW_MILLIS,
-        earlyToleranceMillis: Long = ALARM_EARLY_TOLERANCE_MILLIS
+        earlyToleranceMillis: Long = ALARM_EARLY_TOLERANCE_MILLIS,
+        allowedDaysIso: Collection<Int>? = null
     ): ScheduledTriggerDecision {
         if (!enabled) return ScheduledTriggerDecision.SKIP_DISABLED
+        val allowedSet: Set<DayOfWeek>? = allowedDaysIso?.let { raw ->
+            val normalized = normalizeAlarmDays(raw)
+            if (normalized.isEmpty()) return ScheduledTriggerDecision.SKIP_DISABLED
+            normalized.map { DayOfWeek.of(it) }.toSet()
+        }
+        val zoneId = timeZone.toZoneId()
+
         if (scheduledAtMillis != null && scheduledAtMillis > 0L) {
             if (lastDeliveredOccurrenceMillis != null && lastDeliveredOccurrenceMillis == scheduledAtMillis) {
                 return ScheduledTriggerDecision.SKIP_ALREADY_DELIVERED
@@ -525,16 +676,58 @@ object AlarmScheduler {
             if (nowMillis < scheduledAtMillis - earlyToleranceMillis) {
                 return ScheduledTriggerDecision.SKIP_TOO_EARLY
             }
+            if (allowedSet != null) {
+                val occDay = Instant.ofEpochMilli(scheduledAtMillis).atZone(zoneId).dayOfWeek
+                if (occDay !in allowedSet) {
+                    return ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED
+                }
+            }
             return ScheduledTriggerDecision.DELIVER
         }
         // Fallback for legacy PendingIntents scheduled before EXTRA_SCHEDULED_TRIGGER_MILLIS existed:
-        // verify that current local clock is within [slot - earlyTolerance, slot + validityWindow).
+        // verify that current local clock is within [slot - earlyTolerance, slot + validityWindow)
+        // and, when weekday filtering applies, that the matching occurrence day is selected.
         if (slotHour != null && slotMinute != null) {
-            if (!isWithinDailySlotWindow(slotHour, slotMinute, nowMillis, timeZone, validityWindowMillis, earlyToleranceMillis)) {
-                return ScheduledTriggerDecision.SKIP_EXPIRED
+            val matchedDay = findMatchingDailySlotDayOfWeek(
+                hour = slotHour,
+                minute = slotMinute,
+                nowMillis = nowMillis,
+                timeZone = timeZone,
+                validityWindowMillis = validityWindowMillis,
+                earlyToleranceMillis = earlyToleranceMillis
+            ) ?: return ScheduledTriggerDecision.SKIP_EXPIRED
+            if (allowedSet != null && matchedDay !in allowedSet) {
+                return ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED
+            }
+        } else if (allowedSet != null) {
+            val nowDay = Instant.ofEpochMilli(nowMillis).atZone(zoneId).dayOfWeek
+            if (nowDay !in allowedSet) {
+                return ScheduledTriggerDecision.SKIP_DAY_NOT_SELECTED
             }
         }
         return ScheduledTriggerDecision.DELIVER
+    }
+
+    internal fun findMatchingDailySlotDayOfWeek(
+        hour: Int,
+        minute: Int,
+        nowMillis: Long,
+        timeZone: TimeZone = TimeZone.getDefault(),
+        validityWindowMillis: Long = ALARM_VALIDITY_WINDOW_MILLIS,
+        earlyToleranceMillis: Long = ALARM_EARLY_TOLERANCE_MILLIS
+    ): DayOfWeek? {
+        val zoneId = timeZone.toZoneId()
+        val baseDate = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
+        val targetTime = LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        // Check yesterday, today, tomorrow to handle midnight rollover (e.g. 23:55 slot at 00:10)
+        for (dayOffset in -1L..1L) {
+            val candidateDate = baseDate.plusDays(dayOffset)
+            val candidateMs = ZonedDateTime.of(candidateDate, targetTime, zoneId).toInstant().toEpochMilli()
+            if (nowMillis >= candidateMs - earlyToleranceMillis && nowMillis < candidateMs + validityWindowMillis) {
+                return candidateDate.dayOfWeek
+            }
+        }
+        return null
     }
 
     internal fun isWithinDailySlotWindow(
@@ -545,21 +738,14 @@ object AlarmScheduler {
         validityWindowMillis: Long = ALARM_VALIDITY_WINDOW_MILLIS,
         earlyToleranceMillis: Long = ALARM_EARLY_TOLERANCE_MILLIS
     ): Boolean {
-        val base = Calendar.getInstance(timeZone).apply {
-            timeInMillis = nowMillis
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        // Check yesterday, today, tomorrow to handle midnight rollover (e.g. 23:55 slot at 00:10)
-        for (dayOffset in -1..1) {
-            val candidate = (base.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, dayOffset) }.timeInMillis
-            if (nowMillis >= candidate - earlyToleranceMillis && nowMillis < candidate + validityWindowMillis) {
-                return true
-            }
-        }
-        return false
+        return findMatchingDailySlotDayOfWeek(
+            hour = hour,
+            minute = minute,
+            nowMillis = nowMillis,
+            timeZone = timeZone,
+            validityWindowMillis = validityWindowMillis,
+            earlyToleranceMillis = earlyToleranceMillis
+        ) != null
     }
 
     fun evaluateMorningAlarmTrigger(
@@ -579,13 +765,15 @@ object AlarmScheduler {
         val lastDelivered = p.getLong(KEY_ALARM_LAST_DELIVERED_MILLIS, -1L).takeIf { it > 0L }
         val hour = p.getInt(KEY_ALARM_HOUR, 8)
         val minute = p.getInt(KEY_ALARM_MINUTE, 0)
+        val savedDays = loadSavedAlarmDays(context)
         val decision = evaluateScheduledAlarmTrigger(
             enabled = enabled,
             scheduledAtMillis = scheduledMs,
             nowMillis = nowMillis,
             lastDeliveredOccurrenceMillis = lastDelivered,
             slotHour = hour,
-            slotMinute = minute
+            slotMinute = minute,
+            allowedDaysIso = savedDays
         )
         return decision to scheduledMs
     }
@@ -642,9 +830,21 @@ object AlarmScheduler {
     ) {
         val p = prefs(context)
         if (p.getBoolean(KEY_ALARM_ENABLED, false)) {
-            val hour = p.getInt(KEY_ALARM_HOUR, 8)
-            val minute = p.getInt(KEY_ALARM_MINUTE, 0)
-            scheduleMorningAlarmInternal(context, hour, minute, forceNextDay = false)
+            val savedDays = loadSavedAlarmDays(context)
+            if (savedDays.isEmpty()) {
+                cancelMorningAlarm(context)
+            } else {
+                val hour = p.getInt(KEY_ALARM_HOUR, 8)
+                val minute = p.getInt(KEY_ALARM_MINUTE, 0)
+                scheduleMorningAlarmInternal(
+                    context = context,
+                    hour = hour,
+                    minute = minute,
+                    daysIso = savedDays,
+                    forceNextOccurrence = false,
+                    firedScheduledMillis = null
+                )
+            }
         } else {
             cancelMorningAlarm(context)
         }
@@ -659,7 +859,52 @@ object AlarmScheduler {
     }
 
     /**
-     * Pure JVM-testable next-trigger calculator.
+     * Pure JVM-testable weekly next-trigger calculator for Morning Alarm using java.time.ZonedDateTime.
+     * - Respects selected ISO-8601 weekdays (1=Mon .. 7=Sun); returns null if empty.
+     * - Handles DST spring-forward gaps and autumn fall-back overlaps without skipping or double-ringing.
+     * - Handles late-night midnight rollover (e.g. 23:55 firing at 00:02) without 48h skip.
+     * - Handles slight early firing (e.g. 07:59:55 for 08:00) via [firedScheduledMillis] without immediate re-fire.
+     */
+    internal fun computeNextMorningTriggerMillis(
+        hour: Int,
+        minute: Int,
+        daysIso: Collection<Int>,
+        nowMillis: Long,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        forceNextOccurrence: Boolean = false,
+        firedScheduledMillis: Long? = null
+    ): Long? {
+        val normalizedDays = normalizeAlarmDays(daysIso)
+        if (normalizedDays.isEmpty()) return null
+        val allowedDays = normalizedDays.map { DayOfWeek.of(it) }.toSet()
+        val targetTime = LocalTime.of(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+        val nowZdt = Instant.ofEpochMilli(nowMillis).atZone(zoneId)
+        val startDate: LocalDate = nowZdt.toLocalDate()
+        val twelveHoursMs = 12L * 60L * 60L * 1000L
+
+        val minTriggerAfterMillis = when {
+            !forceNextOccurrence -> nowMillis
+            firedScheduledMillis != null && firedScheduledMillis > 0L ->
+                maxOf(nowMillis, firedScheduledMillis + ALARM_EARLY_TOLERANCE_MILLIS)
+            else -> nowMillis
+        }
+
+        for (offset in 0L..14L) {
+            val candidateDate = startDate.plusDays(offset)
+            if (candidateDate.dayOfWeek !in allowedDays) continue
+            val candidateMs = ZonedDateTime.of(candidateDate, targetTime, zoneId).toInstant().toEpochMilli()
+            if (candidateMs <= minTriggerAfterMillis) continue
+            if (forceNextOccurrence && (firedScheduledMillis == null || firedScheduledMillis <= 0L)) {
+                val deltaFromNow = candidateMs - nowMillis
+                if (offset == 0L && deltaFromNow < twelveHoursMs) continue
+            }
+            return candidateMs
+        }
+        return null
+    }
+
+    /**
+     * Pure JVM-testable next-trigger calculator (daily, used by mood reminders).
      * Prevents 48h skip when a late-night alarm (e.g. 23:55) fires slightly after midnight (e.g. 00:02)
      * with `forceNextDay = true`: if today's slot is already >= 12h in the future, it is already
      * the next day's occurrence relative to the fired alarm.

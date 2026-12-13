@@ -1448,11 +1448,51 @@ class MainActivity : AppCompatActivity(), PurchasesUpdatedListener {
         }
 
         @JavascriptInterface
+        fun scheduleAlarmWithDays(hour: Int, minute: Int, userName: String, daysJson: String): Boolean {
+            val days = AlarmScheduler.parseAlarmDaysJson(daysJson, allowEmpty = true)
+            if (days.isEmpty()) {
+                runOnUiThread {
+                    AlarmScheduler.saveMorningAlarmDaysWhileDisabled(this@MainActivity, emptyList())
+                    AlarmScheduler.cancelMorningAlarm(this@MainActivity)
+                    pushAlarmPermissionStatusToJs()
+                }
+                return false
+            }
+            runOnUiThread {
+                val action = requestNotificationPermissionInternal(allowSettingsRedirect = false)
+                if (action == NotificationPermissionAction.ALREADY_GRANTED) {
+                    ensureExactAlarmPermissionHint()
+                }
+                AlarmScheduler.saveAndScheduleMorningAlarm(this@MainActivity, hour, minute, userName, days)
+                pushAlarmPermissionStatusToJs()
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun syncAlarmSchedule(hour: Int, minute: Int, userName: String) {
             runOnUiThread {
                 AlarmScheduler.saveAndScheduleMorningAlarm(this@MainActivity, hour, minute, userName)
                 pushAlarmPermissionStatusToJs()
             }
+        }
+
+        @JavascriptInterface
+        fun syncAlarmScheduleWithDays(hour: Int, minute: Int, userName: String, daysJson: String): Boolean {
+            val days = AlarmScheduler.parseAlarmDaysJson(daysJson, allowEmpty = true)
+            if (days.isEmpty()) {
+                runOnUiThread {
+                    AlarmScheduler.saveMorningAlarmDaysWhileDisabled(this@MainActivity, emptyList())
+                    AlarmScheduler.cancelMorningAlarm(this@MainActivity)
+                    pushAlarmPermissionStatusToJs()
+                }
+                return false
+            }
+            runOnUiThread {
+                AlarmScheduler.saveAndScheduleMorningAlarm(this@MainActivity, hour, minute, userName, days)
+                pushAlarmPermissionStatusToJs()
+            }
+            return true
         }
 
         @JavascriptInterface
