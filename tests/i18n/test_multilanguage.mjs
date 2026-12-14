@@ -307,6 +307,37 @@ test('M9: Zero application binary IT/EN branches in index.html & themes/faro/, a
   assert.ok(nativeSrc.includes('const val FALLBACK_LANG = "it"'), 'NativeStrings.kt must define FALLBACK_LANG = "it"');
 });
 
+test('M10: Every _tr/_tf IT key in index.html, faro-scene.js, and stagioni-scene.js exists in all 4 dictionaries, and orphan "Prese" is removed', () => {
+  const sb = loadI18nContext({ pref: 'it' });
+  const { dicts } = sb.AppI18n;
+
+  for (const lang of ['en', 'es', 'fr', 'de']) {
+    assert.ok(!Object.prototype.hasOwnProperty.call(dicts[lang], 'Prese'), `Orphan key "Prese" must be absent in ${lang}`);
+  }
+
+  const files = [
+    path.join(ASSETS, 'index.html'),
+    path.join(ASSETS, 'themes/faro/faro-scene.js'),
+    path.join(ASSETS, 'themes/stagioni/stagioni-scene.js')
+  ];
+  const trRx = /_t[rf]\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')\s*,\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;
+  const missing = [];
+  for (const fp of files) {
+    const txt = fs.readFileSync(fp, 'utf8');
+    let m;
+    while ((m = trRx.exec(txt)) !== null) {
+      const rawIt = m[1] !== undefined ? m[1] : m[2];
+      const itKey = rawIt.replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\n/g, '\n');
+      for (const lang of ['en', 'es', 'fr', 'de']) {
+        if (!Object.prototype.hasOwnProperty.call(dicts[lang], itKey) || !dicts[lang][itKey].trim()) {
+          missing.push(`${path.basename(fp)} [${lang}]: ${itKey}`);
+        }
+      }
+    }
+  }
+  assert.equal(missing.length, 0, `Missing _tr/_tf keys in dictionaries:\n${missing.slice(0, 15).join('\n')}`);
+});
+
 let passed = 0;
 let failed = 0;
 for (const t of tests) {

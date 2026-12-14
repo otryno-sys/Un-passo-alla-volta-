@@ -846,20 +846,15 @@ html[data-visual-theme="faro"][data-faro-nav-hidden="true"] .faro-nav-recall-btn
 }
 
 html[data-visual-theme="faro"][data-theme="light"] .btn-primary,
-html[data-visual-theme="faro"][data-theme="light"] .appearance-opt-btn.active,
-html[data-visual-theme="faro"][data-theme="light"] .med-mode-btn.selected,
-html[data-visual-theme="faro"][data-theme="light"] .med-day-pill.active {
+html[data-visual-theme="faro"][data-theme="light"] .appearance-opt-btn.active {
   background: var(--accent);
   color: #FFFFFF;
 }
 
 html[data-visual-theme="faro"][data-theme="dark"] .btn-primary,
 html[data-visual-theme="faro"][data-theme="dark"] .appearance-opt-btn.active,
-html[data-visual-theme="faro"][data-theme="dark"] .med-mode-btn.selected,
-html[data-visual-theme="faro"][data-theme="dark"] .med-day-pill.active,
 html[data-visual-theme="faro"][data-theme="dark"] .range-pill.active,
-html[data-visual-theme="faro"][data-theme="dark"] .emergency-preset-btn.selected,
-html[data-visual-theme="faro"][data-theme="dark"] #med-confirm-overlay .med-confirm-btn-primary {
+html[data-visual-theme="faro"][data-theme="dark"] .emergency-preset-btn.selected {
   background: var(--accent);
   color: #131B26;
 }

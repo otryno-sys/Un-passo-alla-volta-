@@ -324,7 +324,7 @@ test('C1: Strada B removes therapeutic/medicine cards and provides Daily Reminde
 
 // --- BUG D TESTS: COLLAPSIBLE SETTINGS ---
 
-test('D1: #view-settings has exactly 4 closed-by-default <details> accordions, Support outside accordions, and preserves all IDs', () => {
+test('D1: #view-settings has exactly 3 closed-by-default <details> accordions (post-Strada B), Support outside accordions, and preserves all IDs', () => {
   const settingsStart = html.indexOf('<div id="view-settings" class="view">');
   const settingsEnd = html.indexOf('<!-- 2. SCHERMATA LE MIE ANCORE -->');
   assert.ok(settingsStart > 0 && settingsEnd > settingsStart);
@@ -333,23 +333,23 @@ test('D1: #view-settings has exactly 4 closed-by-default <details> accordions, S
   const expectedGroups = [
     'settings-acc-look',
     'settings-acc-profile',
-    'settings-acc-care',
     'settings-acc-data'
   ];
   const detailsMatches = settingsHtml.match(/<details\b[^>]*>/g) || [];
-  assert.equal(detailsMatches.length, 4, `Expected exactly 4 <details> accordions, found ${detailsMatches.length}`);
+  assert.equal(detailsMatches.length, 3, `Expected exactly 3 <details> accordions, found ${detailsMatches.length}`);
   for (const tag of detailsMatches) {
     assert.ok(!/\bopen\b/.test(tag), `No accordion may have default open attribute: ${tag}`);
   }
   for (const gid of expectedGroups) {
     assert.ok(settingsHtml.includes(`id="${gid}" class="settings-accordion"`), `Accordion ${gid} missing`);
   }
+  assert.ok(!settingsHtml.includes('settings-acc-care'), 'Removed settings-acc-care must not be present');
   assert.ok(!settingsHtml.includes('settings-acc-support'), 'Support section must NOT be inside an accordion');
 
   // Support (.tip-jar-box) must appear AFTER the last </details>
   const lastDetailsClose = settingsHtml.lastIndexOf('</details>');
   const tipJarIdx = settingsHtml.indexOf('<div class="tip-jar-box"');
-  assert.ok(tipJarIdx > lastDetailsClose && lastDetailsClose > 0, '.tip-jar-box must be outside all 4 accordions');
+  assert.ok(tipJarIdx > lastDetailsClose && lastDetailsClose > 0, '.tip-jar-box must be outside all 3 accordions');
 
   // showView('view-settings') must collapse all accordions
   assert.ok(
@@ -382,7 +382,6 @@ test('D1: #view-settings has exactly 4 closed-by-default <details> accordions, S
     'settings-autolock-box',
     'settings-autolock-timeout',
     'settings-autolock-screen-off',
-    'toggle-daily-reminders-master',
     'settings-lang',
     'tip-experimental-notice',
     'tip-price-tip_small',
@@ -394,7 +393,7 @@ test('D1: #view-settings has exactly 4 closed-by-default <details> accordions, S
   }
 
   // Bilingual labels in applyAppearanceUI
-  for (const lbl of ['lbl-settings-group-care', 'lbl-settings-group-data']) {
+  for (const lbl of ['lbl-settings-group-look', 'lbl-settings-group-profile', 'lbl-settings-group-data']) {
     assert.ok(html.includes(`getElementById('${lbl}')`), `i18n update for ${lbl} missing`);
   }
 });

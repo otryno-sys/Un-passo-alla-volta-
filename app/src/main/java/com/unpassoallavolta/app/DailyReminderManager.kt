@@ -167,9 +167,10 @@ object DailyReminderManager {
             )
         }
 
-        // Schedule next occurrence for THIS specific time only (does not touch other times of the reminder)
+        // Schedule next occurrence for THIS specific time only (does not touch other times of the reminder).
+        // Use a 60s margin so slight early Android AlarmManager delivery never re-fires the same minute.
         if (item.frequency != "once") {
-            val nextMs = DailyReminderEngine.nextTriggerAtMillis(item, timeObj, System.currentTimeMillis() + 1_000L)
+            val nextMs = DailyReminderEngine.nextTriggerAtMillis(item, timeObj, System.currentTimeMillis() + 60_000L)
             if (nextMs != null) {
                 scheduleExactOrInexact(appCtx, item, timeObj, nextMs)
             }

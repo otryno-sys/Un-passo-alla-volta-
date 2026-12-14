@@ -438,7 +438,7 @@ object NativeStrings {
         "es" -> "Producto aún no disponible en Google Play."
         "fr" -> "Produit pas encore disponible sur Google Play."
         "de" -> "Produkt noch nicht bei Google Play verfügbar."
-        else -> "Prodotto non ancora disponibile su Google Play (verifica la configurazione in Play Console)."
+        else -> "Prodotto non ancora disponibile su Google Play."
     }
 
     fun billingLaunchError(lang: String): String = when (normalizeLang(lang)) {

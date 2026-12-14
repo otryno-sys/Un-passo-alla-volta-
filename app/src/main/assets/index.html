@@ -2228,8 +2228,7 @@
     .select-input,
     textarea,
     .alarm-time-input,
-    .mood-time-input,
-    .med-dose-time-input {
+    .mood-time-input {
       background: var(--surface-elevated);
       color: var(--text);
       border: 1.5px solid var(--border-soft);
@@ -2241,8 +2240,7 @@
     .select-input:focus,
     textarea:focus,
     .alarm-time-input:focus,
-    .mood-time-input:focus,
-    .med-dose-time-input:focus {
+    .mood-time-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(92, 131, 116, 0.16);
     }
@@ -2486,23 +2484,19 @@
     }
 
     html[data-theme="dark"] .btn-primary,
-    html[data-theme="dark"] .appearance-opt-btn.active,
-    html[data-theme="dark"] .med-mode-btn.selected,
-    html[data-theme="dark"] .med-day-pill.active {
+    html[data-theme="dark"] .appearance-opt-btn.active {
       background: var(--accent);
       color: #13201B;
       border-color: var(--accent);
     }
 
-    html[data-theme="dark"] .btn-green.active,
-    html[data-theme="dark"] .med-dose-mini-btn.yes.active {
+    html[data-theme="dark"] .btn-green.active {
       background: var(--green-btn);
       color: #112119;
       border-color: var(--green-btn);
     }
 
-    html[data-theme="dark"] .btn-red.active,
-    html[data-theme="dark"] .med-dose-mini-btn.no.active {
+    html[data-theme="dark"] .btn-red.active {
       background: var(--red-btn);
       color: #2A1110;
       border-color: var(--red-btn);
@@ -2558,63 +2552,15 @@
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
     }
 
-    html[data-theme="dark"] .med-schedule-box,
     html[data-theme="dark"] .mood-times-box {
       background: rgba(122, 168, 150, 0.09);
       border-color: var(--border-hairline);
-    }
-
-    html[data-theme="dark"] .med-mode-btn,
-    html[data-theme="dark"] .med-day-pill,
-    html[data-theme="dark"] .med-dose-time-row,
-    html[data-theme="dark"] .med-ringtone-row {
-      background: var(--surface-elevated);
-      color: var(--text);
-      border-color: var(--border-soft);
-    }
-
-    html[data-theme="dark"] .med-dose-card {
-      background: rgba(122, 168, 150, 0.1);
-      border-color: var(--border-soft);
-    }
-
-    html[data-theme="dark"] .med-dose-mini-btn.no {
-      background: var(--red-soft);
-      color: var(--red-btn);
-      border-color: rgba(232, 135, 130, 0.35);
     }
 
     html[data-theme="dark"] .med-perm-banner {
       background: rgba(180, 126, 32, 0.2);
       border-color: rgba(242, 201, 125, 0.4);
       color: #F6DCAA;
-    }
-
-    html[data-theme="dark"] html[data-theme="dark"] .med-v2-item,
-    html[data-theme="dark"] .med-v2-editor,
-    html[data-theme="dark"] .adh-med-card {
-      background: var(--surface-elevated);
-      border-color: var(--border-soft);
-      color: var(--text);
-    }
-
-    html[data-theme="dark"] .med-v2-editor {
-      border-color: var(--accent);
-    }
-
-    html[data-theme="dark"] .med-v2-count-btn,
-    html[data-theme="dark"] .adh-range-btn,
-    html[data-theme="dark"] .med-v2-quick-day-btn {
-      background: var(--surface-subtle);
-      color: var(--text);
-      border-color: var(--border-soft);
-    }
-
-    html[data-theme="dark"] .med-v2-count-btn.active,
-    html[data-theme="dark"] .adh-range-btn.active {
-      background: var(--accent);
-      color: #13201B;
-      border-color: var(--accent);
     }
 
     html[data-theme="dark"] .rem-act-btn {
@@ -2627,46 +2573,6 @@
       background: var(--red-soft);
       color: var(--red-btn);
       border-color: rgba(232, 135, 130, 0.35);
-    }
-
-    html[data-theme="dark"] .med-v2-badge.paused {
-      background: rgba(242, 201, 125, 0.18);
-      color: #F6DCAA;
-    }
-
-    html[data-theme="dark"] .med-cura-group,
-    html[data-theme="dark"] .adh-summary-box,
-    html[data-theme="dark"] .adh-hist-row {
-      background: rgba(122, 168, 150, 0.1);
-      border-color: var(--border-soft);
-    }
-
-    html[data-theme="dark"] .med-dose-state-tag.taken,
-    html[data-theme="dark"] .adh-pill.taken,
-    html[data-theme="dark"] .adh-hist-chip.taken {
-      background: rgba(96, 179, 118, 0.22);
-      color: #A6E8B8;
-    }
-
-    html[data-theme="dark"] .med-dose-state-tag.missed,
-    html[data-theme="dark"] .adh-pill.missed,
-    html[data-theme="dark"] .adh-hist-chip.missed {
-      background: rgba(232, 135, 130, 0.22);
-      color: #F6B3AF;
-    }
-
-    html[data-theme="dark"] .med-dose-state-tag.pending,
-    html[data-theme="dark"] .adh-pill.pending,
-    html[data-theme="dark"] .adh-hist-chip.pending {
-      background: rgba(242, 201, 125, 0.2);
-      color: #F6DCAA;
-    }
-
-    html[data-theme="dark"] .med-dose-state-tag.upcoming,
-    html[data-theme="dark"] .adh-pill.upcoming,
-    html[data-theme="dark"] .adh-hist-chip.upcoming {
-      background: rgba(122, 168, 150, 0.2);
-      color: #CBE4D9;
     }
 
     html[data-theme="dark"] .color-swatch {
@@ -4353,7 +4259,7 @@
         </p>
       </div>
       <p style="font-size: 0.78rem; color: var(--muted); margin: 12px 0 0; line-height: 1.45;">
-        Nota: questi esercizi sono semplici strumenti di benessere e calma personale e non sostituiscono cure o trattamenti medici o psicologici.
+        Nota: questa app offre strumenti di benessere e calma personale, non è un dispositivo medico e non è destinata a diagnosticare, trattare, curare o prevenire alcuna condizione medica. Per questioni mediche, rivolgiti sempre a un professionista sanitario qualificato.
       </p>
     </div>
 
@@ -4636,7 +4542,7 @@
         <p class="section-title">🔒 Privacy, sicurezza e backup</p>
         <div class="guide-step-item">
           <div class="guide-step-title">PIN, biometria e blocco automatico</div>
-          <p class="guide-step-desc">Puoi proteggere l'accesso all'app e al diario con un PIN da 4 a 6 cifre, una parola di recupero e lo sblocco biometrico se supportato dal tuo dispositivo.</p>
+          <p class="guide-step-desc">Puoi proteggere l'accesso all'app e al diario con un PIN da 4 a 6 cifre, una chiave personale di recupero e lo sblocco biometrico se supportato dal tuo dispositivo.</p>
         </div>
         <div class="guide-step-item">
           <div class="guide-step-title">🛡️ Protezione delle schermate</div>
@@ -4658,6 +4564,10 @@
         <div class="guide-step-item">
           <div class="guide-step-title">Sempre a portata di mano</div>
           <p class="guide-step-desc">Puoi riaprire questa guida o la guida rapida sullo schermo in qualsiasi momento da Impostazioni oppure dalla scheda Percorso.</p>
+        </div>
+        <div class="guide-step-item">
+          <div class="guide-step-title">🌿 Natura dell'app</div>
+          <p class="guide-step-desc">Un Passo Alla Volta è uno strumento di benessere e organizzazione personale: non è un dispositivo medico e non è destinata a diagnosticare, trattare, curare o prevenire alcuna condizione medica. Per qualsiasi questione medica, rivolgiti sempre a un professionista sanitario qualificato.</p>
         </div>
       </div>
 
@@ -7276,6 +7186,9 @@
   }
 
   function showView(viewId) {
+    if (typeof stop112CountdownSilent === 'function') {
+      stop112CountdownSilent();
+    }
     if (viewId === 'view-video-capsule' && !isCapsuleInviteDue(currentSavedVideoRecord)) {
       clearCapsulePlayerResources();
       viewId = 'view-home';
@@ -8564,16 +8477,26 @@
     return clean.map(d => shortMon0[d - 1] || String(d)).join(', ');
   }
 
+  function isValidAlarmTimeHHMM(raw) {
+    return typeof raw === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.trim());
+  }
+
+  function getSavedAlarmTimeOrDefault() {
+    const raw = localStorage.getItem('alarm_time');
+    return isValidAlarmTimeHHMM(raw) ? raw.trim() : '08:00';
+  }
+
   function syncNativeAlarmIfEnabled(options = {}) {
     const requestPermissions = Boolean(options && options.requestPermissions === true);
     const enabled = localStorage.getItem('alarm_enabled') === 'true';
-    const time = localStorage.getItem('alarm_time') || '08:00';
+    const rawTime = localStorage.getItem('alarm_time');
+    const time = rawTime === null ? '08:00' : (isValidAlarmTimeHHMM(rawTime) ? rawTime.trim() : '');
     const days = getAlarmDays();
     const daysJson = JSON.stringify(days);
     const prof = getUserProfile();
     const userName = prof ? (prof.name || '') : '';
     try {
-      if (enabled && days.length > 0) {
+      if (enabled && days.length > 0 && isValidAlarmTimeHHMM(time)) {
         const parts = time.split(':');
         const hh = parseInt(parts[0], 10);
         const mm = parseInt(parts[1], 10);
@@ -8924,7 +8847,15 @@
   }
 
   function updateAlarmSettings() {
-    const time = document.getElementById('alarm-time').value;
+    const timeEl = document.getElementById('alarm-time');
+    const rawTime = String(timeEl ? timeEl.value : '').trim();
+    if (!isValidAlarmTimeHHMM(rawTime)) {
+      const fallback = getSavedAlarmTimeOrDefault();
+      if (timeEl) timeEl.value = fallback;
+      showToast(_tr("Inserisci un orario valido per la sveglia.", "Enter a valid alarm time."));
+      return;
+    }
+    const time = rawTime;
     safeSetStorageItem('alarm_time', time);
     alarmTriggeredToday = "";
     renderAlarmUI();
@@ -8943,12 +8874,19 @@
     const current = localStorage.getItem('alarm_enabled') === 'true';
     const next = !current;
     const days = getAlarmDays();
+    const timeEl = document.getElementById('alarm-time');
+    const rawTime = String(timeEl ? timeEl.value : '').trim();
 
     if (next && days.length === 0) {
       showToast(_tr(
         "Seleziona almeno un giorno prima di attivare la sveglia.",
         "Select at least one day before turning on the alarm."
       ));
+      return;
+    }
+
+    if (next && !isValidAlarmTimeHHMM(rawTime)) {
+      showToast(_tr("Inserisci un orario valido per la sveglia.", "Enter a valid alarm time."));
       return;
     }
 
@@ -8960,7 +8898,7 @@
       }
     }
 
-    const alarmTimeVal = document.getElementById('alarm-time').value;
+    const alarmTimeVal = isValidAlarmTimeHHMM(rawTime) ? rawTime : getSavedAlarmTimeOrDefault();
     safeSetStorageItem('alarm_enabled', String(next));
     safeSetStorageItem('alarm_time', alarmTimeVal);
     saveAlarmDays(days);
@@ -9496,34 +9434,50 @@
     showToast(_tf("Numero di emergenza salvato: {0}", "Emergency number saved: {0}", [value]));
   }
 
-  // --- Chiamata di emergenza: conferma con conto alla rovescia di 15 secondi ---
+  // --- Chiamata di emergenza: conferma con conto alla rovescia di 15 secondi (apre solo il dialer tel:) ---
   let sos112Timer = null;
   let sos112Left = 15;
 
-  function start112Countdown() {
+  function stop112CountdownSilent() {
+    if (sos112Timer) {
+      clearInterval(sos112Timer);
+      sos112Timer = null;
+    }
     sos112Left = 15;
-    document.getElementById('sos112-count').textContent = sos112Left;
-    document.getElementById('sos112-overlay').classList.add('show');
-    clearInterval(sos112Timer);
+    const cnt = document.getElementById('sos112-count');
+    if (cnt) cnt.textContent = '15';
+    const ov = document.getElementById('sos112-overlay');
+    if (ov) ov.classList.remove('show');
+  }
+
+  function start112Countdown() {
+    stop112CountdownSilent();
+    sos112Left = 15;
+    const cnt = document.getElementById('sos112-count');
+    if (cnt) cnt.textContent = sos112Left;
+    const ov = document.getElementById('sos112-overlay');
+    if (!ov) return;
+    ov.classList.add('show');
     sos112Timer = setInterval(() => {
+      if (document.hidden || isAppCurrentlyLocked() || !ov.classList.contains('show')) {
+        stop112CountdownSilent();
+        return;
+      }
       sos112Left--;
-      document.getElementById('sos112-count').textContent = Math.max(sos112Left, 0);
+      if (cnt) cnt.textContent = Math.max(sos112Left, 0);
       if (sos112Left <= 0) confirmCall112();
     }, 1000);
   }
 
   function cancelCall112() {
-    clearInterval(sos112Timer);
-    sos112Timer = null;
-    document.getElementById('sos112-overlay').classList.remove('show');
+    stop112CountdownSilent();
     showToast(_tr("Chiamata annullata", "Call cancelled"));
   }
 
   function confirmCall112() {
-    clearInterval(sos112Timer);
-    sos112Timer = null;
-    document.getElementById('sos112-overlay').classList.remove('show');
-    window.location.href = 'tel:' + sanitizePhoneUriNumber(getEmergencyNumber());
+    stop112CountdownSilent();
+    const num = sanitizePhoneUriNumber(getEmergencyNumber());
+    if (num) window.location.href = 'tel:' + num;
   }
 
   function triggerSms() {
@@ -12731,6 +12685,9 @@
     if (typeof applyLanguage === 'function') applyLanguage();
 
     if (isBlockingLockMode) {
+      if (typeof stop112CountdownSilent === 'function') {
+        stop112CountdownSilent();
+      }
       if (window.FaroTheme && typeof window.FaroTheme.onHostLocked === 'function') {
         try { window.FaroTheme.onHostLocked(); } catch (e) {}
       }
@@ -12956,12 +12913,18 @@
 
   function lockAppNow(opts = {}) {
     const options = (opts && typeof opts === 'object') ? opts : {};
+    if (typeof stop112CountdownSilent === 'function') {
+      stop112CountdownSilent();
+    }
     // Wipe any sensitive recovery key currently rendered in DOM before locking
     const revealEl = document.getElementById('pin-generated-recovery-key');
     if (revealEl) revealEl.textContent = '';
 
     if (window.FaroTheme && typeof window.FaroTheme.onHostLocked === 'function') {
       try { window.FaroTheme.onHostLocked(); } catch (e) {}
+    }
+    if (window.StagioniTheme && typeof window.StagioniTheme.onHostLocked === 'function') {
+      try { window.StagioniTheme.onHostLocked(); } catch (e) {}
     }
 
     if (localStorage.getItem('app_pin_reset_pending_v1') === 'true') {
@@ -13289,6 +13252,9 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       webHiddenAtMs = Date.now();
+      if (typeof stop112CountdownSilent === 'function') {
+        stop112CountdownSilent();
+      }
       if (window.FaroTheme && typeof window.FaroTheme.onHostVisibilityChange === 'function') {
         try { window.FaroTheme.onHostVisibilityChange(true); } catch (e) {}
       }
@@ -13314,6 +13280,11 @@
       if (typeof window.syncNativeDailyReminderDone === 'function') {
         window.syncNativeDailyReminderDone();
       }
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (typeof stop112CountdownSilent === 'function') {
+      stop112CountdownSilent();
     }
   });
 

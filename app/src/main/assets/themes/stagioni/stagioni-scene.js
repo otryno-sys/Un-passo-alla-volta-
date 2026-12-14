@@ -1445,10 +1445,14 @@
   }
 
   function onHostLocked() {
+    const wasAlreadyLocked = isPausedState && !previewState;
     isPausedState = true;
     stopTimer();
-    closeMoonInfoPanel();
-    if (previewState) cancelPreview();
+    try { closeMoonInfoPanel(); } catch (_) {}
+    if (wasAlreadyLocked) return;
+    if (previewState) {
+      try { cancelPreview(); } catch (_) {}
+    }
   }
 
   function onHostUnlocked() {

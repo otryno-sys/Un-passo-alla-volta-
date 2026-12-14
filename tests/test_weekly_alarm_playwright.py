@@ -357,6 +357,69 @@ def main() -> int:
             assert ov <= 1, f"Theme {theme_id} caused horizontal overflow: {ov}"
         print("PASS  W7: Responsive layout (320..436 px, light/dark, Radice/Faro/Stagioni) verified with 0 clipping and 0 overflow")
 
+        # 8. v2.36 hardening: empty/invalid alarm time, 112 timer lifecycle, StagioniTheme.onHostLocked idempotency, 10 fixed translations
+        # 8a. Empty/invalid alarm time never overwrites valid saved time or schedules alarm
+        page.evaluate("""() => {
+            showView('view-home');
+            switchHomeTab(2, false);
+            localStorage.setItem('alarm_time', '07:45');
+            localStorage.setItem('alarm_enabled', 'false');
+            saveAlarmDays([1, 2, 3]);
+            renderAlarmUI();
+        }""")
+        reset_bridge_calls(page)
+        page.evaluate("""() => {
+            const inp = document.getElementById('alarm-time');
+            inp.value = '';
+            updateAlarmSettings();
+        }""")
+        assert page.evaluate("() => localStorage.getItem('alarm_time')") == "07:45", "Empty alarm time must not overwrite valid saved time"
+        assert page.evaluate("() => document.getElementById('alarm-time').value") == "07:45"
+        assert get_bridge_calls(page) == []
+
+        page.evaluate("""() => {
+            document.getElementById('alarm-time').value = '';
+            toggleAlarm();
+        }""")
+        assert page.evaluate("() => localStorage.getItem('alarm_enabled')") == "false", "Empty alarm time must block activation"
+        assert get_bridge_calls(page) == [], "Empty alarm time must never call scheduleAlarmWithDays"
+
+        # 8b. 112 countdown timer must stop cleanly on lockAppNow() and showView()
+        page.evaluate("() => start112Countdown()")
+        assert page.evaluate("() => document.getElementById('sos112-overlay').classList.contains('show') && sos112Timer !== null")
+        page.evaluate("() => showView('view-settings')")
+        assert page.evaluate("() => !document.getElementById('sos112-overlay').classList.contains('show') && sos112Timer === null && sos112Left === 15")
+
+        page.evaluate("() => { showView('view-home'); start112Countdown(); }")
+        assert page.evaluate("() => document.getElementById('sos112-overlay').classList.contains('show') && sos112Timer !== null")
+        page.evaluate("() => lockAppNow()")
+        assert page.evaluate("() => !document.getElementById('sos112-overlay').classList.contains('show') && sos112Timer === null && sos112Left === 15")
+
+        # 8c. StagioniTheme.onHostLocked() idempotency (safe double call + clean unlock)
+        stagioni_ok = page.evaluate("""() => {
+            if (!window.StagioniTheme || typeof window.StagioniTheme.onHostLocked !== 'function') return false;
+            window.StagioniTheme.onHostLocked();
+            window.StagioniTheme.onHostLocked();
+            window.StagioniTheme.onHostUnlocked();
+            return true;
+        }""")
+        assert stagioni_ok is True
+
+        # 8d. Verify fixed ES/FR/DE strings no longer fall back to Italian
+        expected_phases = {
+            "es": ["Amanecer", "Día", "Atardecer", "Noche"],
+            "fr": ["Aube", "Jour", "Crépuscule", "Nuit"],
+            "de": ["Morgendämmerung", "Tag", "Abenddämmerung", "Nacht"]
+        }
+        for lang, exp in expected_phases.items():
+            got = page.evaluate(f"""async () => {{
+                await setLanguage('{lang}');
+                return ['Alba', 'Giorno', 'Tramonto', 'Notte'].map(k => window.AppI18n.t(k, k));
+            }}""")
+            assert got == exp, f"{lang}: expected {exp}, got {got}"
+        page.evaluate("async () => { await setLanguage('it'); }")
+        print("PASS  W8: v2.36 hardening (empty alarm time guard, 112 timer lifecycle, StagioniTheme.onHostLocked idempotency, ES/FR/DE translations) verified")
+
         assert len(page_errors) == 0, f"Unexpected JS pageerrors: {page_errors}"
         browser.close()
 
