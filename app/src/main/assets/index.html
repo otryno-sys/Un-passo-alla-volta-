@@ -1274,7 +1274,9 @@
     html[data-theme="dark"] #screenshot-protect-confirm-overlay .sos-no,
     html[data-sky-phase="night"] #screenshot-protect-confirm-overlay .sos-no,
     html[data-theme="dark"] #import-confirm-overlay .sos-no,
-    html[data-sky-phase="night"] #import-confirm-overlay .sos-no {
+    html[data-sky-phase="night"] #import-confirm-overlay .sos-no,
+    html[data-theme="dark"] #history-edit-overlay .sos-no,
+    html[data-sky-phase="night"] #history-edit-overlay .sos-no {
       background: #243934;
       color: #D7F5E5;
       border-color: rgba(139, 212, 177, 0.44);
@@ -1283,6 +1285,315 @@
     html[data-sky-phase="night"] .sos-btn:focus-visible {
       outline-color: #9FE0C2;
     }
+
+    /* STORICO GIORNATE — PROMEMORIA E MODIFICA RETROATTIVA (v2.37) */
+    .history-item-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .history-item-header .list-item-date {
+      margin-bottom: 0;
+      flex: 1 1 160px;
+      min-width: 0;
+    }
+    .history-edit-btn {
+      background: rgba(92, 131, 116, 0.14);
+      color: var(--accent-dark);
+      border: 1px solid rgba(92, 131, 116, 0.34);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 32px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .history-edit-btn:active { transform: scale(0.96); }
+    html[data-theme="dark"] .history-edit-btn,
+    html[data-sky-phase="night"] .history-edit-btn {
+      background: rgba(159, 224, 194, 0.14);
+      color: #D7F5E5;
+      border-color: rgba(159, 224, 194, 0.38);
+    }
+    .history-reminders-block {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(92, 131, 116, 0.07);
+      border: 1px solid rgba(92, 131, 116, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    html[data-theme="dark"] .history-reminders-block,
+    html[data-sky-phase="night"] .history-reminders-block {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .history-reminders-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+    }
+    html[data-theme="dark"] .history-reminders-title,
+    html[data-sky-phase="night"] .history-reminders-title {
+      color: #9FE0C2;
+    }
+    .history-rem-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+    .history-rem-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 140px;
+      flex-wrap: wrap;
+    }
+    .history-rem-time {
+      font-weight: 700;
+      font-size: 0.76rem;
+      color: var(--accent-dark);
+      background: rgba(92, 131, 116, 0.14);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    html[data-theme="dark"] .history-rem-time,
+    html[data-sky-phase="night"] .history-rem-time {
+      color: #C7F2DD;
+      background: rgba(159, 224, 194, 0.16);
+    }
+    .history-rem-name {
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .history-rem-status {
+      font-size: 0.74rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .history-rem-status.status-done {
+      background: #E2F4EA;
+      color: #1B5E3A;
+    }
+    .history-rem-status.status-snoozed {
+      background: #FEF3C7;
+      color: #92400E;
+    }
+    .history-rem-status.status-dismissed {
+      background: #E5E7EB;
+      color: #374151;
+    }
+    .history-rem-status.status-unrecorded {
+      background: #F1F5F9;
+      color: #475569;
+    }
+    html[data-theme="dark"] .history-rem-status.status-done,
+    html[data-sky-phase="night"] .history-rem-status.status-done {
+      background: rgba(46, 160, 102, 0.25);
+      color: #B7F4D4;
+    }
+    html[data-theme="dark"] .history-rem-status.status-snoozed,
+    html[data-sky-phase="night"] .history-rem-status.status-snoozed {
+      background: rgba(245, 158, 11, 0.25);
+      color: #FDE68A;
+    }
+    html[data-theme="dark"] .history-rem-status.status-dismissed,
+    html[data-sky-phase="night"] .history-rem-status.status-dismissed {
+      background: rgba(148, 163, 184, 0.24);
+      color: #E2E8F0;
+    }
+    html[data-theme="dark"] .history-rem-status.status-unrecorded,
+    html[data-sky-phase="night"] .history-rem-status.status-unrecorded {
+      background: rgba(148, 163, 184, 0.16);
+      color: #CBD5E1;
+    }
+    #history-edit-overlay .sos-box {
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+      text-align: left;
+      padding: 18px 16px;
+    }
+    #history-edit-title {
+      color: var(--accent-dark);
+      text-align: center;
+      margin: 0 0 4px;
+    }
+    #history-edit-date-label {
+      text-align: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    #history-edit-note {
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--muted);
+      margin: 0 0 12px;
+      text-align: center;
+    }
+    .history-edit-section {
+      margin-bottom: 14px;
+    }
+    .history-edit-section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 8px;
+    }
+    .history-dinner-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 340px) {
+      .history-dinner-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .history-dinner-btn {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: #F8FAFC;
+      color: #1E2A26;
+      min-height: 40px;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .history-dinner-btn.selected-green {
+      background: var(--green-btn);
+      color: #FFFFFF;
+      border-color: var(--green-btn);
+    }
+    .history-dinner-btn.selected-red {
+      background: var(--red-btn);
+      color: #FFFFFF;
+      border-color: var(--red-btn);
+    }
+    .history-dinner-btn.selected-null {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+    .history-mood-slot {
+      margin-bottom: 10px;
+    }
+    .history-mood-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .history-mood-clear-btn {
+      background: transparent;
+      border: 1px solid rgba(92, 131, 116, 0.35);
+      color: var(--accent-dark);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .history-mood-clear-btn[hidden] { display: none; }
+    .history-edit-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    html[data-theme="dark"] #history-edit-overlay .sos-box,
+    html[data-sky-phase="night"] #history-edit-overlay .sos-box {
+      background: #16202A;
+      color: #EEF3F7;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68);
+    }
+    html[data-theme="dark"] #history-edit-title,
+    html[data-sky-phase="night"] #history-edit-title {
+      color: #9FE0C2;
+    }
+    html[data-theme="dark"] #history-edit-date-label,
+    html[data-sky-phase="night"] #history-edit-date-label,
+    html[data-theme="dark"] #history-edit-note,
+    html[data-sky-phase="night"] #history-edit-note,
+    html[data-theme="dark"] .history-mood-slot-head,
+    html[data-sky-phase="night"] .history-mood-slot-head {
+      color: #CBD5E1;
+    }
+    html[data-theme="dark"] .history-edit-section-title,
+    html[data-sky-phase="night"] .history-edit-section-title {
+      color: #EEF3F7;
+    }
+    html[data-theme="dark"] .history-dinner-btn,
+    html[data-sky-phase="night"] .history-dinner-btn {
+      background: #21303E;
+      color: #EEF3F7;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    html[data-theme="dark"] .history-dinner-btn.selected-green,
+    html[data-sky-phase="night"] .history-dinner-btn.selected-green {
+      background: #2D6A4F;
+      color: #FFFFFF;
+      border-color: #74C69D;
+    }
+    html[data-theme="dark"] .history-dinner-btn.selected-red,
+    html[data-sky-phase="night"] .history-dinner-btn.selected-red {
+      background: #B3261E;
+      color: #FFFFFF;
+      border-color: #F2B8B5;
+    }
+    html[data-theme="dark"] .history-dinner-btn.selected-null,
+    html[data-sky-phase="night"] .history-dinner-btn.selected-null {
+      background: #436457;
+      color: #FFFFFF;
+      border-color: #9FE0C2;
+    }
+    html[data-theme="dark"] #history-edit-overlay .btn-mood,
+    html[data-sky-phase="night"] #history-edit-overlay .btn-mood {
+      background: #21303E;
+      color: #EEF3F7;
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    html[data-theme="dark"] #history-edit-overlay .btn-mood.selected,
+    html[data-sky-phase="night"] #history-edit-overlay .btn-mood.selected {
+      background: #27473C;
+      border-color: #9FE0C2;
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .history-mood-clear-btn,
+    html[data-sky-phase="night"] .history-mood-clear-btn {
+      color: #9FE0C2;
+      border-color: rgba(159, 224, 194, 0.44);
+    }
+
 
     /* GUIDA PROGRESSIVA A 7 PASSAGGI */
     .guide-progress-bar-wrap {
@@ -4585,7 +4896,7 @@
     <div class="card">
       <p class="section-title">📅 Riepilogo giornate</p>
       <p style="font-size: 0.85rem; color: var(--muted); margin: 0;">
-        Mostra gli obiettivi, i pasti, le abitudini, l'umore e le cose belle salvate.
+        Mostra gli obiettivi, i pasti, i promemoria, le abitudini, l'umore e le cose belle salvate. Puoi anche aggiornare cena e umore di qualsiasi giornata.
       </p>
     </div>
 
@@ -4623,6 +4934,70 @@
     <p id="screenshot-protect-confirm-text" style="font-size: 0.9rem; line-height: 1.5; margin: 0 0 16px;">Disattivando questa protezione, potrai acquisire e registrare le schermate dell'app. Anche informazioni personali potrebbero essere fotografate o condivise. Vuoi continuare?</p>
     <button type="button" id="btn-screenshot-protect-cancel" class="sos-btn sos-no" onclick="cancelDisableScreenshotProtection()">Annulla</button>
     <button type="button" id="btn-screenshot-protect-confirm" class="sos-btn sos-yes" onclick="confirmDisableScreenshotProtection()">Disattiva protezione</button>
+  </div>
+</div>
+<div id="history-edit-overlay" class="sos-overlay" role="dialog" aria-modal="true" aria-labelledby="history-edit-title" onclick="if(event.target===this) closeHistoryEditModal()">
+  <div class="sos-box">
+    <h3 id="history-edit-title">✏️ Modifica giornata</h3>
+    <div id="history-edit-date-label" data-i18n-managed="1"></div>
+    <p id="history-edit-note">Puoi correggere cena e umore di questa giornata senza alterare notifiche, premi o altri dati.</p>
+
+    <div class="history-edit-section">
+      <div class="history-edit-section-title">🍲 Cena</div>
+      <div id="history-edit-dinner-grid" class="history-dinner-grid" role="radiogroup" aria-label="Stato cena">
+        <button type="button" class="history-dinner-btn" data-dinner-val="green" onclick="selectHistoryEditDinner('green')">✓ Fatta</button>
+        <button type="button" class="history-dinner-btn" data-dinner-val="red" onclick="selectHistoryEditDinner('red')">✗ No</button>
+        <button type="button" class="history-dinner-btn" data-dinner-val="null" onclick="selectHistoryEditDinner(null)">— Non registrata</button>
+      </div>
+    </div>
+
+    <div class="history-edit-section">
+      <div class="history-edit-section-title">💛 Umore</div>
+
+      <div class="history-mood-slot" data-edit-mood-slot="mattino">
+        <div class="history-mood-slot-head">
+          <span>🌅 Mattino</span>
+          <button type="button" class="history-mood-clear-btn" id="history-clear-mood-mattino" aria-label="Cancella umore" onclick="clearHistoryEditMood('mattino')" hidden>✕ Cancella</button>
+        </div>
+        <div class="mood-grid">
+          <button type="button" class="btn-mood" data-mood="😔 Giù" onclick="selectHistoryEditMood('mattino', '😔 Giù')"><span class="emoji">😔</span><span>Giù</span></button>
+          <button type="button" class="btn-mood" data-mood="😐 Così così" onclick="selectHistoryEditMood('mattino', '😐 Così così')"><span class="emoji">😐</span><span>Così così</span></button>
+          <button type="button" class="btn-mood" data-mood="🙂 Bene" onclick="selectHistoryEditMood('mattino', '🙂 Bene')"><span class="emoji">🙂</span><span>Bene</span></button>
+          <button type="button" class="btn-mood" data-mood="😄 Ottimo" onclick="selectHistoryEditMood('mattino', '😄 Ottimo')"><span class="emoji">😄</span><span>Ottimo</span></button>
+        </div>
+      </div>
+
+      <div class="history-mood-slot" data-edit-mood-slot="pomeriggio">
+        <div class="history-mood-slot-head">
+          <span>☀️ Pomeriggio</span>
+          <button type="button" class="history-mood-clear-btn" id="history-clear-mood-pomeriggio" aria-label="Cancella umore" onclick="clearHistoryEditMood('pomeriggio')" hidden>✕ Cancella</button>
+        </div>
+        <div class="mood-grid">
+          <button type="button" class="btn-mood" data-mood="😔 Giù" onclick="selectHistoryEditMood('pomeriggio', '😔 Giù')"><span class="emoji">😔</span><span>Giù</span></button>
+          <button type="button" class="btn-mood" data-mood="😐 Così così" onclick="selectHistoryEditMood('pomeriggio', '😐 Così così')"><span class="emoji">😐</span><span>Così così</span></button>
+          <button type="button" class="btn-mood" data-mood="🙂 Bene" onclick="selectHistoryEditMood('pomeriggio', '🙂 Bene')"><span class="emoji">🙂</span><span>Bene</span></button>
+          <button type="button" class="btn-mood" data-mood="😄 Ottimo" onclick="selectHistoryEditMood('pomeriggio', '😄 Ottimo')"><span class="emoji">😄</span><span>Ottimo</span></button>
+        </div>
+      </div>
+
+      <div class="history-mood-slot" data-edit-mood-slot="sera">
+        <div class="history-mood-slot-head">
+          <span>🌙 Sera</span>
+          <button type="button" class="history-mood-clear-btn" id="history-clear-mood-sera" aria-label="Cancella umore" onclick="clearHistoryEditMood('sera')" hidden>✕ Cancella</button>
+        </div>
+        <div class="mood-grid">
+          <button type="button" class="btn-mood" data-mood="😔 Giù" onclick="selectHistoryEditMood('sera', '😔 Giù')"><span class="emoji">😔</span><span>Giù</span></button>
+          <button type="button" class="btn-mood" data-mood="😐 Così così" onclick="selectHistoryEditMood('sera', '😐 Così così')"><span class="emoji">😐</span><span>Così così</span></button>
+          <button type="button" class="btn-mood" data-mood="🙂 Bene" onclick="selectHistoryEditMood('sera', '🙂 Bene')"><span class="emoji">🙂</span><span>Bene</span></button>
+          <button type="button" class="btn-mood" data-mood="😄 Ottimo" onclick="selectHistoryEditMood('sera', '😄 Ottimo')"><span class="emoji">😄</span><span>Ottimo</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="history-edit-actions">
+      <button type="button" id="btn-history-edit-save" class="sos-btn" style="background: var(--accent); color: #fff;" onclick="saveRetroactiveDayEdit()">💾 Salva modifiche</button>
+      <button type="button" id="btn-history-edit-cancel" class="sos-btn sos-no" onclick="closeHistoryEditModal()">Annulla</button>
+    </div>
   </div>
 </div>
 
@@ -7273,6 +7648,7 @@
       custom: {},
       habitsLog: {},
       remindersDone: {},
+      remindersSnapshot: [],
       umore_mattino: '',
       umore_pomeriggio: '',
       umore_sera: '',
@@ -7371,6 +7747,7 @@
     if (!merged.remindersDone || typeof merged.remindersDone !== 'object' || Array.isArray(merged.remindersDone)) {
       merged.remindersDone = {};
     }
+    merged.remindersSnapshot = normalizeReminderSnapshotList(merged.remindersSnapshot, dateKey);
     return merged;
   }
 
@@ -7379,6 +7756,9 @@
     const toSave = Object.assign({}, data);
     if (!preserveExistingSnapshot && (dateKey === todayKey || !normalizeConfigSnapshot(toSave.configSnapshot))) {
       toSave.configSnapshot = buildCurrentConfigSnapshot();
+    }
+    if (Array.isArray(toSave.remindersSnapshot)) {
+      toSave.remindersSnapshot = sortReminderSnapshotEntries(normalizeReminderSnapshotList(toSave.remindersSnapshot, dateKey));
     }
     toSave.savedPercentage = computePercentageWithConfig(toSave, getDayEffectiveConfig(toSave), dateKey);
     const savedDayOk = safeWriteOrWarn('day_v3_' + dateKey, toSave);
@@ -7432,6 +7812,305 @@
       return doneMap[item.id];
     }
     return '';
+  }
+
+  function normalizeReminderSnapshotStatus(raw) {
+    if (raw === 'done' || raw === 'snoozed' || raw === 'dismissed' || raw === 'unrecorded') {
+      return raw;
+    }
+    return 'unrecorded';
+  }
+
+  function parseReminderDoneKey(rawKey) {
+    const key = String(rawKey || '').trim();
+    if (!key) return null;
+    const atIdx = key.lastIndexOf('@');
+    if (atIdx > 0) {
+      const id = key.slice(0, atIdx).slice(0, 64);
+      const time = sanitizeTimeHHMM(key.slice(atIdx + 1), '');
+      if (id && time) {
+        return { id, time, occKey: `${id}@${time}`, legacyNoTime: false };
+      }
+    }
+    const cleanId = key.slice(0, 64);
+    return { id: cleanId, time: '', occKey: cleanId, legacyNoTime: true };
+  }
+
+  function normalizeReminderSnapshotEntry(raw, fallbackDateKey = '') {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const rawId = typeof raw.id === 'string' ? raw.id.trim().slice(0, 64) : '';
+    const rawOcc = typeof raw.occKey === 'string' ? raw.occKey.trim().slice(0, 80) : '';
+    const parsedFromOcc = rawOcc ? parseReminderDoneKey(rawOcc) : null;
+    const id = rawId || (parsedFromOcc ? parsedFromOcc.id : '');
+    if (!id) return null;
+    const time = sanitizeTimeHHMM(raw.time, parsedFromOcc ? parsedFromOcc.time : '');
+    const occKey = time ? getReminderOccurrenceKey(id, time) : (rawOcc || id);
+    const title = typeof raw.title === 'string' ? raw.title.trim().slice(0, 60) : '';
+    const status = normalizeReminderSnapshotStatus(raw.status);
+    const date = isValidDateKeyFormat(raw.date)
+      ? raw.date
+      : (isValidDateKeyFormat(fallbackDateKey) ? fallbackDateKey : '');
+    return { id, occKey, title, time, status, date };
+  }
+
+  function normalizeReminderSnapshotList(rawList, fallbackDateKey = '') {
+    if (!Array.isArray(rawList)) return [];
+    const byKey = new Map();
+    const statusRank = { unrecorded: 0, dismissed: 1, snoozed: 2, done: 3 };
+    rawList.slice(0, 100).forEach(entry => {
+      const clean = normalizeReminderSnapshotEntry(entry, fallbackDateKey);
+      if (!clean) return;
+      const existing = byKey.get(clean.occKey);
+      if (!existing) {
+        byKey.set(clean.occKey, clean);
+      } else {
+        if (!existing.title && clean.title) existing.title = clean.title;
+        if (!existing.time && clean.time) existing.time = clean.time;
+        if ((statusRank[clean.status] || 0) > (statusRank[existing.status] || 0)) {
+          existing.status = clean.status;
+        }
+      }
+    });
+    return Array.from(byKey.values());
+  }
+
+  function sortReminderSnapshotEntries(entries) {
+    return (Array.isArray(entries) ? entries : []).slice().sort((a, b) => {
+      const ta = a.time || '99:99';
+      const tb = b.time || '99:99';
+      if (ta !== tb) return ta.localeCompare(tb);
+      const na = (a.title || '').toLowerCase();
+      const nb = (b.title || '').toLowerCase();
+      if (na !== nb) return na.localeCompare(nb);
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+  }
+
+  function upsertReminderSnapshotEntry(dayData, dateKey, entryPatch, opts = {}) {
+    if (!dayData || typeof dayData !== 'object') return false;
+    const cleanPatch = normalizeReminderSnapshotEntry(entryPatch, dateKey);
+    if (!cleanPatch) return false;
+    const list = normalizeReminderSnapshotList(dayData.remindersSnapshot, dateKey);
+    const updateStatus = opts.updateStatus !== false;
+    const onlyPromoteFromUnrecorded = Boolean(opts.onlyPromoteFromUnrecorded);
+    let idx = list.findIndex(e => e.occKey === cleanPatch.occKey);
+    if (idx < 0 && cleanPatch.time) {
+      idx = list.findIndex(e => e.id === cleanPatch.id && !e.time);
+    }
+    let changed = false;
+    if (idx >= 0) {
+      const cur = list[idx];
+      if (!cur.title && cleanPatch.title) {
+        cur.title = cleanPatch.title;
+        changed = true;
+      }
+      if (!cur.time && cleanPatch.time) {
+        cur.time = cleanPatch.time;
+        cur.occKey = cleanPatch.occKey;
+        changed = true;
+      }
+      if (updateStatus) {
+        const shouldUpdateStatus = onlyPromoteFromUnrecorded
+          ? (cur.status === 'unrecorded' && cleanPatch.status !== 'unrecorded')
+          : (cur.status !== cleanPatch.status);
+        if (shouldUpdateStatus) {
+          cur.status = cleanPatch.status;
+          changed = true;
+        }
+      }
+      if (!cur.date && cleanPatch.date) {
+        cur.date = cleanPatch.date;
+        changed = true;
+      }
+    } else {
+      list.push(cleanPatch);
+      changed = true;
+    }
+    if (changed) {
+      dayData.remindersSnapshot = sortReminderSnapshotEntries(list);
+    }
+    return changed;
+  }
+
+  function syncRemindersDoneIntoSnapshot(dayData, dateKey, cfg) {
+    if (!dayData || typeof dayData !== 'object') return false;
+    const hadExistingSnapshot = Array.isArray(dayData.remindersSnapshot) && dayData.remindersSnapshot.length > 0;
+    const doneMap = (dayData.remindersDone && typeof dayData.remindersDone === 'object' && !Array.isArray(dayData.remindersDone))
+      ? dayData.remindersDone
+      : {};
+    const itemsById = new Map(((cfg && Array.isArray(cfg.items)) ? cfg.items : []).map(it => [String(it.id), it]));
+    let changed = false;
+    const matchedItemIds = new Set();
+
+    Object.entries(doneMap).forEach(([rawKey, rawVal]) => {
+      if (rawVal !== 'done' && rawVal !== 'snoozed' && rawVal !== 'dismissed') return;
+      const parsed = parseReminderDoneKey(rawKey);
+      if (!parsed) return;
+      const matchedItem = itemsById.get(parsed.id) || null;
+      if (matchedItem) matchedItemIds.add(matchedItem.id);
+      let time = parsed.time;
+      let occKey = parsed.occKey;
+      if (!time && matchedItem && Array.isArray(matchedItem.times) && matchedItem.times.length === 1) {
+        time = matchedItem.times[0];
+        occKey = getReminderOccurrenceKey(matchedItem.id, time);
+      }
+      const didChange = upsertReminderSnapshotEntry(
+        dayData,
+        dateKey,
+        {
+          id: parsed.id,
+          occKey,
+          title: matchedItem ? matchedItem.title : '',
+          time,
+          status: rawVal,
+          date: dateKey
+        },
+        { updateStatus: true, onlyPromoteFromUnrecorded: true }
+      );
+      if (didChange) changed = true;
+    });
+
+    // Only for legacy pre-v2.37 days that had no snapshot yet: if a multi-time reminder
+    // already had at least one occurrence recorded on this day, also capture its remaining
+    // scheduled occurrences for this day as unrecorded. Already-frozen snapshots stay immutable.
+    if (!hadExistingSnapshot) {
+      matchedItemIds.forEach(itemId => {
+        const it = itemsById.get(itemId);
+        if (!it || !isDailyReminderDueOnDate(it, dateKey)) return;
+        const times = normalizeDailyReminderTimes(it.times, it.time || '09:00');
+        times.forEach(t => {
+          const state = getReminderOccurrenceState(doneMap, it, t);
+          const didChange = upsertReminderSnapshotEntry(
+            dayData,
+            dateKey,
+            {
+              id: it.id,
+              occKey: getReminderOccurrenceKey(it.id, t),
+              title: it.title,
+              time: t,
+              status: state ? normalizeReminderSnapshotStatus(state) : 'unrecorded',
+              date: dateKey
+            },
+            { updateStatus: true, onlyPromoteFromUnrecorded: true }
+          );
+          if (didChange) changed = true;
+        });
+      });
+    }
+
+    return changed;
+  }
+
+  function ensureTodayRemindersSnapshot(dateKey = getDateKey(0), cfgOverride = null) {
+    if (!isValidDateKeyFormat(dateKey)) return false;
+    const cfg = cfgOverride || getDailyRemindersConfig();
+    const dueOccs = getDueReminderOccurrencesForDate(cfg, dateKey);
+    const hasStoredDay = Boolean(safeReadStorageJSON('day_v3_' + dateKey, null, d => d && typeof d === 'object' && !Array.isArray(d)));
+    if (!hasStoredDay && dueOccs.length === 0) return false;
+
+    const data = getDayData(dateKey);
+    const doneMap = (data.remindersDone && typeof data.remindersDone === 'object') ? data.remindersDone : {};
+    let changed = false;
+
+    dueOccs.forEach(occ => {
+      const rawState = getReminderOccurrenceState(doneMap, occ.item, occ.time);
+      const status = rawState ? normalizeReminderSnapshotStatus(rawState) : 'unrecorded';
+      const didChange = upsertReminderSnapshotEntry(
+        data,
+        dateKey,
+        {
+          id: occ.item.id,
+          occKey: occ.occKey,
+          title: occ.item.title,
+          time: occ.time,
+          status,
+          date: dateKey
+        },
+        { updateStatus: true, onlyPromoteFromUnrecorded: true }
+      );
+      if (didChange) changed = true;
+    });
+
+    if (syncRemindersDoneIntoSnapshot(data, dateKey, cfg)) {
+      changed = true;
+    }
+
+    if (changed) {
+      const preserveSnap = dateKey !== getDateKey(0);
+      saveDayData(dateKey, data, preserveSnap);
+    }
+    return changed;
+  }
+
+  function ensureHistoricalReminderSnapshotsFromDone(cfgOverride = null) {
+    const dates = safeReadStorageJSON('all_dates_v3', [], Array.isArray).filter(isValidDateKeyFormat);
+    if (!dates.length) return 0;
+    const todayKey = getDateKey(0);
+    const cfg = cfgOverride || getDailyRemindersConfig();
+    let updatedCount = 0;
+
+    dates.forEach(dk => {
+      if (dk >= todayKey) return;
+      const raw = safeReadStorageJSON('day_v3_' + dk, null, d => d && typeof d === 'object' && !Array.isArray(d));
+      if (!raw) return;
+      const doneMap = (raw.remindersDone && typeof raw.remindersDone === 'object' && !Array.isArray(raw.remindersDone))
+        ? raw.remindersDone
+        : null;
+      if (!doneMap || Object.keys(doneMap).length === 0) return;
+      const data = getDayData(dk);
+      if (syncRemindersDoneIntoSnapshot(data, dk, cfg)) {
+        saveDayData(dk, data, true);
+        updatedCount++;
+      }
+    });
+    return updatedCount;
+  }
+
+  function getHistoricalRemindersForDay(dateKey, dayData, cfgOverride = null) {
+    if (!dayData || typeof dayData !== 'object') return [];
+    const cfg = cfgOverride || getDailyRemindersConfig();
+    const working = {
+      remindersDone: (dayData.remindersDone && typeof dayData.remindersDone === 'object' && !Array.isArray(dayData.remindersDone))
+        ? Object.assign({}, dayData.remindersDone)
+        : {},
+      remindersSnapshot: normalizeReminderSnapshotList(dayData.remindersSnapshot, dateKey)
+    };
+    const todayKey = getDateKey(0);
+
+    if (dateKey === todayKey) {
+      const dueOccs = getDueReminderOccurrencesForDate(cfg, dateKey);
+      dueOccs.forEach(occ => {
+        const rawState = getReminderOccurrenceState(working.remindersDone, occ.item, occ.time);
+        upsertReminderSnapshotEntry(
+          working,
+          dateKey,
+          {
+            id: occ.item.id,
+            occKey: occ.occKey,
+            title: occ.item.title,
+            time: occ.time,
+            status: rawState ? normalizeReminderSnapshotStatus(rawState) : 'unrecorded',
+            date: dateKey
+          },
+          { updateStatus: true, onlyPromoteFromUnrecorded: true }
+        );
+      });
+    }
+
+    syncRemindersDoneIntoSnapshot(working, dateKey, cfg);
+    return sortReminderSnapshotEntries(working.remindersSnapshot);
+  }
+
+  function formatReminderStatusDisplay(status) {
+    if (status === 'done') return _tr("✓ Fatto", "✓ Done");
+    if (status === 'snoozed') return _tr("⏰ Rimandato", "⏰ Snoozed");
+    if (status === 'dismissed') return _tr("Ignorato", "Dismissed");
+    return _tr("Non registrato", "Not recorded");
+  }
+
+  function formatReminderSnapshotTitle(entry) {
+    const raw = entry && typeof entry.title === 'string' ? entry.title.trim() : '';
+    return raw || _tr("Promemoria precedente", "Previous reminder");
   }
 
   function getDailyRemindersConfig() {
@@ -7565,6 +8244,8 @@
       const raw = window.AndroidBridge.getPendingDailyReminderDone();
       const arr = JSON.parse(String(raw || '[]'));
       if (!Array.isArray(arr) || !arr.length) return 0;
+      const cfg = getDailyRemindersConfig();
+      const itemsById = new Map(cfg.items.map(it => [String(it.id), it]));
       let applied = 0;
       arr.forEach(entry => {
         if (!entry || !entry.id || !isValidDateKeyFormat(entry.dateKey)) return;
@@ -7574,6 +8255,24 @@
           ? entry.occKey
           : (typeof entry.time === 'string' && entry.time ? getReminderOccurrenceKey(entry.id, entry.time) : String(entry.id));
         d.remindersDone[key] = 'done';
+        const parsed = parseReminderDoneKey(key);
+        const matchedItem = itemsById.get(String(entry.id)) || null;
+        const resolvedTime = (parsed && parsed.time)
+          ? parsed.time
+          : sanitizeTimeHHMM(entry.time, matchedItem && matchedItem.times && matchedItem.times.length === 1 ? matchedItem.times[0] : '');
+        upsertReminderSnapshotEntry(
+          d,
+          entry.dateKey,
+          {
+            id: String(entry.id),
+            occKey: resolvedTime ? getReminderOccurrenceKey(entry.id, resolvedTime) : key,
+            title: matchedItem ? matchedItem.title : '',
+            time: resolvedTime,
+            status: 'done',
+            date: entry.dateKey
+          },
+          { updateStatus: true }
+        );
         saveDayData(entry.dateKey, d, true);
         checkAndRecordDailyRemindersCompletion(entry.dateKey);
         applied++;
@@ -7820,6 +8519,9 @@
     const enabled = inpEnabled ? Boolean(inpEnabled.checked) : true;
     const cfg = getDailyRemindersConfig();
     if (editingDailyReminderId) {
+      // Freeze historical & today snapshots BEFORE mutating title/times/schedule so past entries stay immutable
+      ensureHistoricalReminderSnapshotsFromDone(cfg);
+      ensureTodayRemindersSnapshot(getDateKey(0), cfg);
       const idx = cfg.items.findIndex(it => it.id === editingDailyReminderId);
       if (idx >= 0) {
         cfg.items[idx] = { ...cfg.items[idx], title, time: times[0], times, frequency, weekdays, enabled };
@@ -7837,6 +8539,7 @@
       });
     }
     saveDailyRemindersConfig(cfg);
+    ensureTodayRemindersSnapshot(getDateKey(0), cfg);
     closeDailyReminderEditor();
     renderDailyRemindersCard();
     showToast(_tr("Promemoria salvato 🔔", "Reminder saved 🔔"));
@@ -7844,9 +8547,10 @@
 
   function markDailyReminderAction(itemId, timeHHMM, action) {
     const today = getDateKey(0);
+    const cfg = getDailyRemindersConfig();
+    ensureTodayRemindersSnapshot(today, cfg);
     const data = getDayData(today);
     if (!data.remindersDone || typeof data.remindersDone !== 'object') data.remindersDone = {};
-    const cfg = getDailyRemindersConfig();
     const item = cfg.items.find(it => it.id === itemId);
     const resolvedTime = sanitizeTimeHHMM(timeHHMM, item ? item.time : '09:00');
     const occKey = getReminderOccurrenceKey(itemId, resolvedTime);
@@ -7858,6 +8562,19 @@
       if (item && item.times.length === 1 && data.remindersDone[item.id]) {
         delete data.remindersDone[item.id];
       }
+      upsertReminderSnapshotEntry(
+        data,
+        today,
+        {
+          id: itemId,
+          occKey,
+          title: item ? item.title : '',
+          time: resolvedTime,
+          status: nextDone ? 'done' : 'unrecorded',
+          date: today
+        },
+        { updateStatus: true }
+      );
       saveDayData(today, data);
       if (hasNativeMethod('recordDailyReminderDone')) {
         try { window.AndroidBridge.recordDailyReminderDone(String(itemId), String(resolvedTime), String(today), Boolean(nextDone)); } catch (e) {}
@@ -7872,6 +8589,19 @@
       }
     } else if (action === 'snooze') {
       data.remindersDone[occKey] = 'snoozed';
+      upsertReminderSnapshotEntry(
+        data,
+        today,
+        {
+          id: itemId,
+          occKey,
+          title: item ? item.title : '',
+          time: resolvedTime,
+          status: 'snoozed',
+          date: today
+        },
+        { updateStatus: true }
+      );
       saveDayData(today, data);
       if (hasNativeMethod('snoozeDailyReminder')) {
         try { window.AndroidBridge.snoozeDailyReminder(String(itemId), String(resolvedTime)); } catch (e) {}
@@ -7880,6 +8610,19 @@
       showToast(_tr("Rimandato di 15 minuti ⏰", "Snoozed for 15 minutes ⏰"));
     } else if (action === 'dismiss') {
       data.remindersDone[occKey] = 'dismissed';
+      upsertReminderSnapshotEntry(
+        data,
+        today,
+        {
+          id: itemId,
+          occKey,
+          title: item ? item.title : '',
+          time: resolvedTime,
+          status: 'dismissed',
+          date: today
+        },
+        { updateStatus: true }
+      );
       saveDayData(today, data);
       renderDailyRemindersCard();
       showToast(_tr("Ignorato per oggi", "Dismissed for today"));
@@ -7888,6 +8631,8 @@
 
   function deleteDailyReminder(itemId) {
     const cfg = getDailyRemindersConfig();
+    ensureHistoricalReminderSnapshotsFromDone(cfg);
+    ensureTodayRemindersSnapshot(getDateKey(0), cfg);
     cfg.items = cfg.items.filter(it => it.id !== itemId);
     saveDailyRemindersConfig(cfg);
     renderDailyRemindersCard();
@@ -7898,8 +8643,13 @@
     const cfg = getDailyRemindersConfig();
     const item = cfg.items.find(it => it.id === itemId);
     if (!item) return;
+    ensureHistoricalReminderSnapshotsFromDone(cfg);
+    ensureTodayRemindersSnapshot(getDateKey(0), cfg);
     item.enabled = !item.enabled;
     saveDailyRemindersConfig(cfg);
+    if (item.enabled) {
+      ensureTodayRemindersSnapshot(getDateKey(0), cfg);
+    }
     renderDailyRemindersCard();
   }
 
@@ -7935,6 +8685,9 @@
     if (!listEl) return;
     const cfg = getDailyRemindersConfig();
     const today = getDateKey(0);
+    if (getDueReminderOccurrencesForDate(cfg, today).length > 0) {
+      ensureTodayRemindersSnapshot(today, cfg);
+    }
     const data = getDayData(today);
     const doneMap = (data.remindersDone && typeof data.remindersDone === 'object') ? data.remindersDone : {};
 
@@ -9134,9 +9887,130 @@
     return parts.join(' | ');
   }
 
+  const VALID_RETROACTIVE_MOODS = new Set(['😔 Giù', '😐 Così così', '🙂 Bene', '😄 Ottimo']);
+  let historyEditDateKey = null;
+  let historyEditDraft = {
+    cena: null,
+    umore_mattino: '',
+    umore_pomeriggio: '',
+    umore_sera: ''
+  };
+
+  function formatMealStatusSymbol(val) {
+    if (val === 'green') return '✓';
+    if (val === 'red') return '✗';
+    return '-';
+  }
+
+  function renderHistoryEditModalState() {
+    const dinnerBtns = document.querySelectorAll('#history-edit-dinner-grid .history-dinner-btn');
+    dinnerBtns.forEach(btn => {
+      const raw = btn.getAttribute('data-dinner-val');
+      const val = raw === 'null' ? null : raw;
+      const isSelected = historyEditDraft.cena === val;
+      btn.classList.toggle('selected-green', isSelected && val === 'green');
+      btn.classList.toggle('selected-red', isSelected && val === 'red');
+      btn.classList.toggle('selected-null', isSelected && val === null);
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
+
+    ['mattino', 'pomeriggio', 'sera'].forEach(slot => {
+      const curVal = historyEditDraft['umore_' + slot] || '';
+      const slotEl = document.querySelector(`#history-edit-overlay .history-mood-slot[data-edit-mood-slot="${slot}"]`);
+      if (slotEl) {
+        slotEl.querySelectorAll('.btn-mood').forEach(btn => {
+          const isSel = btn.getAttribute('data-mood') === curVal && curVal !== '';
+          btn.classList.toggle('selected', isSel);
+          btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+        });
+      }
+      const clearBtn = document.getElementById('history-clear-mood-' + slot);
+      if (clearBtn) {
+        clearBtn.hidden = !curVal;
+      }
+    });
+  }
+
+  function openHistoryEditModal(dateKey) {
+    if (!isValidDateKeyFormat(dateKey)) return;
+    const data = getDayData(dateKey);
+    historyEditDateKey = dateKey;
+    historyEditDraft = {
+      cena: sanitizeChoiceValue(data.cena),
+      umore_mattino: VALID_RETROACTIVE_MOODS.has(data.umore_mattino) ? data.umore_mattino : '',
+      umore_pomeriggio: VALID_RETROACTIVE_MOODS.has(data.umore_pomeriggio) ? data.umore_pomeriggio : '',
+      umore_sera: VALID_RETROACTIVE_MOODS.has(data.umore_sera) ? data.umore_sera : ''
+    };
+    const dateLbl = document.getElementById('history-edit-date-label');
+    if (dateLbl) {
+      dateLbl.textContent = formatDisplayDate(dateKey);
+    }
+    renderHistoryEditModalState();
+    const ov = document.getElementById('history-edit-overlay');
+    if (ov) {
+      ov.classList.add('show');
+    }
+  }
+
+  function selectHistoryEditDinner(val) {
+    historyEditDraft.cena = sanitizeChoiceValue(val);
+    renderHistoryEditModalState();
+  }
+
+  function selectHistoryEditMood(slot, moodText) {
+    if (!['mattino', 'pomeriggio', 'sera'].includes(slot)) return;
+    if (!VALID_RETROACTIVE_MOODS.has(moodText)) return;
+    const key = 'umore_' + slot;
+    historyEditDraft[key] = (historyEditDraft[key] === moodText) ? '' : moodText;
+    renderHistoryEditModalState();
+  }
+
+  function clearHistoryEditMood(slot) {
+    if (!['mattino', 'pomeriggio', 'sera'].includes(slot)) return;
+    historyEditDraft['umore_' + slot] = '';
+    renderHistoryEditModalState();
+  }
+
+  function closeHistoryEditModal() {
+    historyEditDateKey = null;
+    const ov = document.getElementById('history-edit-overlay');
+    if (ov) ov.classList.remove('show');
+  }
+
+  async function saveRetroactiveDayEdit() {
+    const dateKey = historyEditDateKey;
+    if (!isValidDateKeyFormat(dateKey)) {
+      closeHistoryEditModal();
+      return;
+    }
+    // Load existing record for the SELECTED dateKey (never today unless selected)
+    // and preserve all other fields & historical configSnapshot untouched.
+    const data = getDayData(dateKey);
+    data.cena = sanitizeChoiceValue(historyEditDraft.cena);
+    data.umore_mattino = VALID_RETROACTIVE_MOODS.has(historyEditDraft.umore_mattino) ? historyEditDraft.umore_mattino : '';
+    data.umore_pomeriggio = VALID_RETROACTIVE_MOODS.has(historyEditDraft.umore_pomeriggio) ? historyEditDraft.umore_pomeriggio : '';
+    data.umore_sera = VALID_RETROACTIVE_MOODS.has(historyEditDraft.umore_sera) ? historyEditDraft.umore_sera : '';
+
+    // preserveExistingSnapshot = true: recalculates savedPercentage using original configSnapshot if present,
+    // without generating notifications, duplicate awards, or artificial streak increments.
+    saveDayData(dateKey, data, true);
+    closeHistoryEditModal();
+
+    openHistory();
+    try { renderStats(); } catch (e) {}
+    if (typeof calSelectedDate === 'string' && calSelectedDate === dateKey) {
+      try { renderCalendar(); } catch (e) {}
+    }
+    if (dateKey === getDateKey(0)) {
+      try { await renderHome(); } catch (e) {}
+    }
+    showToast(_tr("Giornata aggiornata ✓", "Day updated ✓"));
+  }
+
   function openHistory() {
     const container = document.getElementById('history-list');
     container.replaceChildren();
+    const dailyRemCfg = getDailyRemindersConfig();
     const dates = safeReadStorageJSON('all_dates_v3', [], Array.isArray)
       .filter(isValidDateKeyFormat)
       .slice()
@@ -9150,10 +10024,12 @@
       emptyCard.textContent = _tr("Nessuna giornata registrata ancora.", "No days recorded yet.");
       container.appendChild(emptyCard);
     } else {
-      const yesLbl = _tr("Sì", "Yes");
       const brkLbl = _tr("Col", "Brk");
       const lunLbl = _tr("Pra", "Lun");
       const dinLbl = _tr("Cen", "Din");
+      const editBtnText = _tr("✏️ Modifica", "✏️ Edit");
+      const editAriaText = _tr("Modifica questa giornata", "Edit this day");
+      const remTitleText = _tr("🔔 Promemoria", "🔔 Reminders");
       const frag = document.createDocumentFragment();
       dates.forEach(d => {
         const info = getDayData(d);
@@ -9162,22 +10038,81 @@
         const headerSuffix = info.riposo
           ? (_tr("🌿 Giornata di riposo", "🌿 Rest day"))
           : (_tf("Obiettivi: {0}%", "Goals: {0}%", [pct]));
-        const pastoStr = `${brkLbl}: ${info.colazione === 'green' ? '✓' : '✗'} | ${lunLbl}: ${info.pranzo === 'green' ? '✓' : '✗'} | ${dinLbl}: ${info.cena === 'green' ? '✓' : '✗'}${info.merenda === 'green' ? _tr(" | 🍎 Merenda: ✓", " | 🍎 Snack: ✓") : ''}`;
+        const pastoStr = `${brkLbl}: ${formatMealStatusSymbol(info.colazione)} | ${lunLbl}: ${formatMealStatusSymbol(info.pranzo)} | ${dinLbl}: ${formatMealStatusSymbol(info.cena)}${info.merenda === 'green' ? _tr(" | 🍎 Merenda: ✓", " | 🍎 Snack: ✓") : ''}`;
 
         const item = document.createElement('div');
         item.className = 'list-item';
+        item.dataset.historyDate = d;
 
         const content = document.createElement('div');
         content.className = 'list-item-content';
+        content.style.flex = '1';
+        content.style.minWidth = '0';
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'history-item-header';
 
         const dateDiv = document.createElement('div');
         dateDiv.className = 'list-item-date';
         dateDiv.textContent = `${formatDisplayDate(d)} — ${headerSuffix}`;
-        content.appendChild(dateDiv);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'history-edit-btn';
+        editBtn.dataset.historyEditDate = d;
+        editBtn.setAttribute('aria-label', editAriaText);
+        editBtn.textContent = editBtnText;
+        editBtn.addEventListener('click', () => openHistoryEditModal(d));
+
+        headerRow.append(dateDiv, editBtn);
+        content.appendChild(headerRow);
 
         const mealsDiv = document.createElement('div');
+        mealsDiv.dataset.historyMeals = d;
         mealsDiv.textContent = `🍽️ ${pastoStr}`;
         content.appendChild(mealsDiv);
+
+        const dayReminders = getHistoricalRemindersForDay(d, info, dailyRemCfg);
+        if (dayReminders.length > 0) {
+          const remBlock = document.createElement('div');
+          remBlock.className = 'history-reminders-block';
+          remBlock.dataset.historyReminders = d;
+
+          const remTitle = document.createElement('div');
+          remTitle.className = 'history-reminders-title';
+          remTitle.textContent = remTitleText;
+          remBlock.appendChild(remTitle);
+
+          dayReminders.forEach(rem => {
+            const rRow = document.createElement('div');
+            rRow.className = 'history-rem-row';
+            rRow.dataset.reminderId = rem.id;
+            rRow.dataset.reminderStatus = rem.status;
+
+            const rMain = document.createElement('div');
+            rMain.className = 'history-rem-main';
+
+            if (rem.time) {
+              const timeEl = document.createElement('span');
+              timeEl.className = 'history-rem-time';
+              timeEl.textContent = rem.time;
+              rMain.appendChild(timeEl);
+            }
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'history-rem-name';
+            nameEl.textContent = formatReminderSnapshotTitle(rem);
+            rMain.appendChild(nameEl);
+
+            const statusEl = document.createElement('span');
+            statusEl.className = 'history-rem-status status-' + rem.status;
+            statusEl.textContent = formatReminderStatusDisplay(rem.status);
+
+            rRow.append(rMain, statusEl);
+            remBlock.appendChild(rRow);
+          });
+          content.appendChild(remBlock);
+        }
 
         const hPts = getTodayHabitPoints(info);
         if (hPts > 0) {
@@ -9207,6 +10142,7 @@
         }
 
         const moodDiv = document.createElement('div');
+        moodDiv.dataset.historyMood = d;
         moodDiv.style.marginTop = '3px';
         moodDiv.textContent = `${_tr("Umore", "Mood")}: 🌅 ${formatMoodDisplay(info.umore_mattino) || '-'} | ☀️ ${formatMoodDisplay(info.umore_pomeriggio) || '-'} | 🌙 ${formatMoodDisplay(info.umore_sera) || '-'}`;
         content.appendChild(moodDiv);
@@ -9240,9 +10176,10 @@
       return;
     }
     const yesLbl = _tr("Sì", "Yes");
+    const dailyRemCfg = getDailyRemindersConfig();
+    const mealTxt = (v) => (v === 'green' ? yesLbl : (v === 'red' ? 'No' : '-'));
     const lines = dates.map(d => {
       const info = getDayData(d);
-      const cfg = getDayEffectiveConfig(info);
       const pct = calculateDayPercentage(info, d);
       const dayHead = info.riposo ? `${formatDisplayDate(d)} (${_tr("Riposo", "Rest")})` : `${formatDisplayDate(d)} (${pct}%)`;
       const bella = info.cosa_bella ? ` | ${_tr("Cosa bella", "Good thing")}: ${info.cosa_bella}` : '';
@@ -9251,9 +10188,13 @@
       const sleepPart = sleepStr ? ` | ${sleepStr}` : '';
       const hPts = getTodayHabitPoints(info);
       const habPart = hPts > 0 ? ` | ${_tr("Abitudini", "Habits")}: ${hPts}` : '';
+      const dayRem = getHistoricalRemindersForDay(d, info, dailyRemCfg);
+      const remPart = dayRem.length > 0
+        ? ` | ${_tr("Promemoria", "Reminder")}: ` + dayRem.map(r => `${r.time ? r.time + ' ' : ''}${formatReminderSnapshotTitle(r)} (${formatReminderStatusDisplay(r.status)})`).join(', ')
+        : '';
       const mealsLbl = _tr("Col/Pra/Cen", "Brk/Lun/Din");
       const moodLbl = _tr("Umore M/P/S", "Mood M/A/E");
-      return `${dayHead} | ${mealsLbl}: ${info.colazione === 'green' ? yesLbl : 'No'}/${info.pranzo === 'green' ? yesLbl : 'No'}/${info.cena === 'green' ? yesLbl : 'No'}${merendaStr}${habPart}${sleepPart} | ${moodLbl}: ${formatMoodDisplay(info.umore_mattino) || '-'} / ${formatMoodDisplay(info.umore_pomeriggio) || '-'} / ${formatMoodDisplay(info.umore_sera) || '-'}${bella}`;
+      return `${dayHead} | ${mealsLbl}: ${mealTxt(info.colazione)}/${mealTxt(info.pranzo)}/${mealTxt(info.cena)}${merendaStr}${remPart}${habPart}${sleepPart} | ${moodLbl}: ${formatMoodDisplay(info.umore_mattino) || '-'} / ${formatMoodDisplay(info.umore_pomeriggio) || '-'} / ${formatMoodDisplay(info.umore_sera) || '-'}${bella}`;
     });
     shareText(_tr("Riepilogo giornaliero:", "Daily summary:") + "\n\n" + lines.join('\n'));
   }
@@ -9597,9 +10538,14 @@
   function getDayActivitySummaryForCalendar(dateKey, precomputed = null) {
     const day = getDayData(dateKey);
     const hasHabits = getTodayHabitPoints(day) > 0;
+    const hasReminders = Boolean(
+      (Array.isArray(day.remindersSnapshot) && day.remindersSnapshot.length > 0) ||
+      (day.remindersDone && Object.values(day.remindersDone).some(v => v === 'done' || v === 'snoozed' || v === 'dismissed'))
+    );
     const hasTracker = Boolean(
       day.riposo || day.merenda === 'green' || day.sonno_ore != null || day.riposino ||
       hasHabits ||
+      hasReminders ||
       day.colazione !== null || day.pranzo !== null ||
       day.cena !== null ||
       (day.custom && Object.keys(day.custom).length > 0) ||
@@ -9760,6 +10706,39 @@
         chipsWrap.appendChild(chip);
       });
       box.appendChild(chipsWrap);
+    }
+
+    const calReminders = getHistoricalRemindersForDay(dateKey, d);
+    if (calReminders.length > 0) {
+      const remBlock = document.createElement('div');
+      remBlock.className = 'history-reminders-block';
+      remBlock.style.marginBottom = '8px';
+      const remTitle = document.createElement('div');
+      remTitle.className = 'history-reminders-title';
+      remTitle.textContent = _tr("🔔 Promemoria", "🔔 Reminders");
+      remBlock.appendChild(remTitle);
+      calReminders.forEach(rem => {
+        const rRow = document.createElement('div');
+        rRow.className = 'history-rem-row';
+        const rMain = document.createElement('div');
+        rMain.className = 'history-rem-main';
+        if (rem.time) {
+          const timeEl = document.createElement('span');
+          timeEl.className = 'history-rem-time';
+          timeEl.textContent = rem.time;
+          rMain.appendChild(timeEl);
+        }
+        const nameEl = document.createElement('span');
+        nameEl.className = 'history-rem-name';
+        nameEl.textContent = formatReminderSnapshotTitle(rem);
+        rMain.appendChild(nameEl);
+        const statusEl = document.createElement('span');
+        statusEl.className = 'history-rem-status status-' + rem.status;
+        statusEl.textContent = formatReminderStatusDisplay(rem.status);
+        rRow.append(rMain, statusEl);
+        remBlock.appendChild(rRow);
+      });
+      box.appendChild(remBlock);
     }
 
     const sleepStr = formatSleepSummary(d);
@@ -11067,6 +12046,7 @@
     }
 
     if (incDays) {
+      ensureTodayRemindersSnapshot(getDateKey(0));
       const dates = safeReadStorageJSON('all_dates_v3', [], Array.isArray)
         .filter(isValidDateKeyFormat)
         .slice()
@@ -11230,6 +12210,11 @@
         }
       });
       base.remindersDone = cleanRem;
+    }
+    if (Array.isArray(rawDay.remindersSnapshot)) {
+      base.remindersSnapshot = sortReminderSnapshotEntries(
+        normalizeReminderSnapshotList(rawDay.remindersSnapshot, dateKey || '')
+      );
     }
     if (rawDay.merenda === 'green') base.merenda = 'green';
     if (typeof rawDay.riposo === 'boolean') base.riposo = rawDay.riposo;
@@ -11445,10 +12430,26 @@
       if (Array.isArray(cats.days)) {
         const existingDates = new Set(safeReadStorageJSON('all_dates_v3', [], Array.isArray).filter(isValidDateKeyFormat));
         let lastGoalDate = localStorage.getItem('last_success_date_v3') || '';
+        const remCfgForImport = getDailyRemindersConfig();
         cats.days.forEach(item => {
           if (item && isValidDateKeyFormat(item.date) && item.data && typeof item.data === 'object') {
             const prevDay = safeReadStorageJSON('day_v3_' + item.date, null, o => o && typeof o === 'object' && !Array.isArray(o));
             const cleanDay = sanitizeDayRecordFromImport(item.data, item.percentage, item.date);
+            // Non-destructive merge of existing local remindersSnapshot when importing older backups without snapshots
+            if (prevDay && Array.isArray(prevDay.remindersSnapshot) && prevDay.remindersSnapshot.length > 0) {
+              const prevSnaps = normalizeReminderSnapshotList(prevDay.remindersSnapshot, item.date);
+              if (!cleanDay.remindersSnapshot || cleanDay.remindersSnapshot.length === 0) {
+                cleanDay.remindersSnapshot = sortReminderSnapshotEntries(prevSnaps);
+              } else {
+                const mergedList = cleanDay.remindersSnapshot.concat(prevSnaps);
+                cleanDay.remindersSnapshot = sortReminderSnapshotEntries(
+                  normalizeReminderSnapshotList(mergedList, item.date)
+                );
+              }
+            }
+            if (cleanDay.remindersDone && Object.keys(cleanDay.remindersDone).length > 0) {
+              syncRemindersDoneIntoSnapshot(cleanDay, item.date, remCfgForImport);
+            }
             trackWriteJson('day_v3_' + item.date, cleanDay);
             importedDayKeys.push(item.date);
             existingDates.add(item.date);
@@ -11657,17 +12658,21 @@
     }
 
     if (payload.categories.days) {
+      const dailyRemCfg = getDailyRemindersConfig();
       const rows = payload.categories.days.slice().reverse().map(item => {
         const d = item.data;
         const pctLbl = d.riposo ? (_tr("Riposo", "Rest")) : `${item.percentage}%`;
-        const medPart = '';
         const merPart = d.merenda === 'green' ? (_tr(", Merenda ✓", ", Snack ✓")) : '';
         const sleepStr = formatSleepSummary(d);
         const sleepPart = sleepStr ? `, ${escapeHtml(sleepStr)}` : '';
+        const dayRem = getHistoricalRemindersForDay(item.date, d, dailyRemCfg);
+        const remPart = dayRem.length > 0
+          ? `, ${_tr("Promemoria", "Reminder")}: ${dayRem.map(r => escapeHtml(`${r.time ? r.time + ' ' : ''}${formatReminderSnapshotTitle(r)} (${formatReminderStatusDisplay(r.status)})`)).join('; ')}`
+          : '';
         const bella = d.cosa_bella ? ` — <i>${_tr("Cosa bella", "Good thing")}: ${escapeHtml(d.cosa_bella)}</i>` : '';
         const mealsLbl = _tr("Col/Pra/Cen", "Brk/Lun/Din");
         const moodLbl = _tr("Umore", "Mood");
-        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${pctLbl}): ${medPart}${mealsLbl} ${d.colazione === 'green' ? '✓' : '-'}/${d.pranzo === 'green' ? '✓' : '-'}/${d.cena === 'green' ? '✓' : '-'}${merPart}${sleepPart}, ${moodLbl} ${escapeHtml(formatMoodDisplay(d.umore_mattino) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_pomeriggio) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_sera) || '-')}${bella}</li>`;
+        return `<li><b>${escapeHtml(formatDisplayDate(item.date))}</b> (${pctLbl}): ${mealsLbl} ${formatMealStatusSymbol(d.colazione)}/${formatMealStatusSymbol(d.pranzo)}/${formatMealStatusSymbol(d.cena)}${merPart}${remPart}${sleepPart}, ${moodLbl} ${escapeHtml(formatMoodDisplay(d.umore_mattino) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_pomeriggio) || '-')} / ${escapeHtml(formatMoodDisplay(d.umore_sera) || '-')}${bella}</li>`;
       }).join('');
       sections.push(`<h2>📅 ${_tr("Storico giornate", "Daily history")}</h2><ul>${rows || `<li>${_tr("Nessuna giornata registrata", "No days recorded")}</li>`}</ul>`);
     }
@@ -12916,6 +13921,9 @@
     if (typeof stop112CountdownSilent === 'function') {
       stop112CountdownSilent();
     }
+    if (typeof closeHistoryEditModal === 'function') {
+      closeHistoryEditModal();
+    }
     // Wipe any sensitive recovery key currently rendered in DOM before locking
     const revealEl = document.getElementById('pin-generated-recovery-key');
     if (revealEl) revealEl.textContent = '';
@@ -13812,6 +14820,10 @@
       closeEasterEgg();
       return 'handled';
     }
+    if (document.getElementById('history-edit-overlay')?.classList.contains('show')) {
+      closeHistoryEditModal();
+      return 'handled';
+    }
     if (document.getElementById('import-confirm-overlay')?.classList.contains('show')) {
       cancelPendingImport();
       return 'handled';
@@ -13856,6 +14868,8 @@
       ? window.syncNativeDailyReminderDone()
       : 0
   ).finally(() => {
+    try { ensureHistoricalReminderSnapshotsFromDone(); } catch (e) {}
+    try { ensureTodayRemindersSnapshot(getDateKey(0)); } catch (e) {}
     syncNativeDailyReminders();
     renderTipJarExperimentalUI();
   });
