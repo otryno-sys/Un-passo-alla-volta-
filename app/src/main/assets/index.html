@@ -1594,6 +1594,77 @@
       border-color: rgba(159, 224, 194, 0.44);
     }
 
+    /* ATTENZIONE PROGRESSIVA UMORE — CARD DISCRETA INLINE (v2.38) */
+    #mood-care-card[hidden],
+    #diary-reflection-hint[hidden] {
+      display: none !important;
+    }
+    .mood-care-card {
+      background: linear-gradient(180deg, rgba(246, 250, 247, 0.96) 0%, rgba(238, 246, 241, 0.94) 100%);
+      border: 1px solid rgba(92, 131, 116, 0.28);
+      border-left: 4px solid var(--accent);
+      box-shadow: 0 4px 14px rgba(43, 45, 66, 0.06);
+    }
+    .mood-care-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin: 0 0 8px;
+    }
+    .mood-care-body {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text);
+      margin: 0 0 12px;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .mood-care-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mood-care-actions > button {
+      flex: 1 1 130px;
+      min-width: 0;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      border-radius: 12px;
+      margin: 0;
+    }
+    .diary-reflection-hint {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--accent-dark);
+      background: rgba(92, 131, 116, 0.10);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 0 0 10px;
+    }
+    html[data-theme="dark"] .mood-care-card,
+    html[data-sky-phase="night"] .mood-care-card {
+      background: linear-gradient(180deg, rgba(24, 37, 46, 0.92) 0%, rgba(20, 32, 41, 0.94) 100%);
+      border-color: rgba(159, 224, 194, 0.30);
+      border-left-color: #74C69D;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    }
+    html[data-theme="dark"] .mood-care-title,
+    html[data-sky-phase="night"] .mood-care-title {
+      color: #9FE0C2;
+    }
+    html[data-theme="dark"] .mood-care-body,
+    html[data-sky-phase="night"] .mood-care-body {
+      color: #E6EFF4;
+    }
+    html[data-theme="dark"] .diary-reflection-hint,
+    html[data-sky-phase="night"] .diary-reflection-hint {
+      color: #C7F2DD;
+      background: rgba(159, 224, 194, 0.12);
+      border-left-color: #74C69D;
+    }
+
+
 
     /* GUIDA PROGRESSIVA A 7 PASSAGGI */
     .guide-progress-bar-wrap {
@@ -3644,6 +3715,16 @@
       </div>
     </div>
 
+    <!-- ATTENZIONE PROGRESSIVA UMORE (card discreta facoltativa — mai su #home-tab-0) -->
+    <div id="mood-care-card" class="card mood-care-card" role="region" aria-label="Spunto di attenzione sull'umore" data-i18n-managed="1" hidden>
+      <p id="mood-care-title" class="mood-care-title">🌿 Un momento per te</p>
+      <p id="mood-care-body" class="mood-care-body"></p>
+      <div class="mood-care-actions">
+        <button type="button" id="btn-mood-care-diary" class="full-btn btn-primary" onclick="acceptMoodCarePrompt()">📔 Scrivi nel diario</button>
+        <button type="button" id="btn-mood-care-dismiss" class="btn-nav" onclick="dismissMoodCarePrompt()">Magari un'altra volta</button>
+      </div>
+    </div>
+
     </div>
 
     <!-- SCHEDA 2: CURA -->
@@ -4446,6 +4527,7 @@
       <p style="font-size: 0.84rem; color: var(--muted); margin: 0 0 10px;">
         Uno spazio riservato solo a te per scrivere pensieri, emozioni ed esperienze in libertà.
       </p>
+      <p id="diary-reflection-hint" class="diary-reflection-hint" data-i18n-managed="1" hidden></p>
       <input id="input-diary-title" class="text-input" type="text" maxlength="120" placeholder="Titolo o parola chiave (facoltativo)..." style="margin-bottom: 8px;" />
       <textarea id="input-diary-text" placeholder="Scrivi qui tutto quello che senti..."></textarea>
       <div style="display: flex; gap: 8px;">
@@ -7579,6 +7661,16 @@
     if (viewId !== 'view-breathing' && typeof breathRunning !== 'undefined' && breathRunning) {
       stopBreathingExercise(true);
     }
+    if (viewId !== 'view-diary') {
+      if (typeof lastAcceptedMoodCareKey !== 'undefined') {
+        lastAcceptedMoodCareKey = null;
+      }
+      const diaryHintEl = document.getElementById('diary-reflection-hint');
+      if (diaryHintEl) {
+        diaryHintEl.hidden = true;
+        diaryHintEl.textContent = '';
+      }
+    }
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const targetView = document.getElementById(viewId);
     if (targetView) targetView.classList.add('active');
@@ -9078,6 +9170,7 @@
     renderDedication();
     renderTrophyPreview();
     updateHomeLetterBanner();
+    renderMoodCarePrompt();
     renderAlarmUI();
     applyLanguage();
     await refreshVideoCapsuleState();
@@ -9168,6 +9261,482 @@
       };
       showToast(`${_tr("Umore", "Mood")} (${slotNames[slot]}): ${formatMoodDisplay(moodText)}`);
     }
+  }
+
+  // =========================================================================
+  // SISTEMA DI ATTENZIONE PROGRESSIVA DELL'UMORE (v2.38 — solo invito al diario)
+  // =========================================================================
+  const MOOD_CARE_PROMPTS_KEY = 'mood_care_prompts_v1';
+  const MOOD_CARE_THRESHOLD = 7;
+  const MOOD_CARE_SLOTS = ['mattino', 'pomeriggio', 'sera'];
+  const VALID_MOOD_CARE_SCOPES = ['mattino', 'pomeriggio', 'sera', 'general'];
+  const VALID_MOOD_CARE_GENERAL_OUTCOMES = new Set(['dismissed', 'opened_diary']);
+  const VALID_MOOD_CARE_SLOT_OUTCOMES = new Set(['dismissed', 'opened_diary', 'covered_by_general']);
+  let lastAcceptedMoodCareKey = null;
+
+  function isLowMoodValue(val) {
+    return typeof val === 'string' && val.trim() === '😔 Giù';
+  }
+
+  function normalizeStoredMoodValue(val) {
+    return typeof val === 'string' ? val.trim() : '';
+  }
+
+  function isValidCalendarDateKey(dateKey) {
+    if (!isValidDateKeyFormat(dateKey)) return false;
+    const parts = dateKey.split('-').map(Number);
+    const y = parts[0];
+    const m = parts[1];
+    const d = parts[2];
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(y, m - 1, d, 12, 0, 0);
+    return dateToKeyLocal(dt) === dateKey;
+  }
+
+  function compareCalendarDateKeys(a, b) {
+    if (!isValidCalendarDateKey(a) || !isValidCalendarDateKey(b)) return null;
+    const ta = parseDateKeyLocal(a).getTime();
+    const tb = parseDateKeyLocal(b).getTime();
+    if (ta < tb) return -1;
+    if (ta > tb) return 1;
+    return 0;
+  }
+
+  function isDateWithinStreakRange(dateKey, startDate, endDate) {
+    const cmpStart = compareCalendarDateKeys(dateKey, startDate);
+    const cmpEnd = compareCalendarDateKeys(dateKey, endDate);
+    return cmpStart !== null && cmpEnd !== null && cmpStart >= 0 && cmpEnd <= 0;
+  }
+
+  function shiftDateKeyLocal(dateKey, deltaDays) {
+    if (!isValidCalendarDateKey(dateKey)) return '';
+    const [y, m, d] = dateKey.split('-').map(Number);
+    // 12:00 local noon prevents DST spring-forward/fall-back from skipping or duplicating calendar days
+    const dt = new Date(y, (m || 1) - 1, (d || 1) + Number(deltaDays || 0), 12, 0, 0);
+    return dateToKeyLocal(dt);
+  }
+
+  function getRecordedDatesSetForMoodCare() {
+    const raw = safeReadStorageJSON('all_dates_v3', [], Array.isArray);
+    return new Set(raw.filter(isValidCalendarDateKey));
+  }
+
+  function readSlotMoodForDate(dateKey, slot, recordedDatesSet) {
+    if (!isValidCalendarDateKey(dateKey) || !recordedDatesSet || !recordedDatesSet.has(dateKey)) {
+      return '';
+    }
+    const raw = safeReadStorageJSON('day_v3_' + dateKey, null, d => d && typeof d === 'object' && !Array.isArray(d));
+    if (!raw) return '';
+    return normalizeStoredMoodValue(raw['umore_' + slot]);
+  }
+
+  function computeLowMoodStreakForSlot(slot, todayKey = getDateKey(0), recordedDatesSet = null) {
+    if (!MOOD_CARE_SLOTS.includes(slot) || !isValidCalendarDateKey(todayKey)) {
+      return { slot, count: 0, startDate: null, endDate: null, active: false };
+    }
+    const datesSet = recordedDatesSet || getRecordedDatesSetForMoodCare();
+    const todayVal = readSlotMoodForDate(todayKey, slot, datesSet);
+
+    let anchorDate = null;
+    if (todayVal !== '') {
+      if (!isLowMoodValue(todayVal)) {
+        return { slot, count: 0, startDate: null, endDate: null, active: false };
+      }
+      anchorDate = todayKey;
+    } else {
+      // Intra-day grace strictly limited to yesterday when today's slot is not yet recorded.
+      // Never adds an artificial day; a missing yesterday breaks the streak immediately.
+      const yesterdayKey = shiftDateKeyLocal(todayKey, -1);
+      const yesterdayVal = readSlotMoodForDate(yesterdayKey, slot, datesSet);
+      if (!isLowMoodValue(yesterdayVal)) {
+        return { slot, count: 0, startDate: null, endDate: null, active: false };
+      }
+      anchorDate = yesterdayKey;
+    }
+
+    let count = 0;
+    let startDate = null;
+    let cursor = anchorDate;
+    const maxWalkDays = 3660;
+    for (let i = 0; i < maxWalkDays; i++) {
+      const val = readSlotMoodForDate(cursor, slot, datesSet);
+      if (!isLowMoodValue(val)) break;
+      count++;
+      startDate = cursor;
+      cursor = shiftDateKeyLocal(cursor, -1);
+    }
+
+    return {
+      slot,
+      count,
+      startDate,
+      endDate: count > 0 ? anchorDate : null,
+      active: count >= MOOD_CARE_THRESHOLD
+    };
+  }
+
+  function buildGeneralMoodCareEpisodeKey(activeSlots, streaks) {
+    // Strictly includes ONLY the actually active slots (>= 7 consecutive days) and their startDates.
+    // Changes to an inactive third slot never mutate the episode key of the active slots.
+    return MOOD_CARE_SLOTS
+      .filter(s => activeSlots.includes(s) && streaks[s] && isValidCalendarDateKey(streaks[s].startDate))
+      .map(s => `${s}:${streaks[s].startDate}`)
+      .join('|');
+  }
+
+  function evaluateLowMoodPatterns(todayKey = getDateKey(0)) {
+    const datesSet = getRecordedDatesSetForMoodCare();
+    const streaks = {
+      mattino: computeLowMoodStreakForSlot('mattino', todayKey, datesSet),
+      pomeriggio: computeLowMoodStreakForSlot('pomeriggio', todayKey, datesSet),
+      sera: computeLowMoodStreakForSlot('sera', todayKey, datesSet)
+    };
+    const activeSlots = MOOD_CARE_SLOTS.filter(s => streaks[s].active);
+    let candidate = null;
+    if (activeSlots.length === 1) {
+      const s = activeSlots[0];
+      candidate = {
+        scope: s,
+        activeSlots: [s],
+        episodeKey: streaks[s].startDate,
+        count: streaks[s].count,
+        startDate: streaks[s].startDate,
+        endDate: streaks[s].endDate
+      };
+    } else if (activeSlots.length >= 2) {
+      const generalKey = buildGeneralMoodCareEpisodeKey(activeSlots, streaks);
+      if (generalKey) {
+        const sortedStarts = activeSlots
+          .map(s => streaks[s].startDate)
+          .filter(isValidCalendarDateKey)
+          .sort((a, b) => compareCalendarDateKeys(a, b) || 0);
+        const sortedEnds = activeSlots
+          .map(s => streaks[s].endDate)
+          .filter(isValidCalendarDateKey)
+          .sort((a, b) => compareCalendarDateKeys(a, b) || 0);
+        candidate = {
+          scope: 'general',
+          activeSlots: activeSlots.slice(),
+          episodeKey: generalKey,
+          count: Math.max(...activeSlots.map(s => streaks[s].count)),
+          startDate: sortedStarts[0] || null,
+          endDate: sortedEnds.length ? sortedEnds[sortedEnds.length - 1] : null
+        };
+      }
+    }
+    return { streaks, activeSlots, candidate };
+  }
+
+  function createEmptyMoodCarePromptsState() {
+    return {
+      version: 1,
+      episodes: {
+        mattino: null,
+        pomeriggio: null,
+        sera: null,
+        general: null
+      }
+    };
+  }
+
+  function sanitizeMoodCareEpisodeRecord(raw, scope) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (!VALID_MOOD_CARE_SCOPES.includes(scope)) return null;
+    const rawKey = typeof raw.episodeKey === 'string' ? raw.episodeKey.trim() : '';
+    if (!rawKey || rawKey.length > 120) return null;
+
+    let normalizedKey = '';
+    if (scope === 'general') {
+      const parts = rawKey.split('|');
+      if (parts.length < 2 || parts.length > 3) return null;
+      const bySlot = Object.create(null);
+      for (let i = 0; i < parts.length; i++) {
+        const m = /^(mattino|pomeriggio|sera):(\d{4}-\d{2}-\d{2})$/.exec(parts[i]);
+        if (!m || bySlot[m[1]] || !isValidCalendarDateKey(m[2])) return null;
+        bySlot[m[1]] = m[2];
+      }
+      normalizedKey = MOOD_CARE_SLOTS
+        .filter(s => Boolean(bySlot[s]))
+        .map(s => `${s}:${bySlot[s]}`)
+        .join('|');
+      if (!normalizedKey) return null;
+    } else {
+      if (!isValidCalendarDateKey(rawKey)) return null;
+      normalizedKey = rawKey;
+    }
+
+    const allowedOutcomes = scope === 'general'
+      ? VALID_MOOD_CARE_GENERAL_OUTCOMES
+      : VALID_MOOD_CARE_SLOT_OUTCOMES;
+    if (typeof raw.outcome !== 'string' || !allowedOutcomes.has(raw.outcome)) {
+      return null;
+    }
+
+    const handledAtDate = isValidCalendarDateKey(raw.handledAtDate) ? raw.handledAtDate : '';
+    return { episodeKey: normalizedKey, outcome: raw.outcome, handledAtDate };
+  }
+
+  function sanitizeMoodCarePromptsState(raw) {
+    const base = createEmptyMoodCarePromptsState();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+    const rawEps = (raw.episodes && typeof raw.episodes === 'object' && !Array.isArray(raw.episodes))
+      ? raw.episodes
+      : null;
+    if (!rawEps) return base;
+    VALID_MOOD_CARE_SCOPES.forEach(scope => {
+      base.episodes[scope] = sanitizeMoodCareEpisodeRecord(rawEps[scope], scope);
+    });
+    return base;
+  }
+
+  function getMoodCarePromptsState() {
+    const raw = safeReadStorageJSON(MOOD_CARE_PROMPTS_KEY, null, v => v && typeof v === 'object' && !Array.isArray(v));
+    return sanitizeMoodCarePromptsState(raw);
+  }
+
+  function saveMoodCarePromptsState(state) {
+    const clean = sanitizeMoodCarePromptsState(state);
+    return safeWriteStorageJSON(MOOD_CARE_PROMPTS_KEY, clean);
+  }
+
+  function parseGeneralEpisodeSlotsMap(episodeKey) {
+    if (typeof episodeKey !== 'string' || !episodeKey) return null;
+    const map = Object.create(null);
+    const parts = episodeKey.split('|');
+    if (parts.length < 2 || parts.length > 3) return null;
+    for (let i = 0; i < parts.length; i++) {
+      const m = /^(mattino|pomeriggio|sera):(\d{4}-\d{2}-\d{2})$/.exec(parts[i]);
+      if (!m || map[m[1]] || !isValidCalendarDateKey(m[2])) return null;
+      map[m[1]] = m[2];
+    }
+    return map;
+  }
+
+  function isSlotStreakHandled(slotRec, streak) {
+    if (!slotRec || !streak || !streak.active) return false;
+    if (!isValidCalendarDateKey(streak.startDate) || !isValidCalendarDateKey(streak.endDate)) return false;
+    if (slotRec.episodeKey === streak.startDate) return true;
+    if (isValidCalendarDateKey(slotRec.handledAtDate)) {
+      if (isDateWithinStreakRange(slotRec.handledAtDate, streak.startDate, streak.endDate)) {
+        return true;
+      }
+      // Intra-day grace case: proposal handled on date T while streak ended on T-1 (today still empty),
+      // followed by a retroactive start-boundary edit that keeps endDate === T-1.
+      const graceDayBefore = shiftDateKeyLocal(slotRec.handledAtDate, -1);
+      if (
+        isValidCalendarDateKey(graceDayBefore) &&
+        compareCalendarDateKeys(streak.endDate, graceDayBefore) === 0 &&
+        isDateWithinStreakRange(graceDayBefore, streak.startDate, streak.endDate)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isMoodCareProposalHandled(state, candidate, streaks) {
+    if (!state || !state.episodes || !candidate) return false;
+    const genRec = state.episodes.general;
+    const genRecSlots = genRec ? parseGeneralEpisodeSlotsMap(genRec.episodeKey) : null;
+    const isSlotCovered = (slot) => {
+      const st = streaks && streaks[slot];
+      if (!st || !st.active) return false;
+      if (isSlotStreakHandled(state.episodes[slot], st)) return true;
+      if (genRec && genRecSlots && genRecSlots[slot]) {
+        return isSlotStreakHandled(
+          { episodeKey: genRecSlots[slot], outcome: 'covered_by_general', handledAtDate: genRec.handledAtDate },
+          st
+        );
+      }
+      return false;
+    };
+
+    if (candidate.scope === 'general') {
+      if (genRec && genRec.episodeKey === candidate.episodeKey) return true;
+      if (
+        Array.isArray(candidate.activeSlots) &&
+        candidate.activeSlots.length >= 2 &&
+        candidate.activeSlots.every(isSlotCovered)
+      ) {
+        return true;
+      }
+      return false;
+    }
+    return isSlotCovered(candidate.scope);
+  }
+
+  function resolvePendingMoodCareProposal(todayKey = getDateKey(0)) {
+    const evalRes = evaluateLowMoodPatterns(todayKey);
+    const { streaks, activeSlots, candidate } = evalRes;
+    if (!candidate) {
+      return { streaks, activeSlots, proposal: null };
+    }
+    const state = getMoodCarePromptsState();
+    if (isMoodCareProposalHandled(state, candidate, streaks)) {
+      return { streaks, activeSlots, proposal: null };
+    }
+    return { streaks, activeSlots, proposal: candidate };
+  }
+
+  function getMoodCareCopy(scope) {
+    const title = _tr("🌿 Un momento per te", "🌿 A quiet moment for you");
+    const diaryBtn = _tr("📔 Scrivi nel diario", "📔 Write in diary");
+    const dismissBtn = _tr("Magari un'altra volta", "Maybe another time");
+
+    if (scope === 'mattino') {
+      return {
+        title,
+        diaryBtn,
+        dismissBtn,
+        body: _tr(
+          "Abbiamo notato che ultimamente le mattine sembrano essere un po' difficili.\n\nA volte può essere utile fermarsi e provare a capire cosa stiamo vivendo.\n\nTi andrebbe di dedicare qualche minuto al diario per raccontare come ti senti al mattino?",
+          "We noticed that mornings seem to have been a bit harder lately.\n\nSometimes it can help to pause and reflect on what you're going through.\n\nWould you like to spend a few minutes in your diary writing about how you feel in the morning?"
+        ),
+        suggestedTitle: _tr("Come mi sento al mattino", "How I feel in the morning"),
+        reflectionHint: _tr(
+          "Spunto facoltativo: se ti va, racconta con calma cosa stai vivendo al mattino.",
+          "Optional prompt: if you feel like it, take a quiet moment to write about what your mornings have been like."
+        )
+      };
+    }
+    if (scope === 'pomeriggio') {
+      return {
+        title,
+        diaryBtn,
+        dismissBtn,
+        body: _tr(
+          "Abbiamo notato che ultimamente i pomeriggi sembrano essere un po' difficili.\n\nA volte può essere utile fermarsi e provare a capire cosa stiamo vivendo.\n\nTi andrebbe di dedicare qualche minuto al diario per raccontare come ti senti nel pomeriggio?",
+          "We noticed that afternoons seem to have been a bit harder lately.\n\nSometimes it can help to pause and reflect on what you're going through.\n\nWould you like to spend a few minutes in your diary writing about how you feel in the afternoon?"
+        ),
+        suggestedTitle: _tr("Come mi sento nel pomeriggio", "How I feel in the afternoon"),
+        reflectionHint: _tr(
+          "Spunto facoltativo: se ti va, racconta con calma cosa stai vivendo nel pomeriggio.",
+          "Optional prompt: if you feel like it, take a quiet moment to write about what your afternoons have been like."
+        )
+      };
+    }
+    if (scope === 'sera') {
+      return {
+        title,
+        diaryBtn,
+        dismissBtn,
+        body: _tr(
+          "Abbiamo notato che ultimamente le sere sembrano essere un po' difficili.\n\nA volte può essere utile fermarsi e provare a capire cosa stiamo vivendo.\n\nTi andrebbe di dedicare qualche minuto al diario per raccontare come ti senti la sera?",
+          "We noticed that evenings seem to have been a bit harder lately.\n\nSometimes it can help to pause and reflect on what you're going through.\n\nWould you like to spend a few minutes in your diary writing about how you feel in the evening?"
+        ),
+        suggestedTitle: _tr("Come mi sento la sera", "How I feel in the evening"),
+        reflectionHint: _tr(
+          "Spunto facoltativo: se ti va, racconta con calma cosa stai vivendo la sera.",
+          "Optional prompt: if you feel like it, take a quiet moment to write about what your evenings have been like."
+        )
+      };
+    }
+    return {
+      title,
+      diaryBtn,
+      dismissBtn,
+      body: _tr(
+        "Abbiamo notato che negli ultimi giorni diversi momenti della giornata sembrano essere stati un po' più faticosi.\n\nA volte può essere utile fermarsi e mettere nero su bianco quello che stiamo attraversando.\n\nTi andrebbe di dedicare qualche minuto al diario per raccontare come stai vivendo questo periodo?",
+        "We noticed that over the past few days, several parts of the day seem to have felt a bit heavier.\n\nSometimes it can help to pause and put into words what you're going through.\n\nWould you like to spend a few minutes in your diary writing about how you're experiencing this period?"
+      ),
+      suggestedTitle: _tr("Come sto vivendo questo periodo", "How I'm experiencing this period"),
+      reflectionHint: _tr(
+        "Spunto facoltativo: se ti va, racconta con calma come stai vivendo questo periodo.",
+        "Optional prompt: if you feel like it, take a quiet moment to write about how you're experiencing this period."
+      )
+    };
+  }
+
+  function renderMoodCarePrompt(todayKey = getDateKey(0)) {
+    const card = document.getElementById('mood-care-card');
+    if (!card) return null;
+    const { proposal } = resolvePendingMoodCareProposal(todayKey);
+    if (!proposal) {
+      card.hidden = true;
+      delete card.dataset.moodCareScope;
+      delete card.dataset.moodCareEpisodeKey;
+      return null;
+    }
+    const copy = getMoodCareCopy(proposal.scope);
+    const titleEl = document.getElementById('mood-care-title');
+    const bodyEl = document.getElementById('mood-care-body');
+    const diaryBtn = document.getElementById('btn-mood-care-diary');
+    const dismissBtn = document.getElementById('btn-mood-care-dismiss');
+    if (titleEl) titleEl.textContent = copy.title;
+    if (bodyEl) bodyEl.textContent = copy.body;
+    if (diaryBtn) diaryBtn.textContent = copy.diaryBtn;
+    if (dismissBtn) dismissBtn.textContent = copy.dismissBtn;
+    card.dataset.moodCareScope = proposal.scope;
+    card.dataset.moodCareEpisodeKey = proposal.episodeKey;
+    card.hidden = false;
+    return proposal;
+  }
+
+  function recordMoodCareOutcome(proposal, streaks, outcome, todayKey = getDateKey(0)) {
+    if (!proposal) return false;
+    const allowedOutcomes = proposal.scope === 'general'
+      ? VALID_MOOD_CARE_GENERAL_OUTCOMES
+      : VALID_MOOD_CARE_SLOT_OUTCOMES;
+    if (!allowedOutcomes.has(outcome)) return false;
+    const safeTodayKey = isValidCalendarDateKey(todayKey) ? todayKey : getDateKey(0);
+    const state = getMoodCarePromptsState();
+    if (proposal.scope === 'general') {
+      state.episodes.general = {
+        episodeKey: proposal.episodeKey,
+        outcome,
+        handledAtDate: safeTodayKey
+      };
+      (proposal.activeSlots || []).forEach(slot => {
+        if (MOOD_CARE_SLOTS.includes(slot) && streaks && streaks[slot] && isValidCalendarDateKey(streaks[slot].startDate)) {
+          state.episodes[slot] = {
+            episodeKey: streaks[slot].startDate,
+            outcome: 'covered_by_general',
+            handledAtDate: safeTodayKey
+          };
+        }
+      });
+    } else if (MOOD_CARE_SLOTS.includes(proposal.scope)) {
+      state.episodes[proposal.scope] = {
+        episodeKey: proposal.episodeKey,
+        outcome,
+        handledAtDate: safeTodayKey
+      };
+    }
+    return saveMoodCarePromptsState(state);
+  }
+
+  function dismissMoodCarePrompt(todayKey = getDateKey(0)) {
+    const { proposal, streaks } = resolvePendingMoodCareProposal(todayKey);
+    if (proposal) {
+      recordMoodCareOutcome(proposal, streaks, 'dismissed', todayKey);
+    }
+    renderMoodCarePrompt(todayKey);
+  }
+
+  function acceptMoodCarePrompt(todayKey = getDateKey(0)) {
+    const { proposal, streaks } = resolvePendingMoodCareProposal(todayKey);
+    if (!proposal) {
+      // Idempotent: if already handled (e.g. rapid double-tap), keep card hidden
+      // and never call openDiary() without options (which would wipe title/hint).
+      renderMoodCarePrompt(todayKey);
+      return false;
+    }
+    const diaryView = document.getElementById('view-diary');
+    const acceptSignature = `${proposal.scope}:${proposal.episodeKey}`;
+    if (diaryView && diaryView.classList.contains('active') && lastAcceptedMoodCareKey === acceptSignature) {
+      renderMoodCarePrompt(todayKey);
+      return false;
+    }
+    const copy = getMoodCareCopy(proposal.scope);
+    const saved = recordMoodCareOutcome(proposal, streaks, 'opened_diary', todayKey);
+    lastAcceptedMoodCareKey = acceptSignature;
+    renderMoodCarePrompt(todayKey);
+    openDiary({
+      suggestedTitle: copy.suggestedTitle,
+      reflectionHint: copy.reflectionHint
+    });
+    return saved;
   }
 
   function hasNativeBridge() {
@@ -10003,6 +10572,8 @@
     }
     if (dateKey === getDateKey(0)) {
       try { await renderHome(); } catch (e) {}
+    } else {
+      try { renderMoodCarePrompt(); } catch (e) {}
     }
     showToast(_tr("Giornata aggiornata ✓", "Day updated ✓"));
   }
@@ -11346,11 +11917,27 @@
   let pendingDeleteDiaryId = null;
   let diarySortNewestFirst = true;
 
-  function openDiary() {
+  function openDiary(options = null) {
     cancelDiaryEdit();
     pendingDeleteDiaryId = null;
     renderDiaryList();
     showView('view-diary');
+    if (options && typeof options === 'object') {
+      const titleInput = document.getElementById('input-diary-title');
+      const textInput = document.getElementById('input-diary-text');
+      const hintEl = document.getElementById('diary-reflection-hint');
+      if (titleInput && typeof options.suggestedTitle === 'string' && options.suggestedTitle.trim()) {
+        titleInput.value = options.suggestedTitle.trim().slice(0, 120);
+      }
+      if (hintEl && typeof options.reflectionHint === 'string' && options.reflectionHint.trim()) {
+        hintEl.textContent = options.reflectionHint.trim();
+        hintEl.hidden = false;
+      }
+      if (textInput) {
+        textInput.value = '';
+        textInput.focus();
+      }
+    }
   }
 
   function toggleDiarySort() {
@@ -11404,6 +11991,11 @@
     if (!saveFreeDiaryEntries(entries)) return;
     titleInput.value = '';
     textInput.value = '';
+    const hintEl = document.getElementById('diary-reflection-hint');
+    if (hintEl) {
+      hintEl.hidden = true;
+      hintEl.textContent = '';
+    }
     renderDiaryList();
     showToast(_tr("Pagina salvata nel tuo diario 📔", "Page saved to your diary 📔"));
   }
@@ -11412,6 +12004,11 @@
     const entry = getFreeDiaryEntries().find(e => e.id === id);
     if (!entry) return;
     editingDiaryId = id;
+    const hintEl = document.getElementById('diary-reflection-hint');
+    if (hintEl) {
+      hintEl.hidden = true;
+      hintEl.textContent = '';
+    }
     document.getElementById('diary-form-title').textContent = _tr("✏️ Modifica pagina di diario", "✏️ Edit diary page");
     document.getElementById('input-diary-title').value = entry.title || '';
     document.getElementById('input-diary-text').value = entry.text || '';
@@ -11423,6 +12020,11 @@
 
   function cancelDiaryEdit() {
     editingDiaryId = null;
+    const hintEl = document.getElementById('diary-reflection-hint');
+    if (hintEl) {
+      hintEl.hidden = true;
+      hintEl.textContent = '';
+    }
     document.getElementById('diary-form-title').textContent = _tr("📔 Diario libero", "📔 Free diary");
     document.getElementById('input-diary-title').value = '';
     document.getElementById('input-diary-text').value = '';
@@ -12035,6 +12637,7 @@
         dailyRemindersCompletedDays: getDailyRemindersCompletedDays(),
         personalHabits: getPersonalHabitsList(),
         moodReminderTimes: getMoodReminderTimes(),
+        moodCarePrompts: getMoodCarePromptsState(),
         appVariant: isExperimentalBuild() ? 'experimental' : 'official',
         language: getLang(),
         autoLockTimeoutSec: getAutoLockTimeoutSec(),
@@ -12406,6 +13009,11 @@
           trackWriteJson(PERSONAL_HABITS_KEY, cleanHabits);
         }
         if (p.moodReminderTimes && typeof p.moodReminderTimes === 'object') saveMoodReminderTimes(p.moodReminderTimes);
+        if (p.moodCarePrompts && typeof p.moodCarePrompts === 'object' && !Array.isArray(p.moodCarePrompts)) {
+          trackWriteJson(MOOD_CARE_PROMPTS_KEY, sanitizeMoodCarePromptsState(p.moodCarePrompts));
+        } else {
+          trackWriteJson(MOOD_CARE_PROMPTS_KEY, createEmptyMoodCarePromptsState());
+        }
         if (typeof p.language === 'string') {
           const rawLang = p.language.trim().toLowerCase();
           const validLang = (window.AppI18n && typeof window.AppI18n.normalizeCode === 'function')
