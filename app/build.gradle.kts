@@ -11,8 +11,8 @@ android {
         applicationId = "com.unpassoallavolta.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "2.38"
+        versionCode = 39
+        versionName = "2.39"
     }
 
     buildFeatures {

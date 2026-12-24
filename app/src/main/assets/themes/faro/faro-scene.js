@@ -141,6 +141,10 @@
     return root && root.FaroCities ? root.FaroCities : null;
   }
 
+  function getChristmasSleigh() {
+    return root && root.ChristmasSleighEasterEgg ? root.ChristmasSleighEasterEgg : null;
+  }
+
   function getStorage() {
     return root && root.localStorage ? root.localStorage : null;
   }
@@ -1016,6 +1020,10 @@
   function unmountSceneMedia() {
     const doc = getDoc();
     if (!doc) return;
+    const sleigh = getChristmasSleigh();
+    if (sleigh && typeof sleigh.removeSleigh === 'function') {
+      sleigh.removeSleigh(doc, 'faro-christmas-sleigh');
+    }
     const layer = doc.getElementById('faro-scene-layer');
     if (layer) {
       if (typeof layer.querySelectorAll === 'function') {
@@ -1090,7 +1098,11 @@
   // ---------------------------------------------------------------------------
   function computeEffectiveVisualState(nowInput) {
     const astro = getAstro();
-    const nowDate = nowInput !== undefined ? nowInput : Date.now();
+    const sleigh = getChristmasSleigh();
+    const sleighOverride = (nowInput === undefined && sleigh && typeof sleigh.getTestDate === 'function')
+      ? sleigh.getTestDate()
+      : null;
+    const nowDate = nowInput !== undefined ? nowInput : (sleighOverride || Date.now());
     const loc = resolveActiveLocation();
     const skyMode = getSkyMode();
 
@@ -1259,6 +1271,7 @@
         beamOpacity,
         lanternOpacity
       },
+      effectiveDateMs: nowDate instanceof Date ? nowDate.getTime() : Number(nowDate),
       realAstro
     };
   }
@@ -1338,6 +1351,18 @@
     const moonHaloEl = doc.getElementById('faro-moon-halo');
     if (moonHaloEl) {
       moonHaloEl.setAttribute('opacity', state.skyPhase === 'day' ? '0.18' : '1');
+    }
+
+    const sleigh = getChristmasSleigh();
+    if (sleigh && typeof sleigh.syncSleigh === 'function') {
+      sleigh.syncSleigh({
+        doc,
+        container: doc.getElementById('faro-celestial-layer'),
+        themeId: 'faro',
+        elementId: 'faro-christmas-sleigh',
+        date: Number.isFinite(state.effectiveDateMs) ? new Date(state.effectiveDateMs) : undefined,
+        skyPhase: state.skyPhase
+      });
     }
 
     const metaTheme = doc.querySelector('meta[name="theme-color"]');

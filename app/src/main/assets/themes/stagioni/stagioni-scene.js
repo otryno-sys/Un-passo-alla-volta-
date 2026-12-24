@@ -124,6 +124,10 @@
     return root && root.StagioniPalettes ? root.StagioniPalettes : null;
   }
 
+  function getChristmasSleigh() {
+    return root && root.ChristmasSleighEasterEgg ? root.ChristmasSleighEasterEgg : null;
+  }
+
   function clamp(v, min, max) {
     if (!Number.isFinite(v)) return min;
     return Math.min(max, Math.max(min, v));
@@ -399,9 +403,13 @@
    * Calcola lo snapshot completo dei due motori + astri Sole/Luna + percorsi WebP + palette.
    */
   function computeState(customDate) {
+    const sleighMod = getChristmasSleigh();
+    const sleighTestDate = (sleighMod && typeof sleighMod.getTestDate === 'function')
+      ? sleighMod.getTestDate()
+      : null;
     const now = customDate instanceof Date
       ? customDate
-      : (testClockDate instanceof Date ? testClockDate : new Date());
+      : (testClockDate instanceof Date ? testClockDate : (sleighTestDate || new Date()));
     const location = readSharedLocation();
     const astroSnap = computeAstroSnapshot(now, location);
     const skyPhase = computeCircadianPhase(now, astroSnap);
@@ -607,6 +615,10 @@
     closeMoonInfoPanel();
     const doc = getDoc();
     if (doc) {
+      const sleigh = getChristmasSleigh();
+      if (sleigh && typeof sleigh.removeSleigh === 'function') {
+        sleigh.removeSleigh(doc, 'stagioni-christmas-sleigh');
+      }
       const layer = doc.getElementById('stagioni-scene-layer');
       if (layer) {
         layer.innerHTML = '';
@@ -833,6 +845,19 @@
 
     updatePhotoLayers(doc, snap);
     updateCelestialLayer(doc, snap);
+
+    const sleigh = getChristmasSleigh();
+    if (sleigh && typeof sleigh.syncSleigh === 'function') {
+      sleigh.syncSleigh({
+        doc: doc,
+        container: doc.getElementById('stagioni-celestial-layer'),
+        themeId: 'stagioni',
+        elementId: 'stagioni-christmas-sleigh',
+        date: Number.isFinite(snap.timestampMs) ? new Date(snap.timestampMs) : undefined,
+        skyPhase: snap.skyPhase
+      });
+    }
+
     updateTab0StagioniLabel(doc, snap.season.dominantSeason);
 
     if (snap.palette) {

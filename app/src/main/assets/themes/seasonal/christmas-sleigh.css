@@ -1,0 +1,96 @@
+/* ============================================================================
+   Un Passo Alla Volta — Easter Egg Natalizio «Slitta di Babbo Natale»
+   Foglio stile isolato e reversibile.
+
+   Vincoli rigorosi:
+   - Visibile ESCLUSIVAMENTE sotto html[data-visual-theme="faro"] e
+     html[data-visual-theme="stagioni"].
+   - Il tema «La Radice» rimane completamente invariato (display: none).
+   - Slitta ferma nel cielo: nessuna animazione di volo né traslazione.
+   - Proporzioni dell'immagine originale 1080x284 preservate senza deformazioni.
+   - pointer-events: none e collocazione nei layer cielo (z-index sotto UI e controlli).
+   ============================================================================ */
+
+.christmas-sleigh-el {
+  display: none;
+  position: absolute;
+  height: auto;
+  aspect-ratio: 1080 / 284;
+  max-width: calc(100vw - 32px);
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: none !important;
+  transition: none;
+  z-index: 1;
+}
+
+/* --- Il Faro (all'interno di #faro-celestial-layer, dietro paesaggio/faro e dietro tutta la UI) --- */
+html[data-visual-theme="faro"] .christmas-sleigh-faro {
+  display: block;
+  left: 44%;
+  top: max(124px, 21.5dvh);
+  width: clamp(164px, 56vw, 276px);
+  transform: translateX(-50%);
+  opacity: 0.94;
+  filter:
+    drop-shadow(0 0 5px rgba(212, 236, 255, 0.50))
+    drop-shadow(0 0 14px rgba(164, 210, 248, 0.24));
+}
+
+/* --- Le Stagioni (all'interno di #stagioni-celestial-layer, sopra l'orizzonte, dietro scrim e UI) --- */
+html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni {
+  display: block;
+  left: 50%;
+  top: max(124px, 21dvh);
+  width: clamp(164px, 56vw, 276px);
+  transform: translateX(-50%);
+  opacity: 0.94;
+  filter:
+    drop-shadow(0 0 5px rgba(212, 236, 255, 0.50))
+    drop-shadow(0 0 14px rgba(164, 210, 248, 0.24));
+}
+
+/* Adattamento discreto del bordo luminoso se l'utente ha forzato Giorno/Alba/Tramonto nella finestra natalizia */
+html[data-visual-theme="faro"] .christmas-sleigh-faro[data-sky-phase="day"],
+html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni[data-sky-phase="day"] {
+  opacity: 0.88;
+  filter: drop-shadow(0 1px 4px rgba(12, 24, 44, 0.24));
+}
+
+html[data-visual-theme="faro"] .christmas-sleigh-faro[data-sky-phase="dawn"],
+html[data-visual-theme="faro"] .christmas-sleigh-faro[data-sky-phase="dusk"],
+html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni[data-sky-phase="dawn"],
+html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni[data-sky-phase="dusk"] {
+  opacity: 0.92;
+  filter:
+    drop-shadow(0 0 4px rgba(235, 224, 212, 0.36))
+    drop-shadow(0 0 10px rgba(20, 34, 58, 0.24));
+}
+
+/* Schermi molto stretti (<= 340px, es. 320x713) */
+@media (max-width: 340px) {
+  html[data-visual-theme="faro"] .christmas-sleigh-faro {
+    left: 46%;
+    width: clamp(148px, 60vw, 198px);
+  }
+  html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni {
+    left: 50%;
+    width: clamp(148px, 60vw, 198px);
+  }
+}
+
+/* Orientamento orizzontale / display compatti in altezza: fascia cielo libera sotto saluto e sopra orizzonte */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-visual-theme="faro"] .christmas-sleigh-faro {
+    left: 36%;
+    top: max(136px, 38dvh);
+    width: clamp(134px, 40dvh, 210px);
+  }
+  html[data-visual-theme="stagioni"] .christmas-sleigh-stagioni {
+    left: 50%;
+    top: max(134px, 37.2dvh);
+    width: clamp(120px, 35dvh, 180px);
+  }
+}
